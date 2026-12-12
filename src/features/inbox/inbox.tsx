@@ -1,0 +1,352 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useDemoRepository } from "@/demo/repository";
+import {
+  approveDemoReply,
+  editDemoReply,
+  ensureDemoQuote,
+  filterMails,
+  providers,
+  type InboxProvider,
+} from "@/domain/inbox";
+import { prototypeHref } from "@/domain/dashboard";
+import { Button } from "@/components/ui";
+import { Icon } from "@/components/icon";
+import { useAiConnection } from "@/features/ai/client";
+export function Inbox() {
+  const repository = useDemoRepository(),
+    params = useSearchParams(),
+    router = useRouter();
+  const rawProvider = params.get("provider");
+  const provider: InboxProvider =
+    providers.find((value) => value === rawProvider) ?? "Vše";
+  const messages = filterMails(repository.state, provider);
+  const legacyIndex = params.get("legacyIndex");
+  const legacy =
+    legacyIndex !== null && /^\d+$/.test(legacyIndex)
+      ? (repository.state.mails[Number(legacyIndex)]?.id ??
+        "missing-legacy-message")
+      : legacyIndex !== null
+        ? "missing-legacy-message"
+        : undefined;
+  const requested = params.get("mail") ?? legacy;
+  const selected = requested
+    ? messages.find((mail) => mail.id === requested)
+    : messages[0];
+  const [unsaved, setUnsaved] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState(""),
+    [error, setError] = useState("");
+  const [suggestion, setSuggestion] = useState<{
+    id: string;
+    text: string;
+  } | null>(null);
+  const ai = useAiConnection();
+  const subject = useRef<HTMLHeadingElement>(null);
+  const explicit = params.has("mail") || params.has("legacyIndex");
+  const selectedId = selected?.id;
+  useEffect(() => {
+    if (
+      explicit &&
+      selectedId &&
+      window.matchMedia("(max-width: 760px)").matches
+    )
+      subject.current?.focus();
+  }, [explicit, selectedId]);
+  const navigate = (nextProvider: InboxProvider, id?: string) => {
+    const query = new URLSearchParams();
+    if (nextProvider !== "Vše") query.set("provider", nextProvider);
+    if (id) query.set("mail", id);
+    setNotice("");
+    setError("");
+    router.push("/inbox" + (query.size ? `?${query}` : ""), { scroll: false });
+  };
+  const changeDraft = (id: string, value: string) => {
+    const result = repository.update((state) =>
+      editDemoReply(state, id, value),
+    );
+    setError(result.error ?? "");
+    setNotice("");
+    setUnsaved((previous) => {
+      const next = { ...previous };
+      if (result.error) next[id] = value;
+      else delete next[id];
+      return next;
+    });
+    return !result.error;
+  };
+  const draft = selected ? (unsaved[selected.id] ?? selected.draft) : "";
+  const approve = () => {
+    if (!selected) return;
+    const result = repository.update((state) =>
+      approveDemoReply(state, selected.id, draft),
+    );
+    setError(result.error ?? "");
+    if (!result.error) {
+      setNotice("Odpověď schválena. Odeslání pouze simulováno.");
+      setUnsaved((previous) => {
+        const next = { ...previous };
+        delete next[selected.id];
+        return next;
+      });
+    }
+  };
+  const openQuote = () => {
+    if (!selected) return;
+    let index = -1;
+    const result = repository.update((state) => {
+      const next = ensureDemoQuote(
+        editDemoReply(state, selected.id, draft),
+        selected.id,
+      );
+      index = next.quoteIndex;
+      return next.state;
+    });
+    setError(result.error ?? "");
+    if (!result.error && index >= 0)
+      window.location.assign(
+        prototypeHref("case", index) + "&section=calculation",
+      );
+  };
+  const requestSuggestion = async () => {
+    if (!selected) return;
+    const id = selected.id;
+    const answer = await ai.request({ task: "reply", mailId: id });
+    if (answer) setSuggestion({ id, text: answer });
+  };
+  if (!repository.ready)
+    return (
+      <div className="card inbox-placeholder" role="status">
+        Načítání ukázkových zpráv…
+      </div>
+    );
+  const existing =
+    selected &&
+    repository.state.quotes.find(
+      (quote) => repository.state.mails[quote.mail]?.id === selected.id,
+    );
+  const approved = !!selected?.sent && unsaved[selected.id] === undefined;
+  return (
+    <section className="inbox-workspace" aria-label="E-mailová schránka">
+      <div className="inbox-toolbar">
+        <div className="provider-filters" aria-label="Filtrovat podle služby">
+          {providers.map((value) => (
+            <Button
+              key={value}
+              aria-pressed={provider === value}
+              onClick={() =>
+                navigate(value, filterMails(repository.state, value)[0]?.id)
+              }
+            >
+              {value}
+              <span>{filterMails(repository.state, value).length}</span>
+            </Button>
+          ))}
+        </div>
+        <span className="inbox-demo-label">
+          <span />
+          Ukázková schránka
+        </span>
+      </div>
+      <div className="inbox-layout" data-detail={explicit}>
+        <div className="card inbox-list">
+          <div className="inbox-list-heading">
+            <h2>Zprávy</h2>
+            <span>{messages.length}</span>
+          </div>
+          {messages.length ? (
+            <ul>
+              {messages.map((mail) => (
+                <li key={mail.id}>
+                  <button
+                    className={`mail-list-item${selected?.id === mail.id ? " selected" : ""}`}
+                    aria-pressed={selected?.id === mail.id}
+                    onClick={() => navigate(provider, mail.id)}
+                  >
+                    <span className="mail-list-top">
+                      <strong>{mail.from}</strong>
+                      <span
+                        className={`mail-state${mail.sent ? " approved" : ""}`}
+                      >
+                        {mail.sent ? "Vyřízeno" : "Čeká"}
+                      </span>
+                    </span>
+                    <span className="mail-list-subject">{mail.subject}</span>
+                    <span className="mail-list-preview">{mail.body}</span>
+                    <span className="mail-provider">
+                      <Icon index={1} />
+                      {mail.provider}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="inbox-empty">
+              <Icon index={1} />
+              <p>Žádné zprávy k zobrazení.</p>
+            </div>
+          )}
+          <div className="inbox-list-footer">
+            Gmail, Outlook a Seznam · bez živého připojení
+          </div>
+        </div>
+        <div className="inbox-reader">
+          {selected ? (
+            <>
+              <Button className="mail-back" onClick={() => navigate(provider)}>
+                ← Zpět na zprávy
+              </Button>
+              <article
+                className="card mail-message"
+                aria-labelledby="mail-subject"
+              >
+                <div className="mail-message-meta">
+                  <span className="mail-provider">
+                    <Icon index={1} />
+                    {selected.provider}
+                  </span>
+                  <span className={`mail-state${approved ? " approved" : ""}`}>
+                    {approved ? "Odpověď schválena (demo)" : "Čeká na odpověď"}
+                  </span>
+                </div>
+                <h2 ref={subject} id="mail-subject" tabIndex={-1}>
+                  {selected.subject}
+                </h2>
+                <div className="mail-sender">
+                  <span className="sender-avatar" aria-hidden="true">
+                    {selected.from
+                      .split(" ")
+                      .slice(0, 2)
+                      .map((word) => word[0])
+                      .join("")}
+                  </span>
+                  <div>
+                    <strong>{selected.from}</strong>
+                    <small>Komu: Dřevo Smutný · ukázka</small>
+                  </div>
+                </div>
+                <p className="mail-body">{selected.body}</p>
+              </article>
+              <section
+                className="card reply-card"
+                aria-labelledby="reply-title"
+              >
+                <div className="reply-heading">
+                  <div>
+                    <div className="eyebrow">ODPOVĚĎ ZÁKAZNÍKOVI</div>
+                    <h2 id="reply-title">Návrh odpovědi</h2>
+                  </div>
+                  <span className="reply-demo-tag">✦ Ukázkový návrh</span>
+                </div>
+                <p className="reply-description" id="draft-help">
+                  Text před schválením zkontrolujte. Žádný skutečný e-mail
+                  nebude odeslán.
+                </p>
+                <label className="sr-only" htmlFor="draft">
+                  Návrh odpovědi
+                </label>
+                <textarea
+                  id="draft"
+                  aria-describedby="draft-help"
+                  rows={7}
+                  value={draft}
+                  onChange={(event) =>
+                    changeDraft(selected.id, event.target.value)
+                  }
+                />
+                {suggestion?.id === selected.id && (
+                  <div className="ai-suggestion">
+                    <h3>Návrh AI ke kontrole</h3>
+                    <small>
+                      Z výchozí fiktivní zprávy. Zkontrolujte shodu s poptávkou.
+                    </small>
+                    <p>{suggestion.text}</p>
+                    <div className="actions">
+                      <Button
+                        onClick={() => {
+                          if (changeDraft(selected.id, suggestion.text))
+                            setSuggestion(null);
+                        }}
+                      >
+                        Použít návrh
+                      </Button>
+                      <Button onClick={() => setSuggestion(null)}>
+                        Zahodit
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                <div className="reply-actions">
+                  <Button
+                    primary
+                    disabled={!draft.trim() || approved || !!repository.error}
+                    onClick={approve}
+                  >
+                    {approved
+                      ? "Odpověď schválena (demo)"
+                      : "Schválit odpověď (demo)"}
+                  </Button>
+                  <Button disabled={!!repository.error} onClick={openQuote}>
+                    {existing ? "Otevřít kalkulaci" : "Vytvořit kalkulaci"}{" "}
+                    <span aria-hidden="true">↗</span>
+                  </Button>
+                </div>
+                <div className="reply-bottom">
+                  <small>
+                    {unsaved[selected.id] !== undefined
+                      ? "Návrh zatím není uložen."
+                      : "Ukládá se pouze v tomto prohlížeči."}
+                  </small>
+                  {ai.status?.enabled ? (
+                    <Button disabled={ai.pending} onClick={requestSuggestion}>
+                      {ai.pending ? "Připravuji návrh…" : "Navrhnout přes AI"}
+                    </Button>
+                  ) : (
+                    <a href="/settings/ai">Připojení AI</a>
+                  )}
+                </div>
+                {(error || ai.error) && (
+                  <p className="inbox-feedback error" role="alert">
+                    {error || ai.error}
+                  </p>
+                )}
+                {notice && (
+                  <p className="inbox-feedback" role="status">
+                    {notice}
+                  </p>
+                )}
+              </section>
+              <div className="mail-workflow-note">
+                <span aria-hidden="true">↗</span>
+                <p>
+                  {existing
+                    ? `Propojeno s kalkulací ${existing.id}.`
+                    : "Z poptávky připravíte kalkulaci a po jejím potvrzení zakázku."}{" "}
+                  Nabídky, nákup i doručení zůstávají propojené.
+                </p>
+              </div>
+            </>
+          ) : (
+            <div className="card inbox-empty">
+              <Icon index={1} />
+              <h2>
+                {requested ? "Zpráva není dostupná" : "Schránka je prázdná"}
+              </h2>
+              <p>
+                {requested
+                  ? "Zpráva neodpovídá aktuálnímu výběru. Vraťte se na seznam."
+                  : "V této ukázkové schránce nejsou žádné zprávy."}
+              </p>
+              {requested && (
+                <Button onClick={() => navigate("Vše")}>
+                  Zobrazit všechny zprávy
+                </Button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

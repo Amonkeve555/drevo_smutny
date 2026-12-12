@@ -1,0 +1,143 @@
+{
+  "initial": {
+    "mails": [
+      {
+        "from": "Petr Novák",
+        "provider": "Gmail",
+        "subject": "Poptávka – terasová prkna",
+        "body": "Dobrý den, potřebuji terasová prkna na terasu 5 × 4 m. Můžete připravit nabídku včetně dopravy do Brna?",
+        "draft": "Dobrý den, pane Nováku, děkujeme za poptávku. Prosíme o upřesnění druhu dřeva a rozměrů prken. Poté připravíme nabídku včetně dopravy.",
+        "id": "demo-mail-1"
+      },
+      {
+        "from": "Stavby Morava s.r.o.",
+        "provider": "Outlook",
+        "subject": "Atypické KVH hranoly",
+        "body": "Potřebujeme 20 kusů KVH hranolů 120 × 160 mm, délka 6 m.",
+        "draft": "Dobrý den, dostupnost atypických hranolů ověříme u dodavatele a následně vám zašleme nabídku.",
+        "id": "demo-mail-2"
+      },
+      {
+        "from": "Jan Dvořák",
+        "provider": "Seznam",
+        "subject": "Termín rozvozu",
+        "body": "Kdy můžete doručit objednávku do Pozořic?",
+        "draft": "Dobrý den, ověříme nejbližší volný termín rozvozu a budeme vás informovat.",
+        "id": "demo-mail-3"
+      }
+    ],
+    "orders": [
+      {
+        "name": "Terasová prkna",
+        "customer": "Petr Novák",
+        "place": "Brno",
+        "status": "Připraveno"
+      },
+      {
+        "name": "KVH hranoly",
+        "customer": "Stavby Morava",
+        "place": "Šlapanice",
+        "status": "Čeká na sklad"
+      },
+      {
+        "name": "OSB desky",
+        "customer": "Jan Dvořák",
+        "place": "Pozořice",
+        "status": "Připraveno"
+      }
+    ],
+    "stock": [
+      {
+        "name": "Terasové prkno modřín",
+        "qty": 12,
+        "min": 60,
+        "unit": "m²"
+      },
+      {
+        "name": "KVH 120 × 160",
+        "qty": 8,
+        "min": 30,
+        "unit": "ks"
+      },
+      {
+        "name": "OSB 18 mm",
+        "qty": 145,
+        "min": 50,
+        "unit": "ks"
+      },
+      {
+        "name": "Smrkové palubky",
+        "qty": 95,
+        "min": 40,
+        "unit": "m²"
+      }
+    ],
+    "purchases": [],
+    "km": 42,
+    "route": [0, 2],
+    "chat": [],
+    "quotes": []
+  },
+  "catalog": [
+    {
+      "name": "Terasové prkno modřín",
+      "unit": "m²",
+      "price": 890,
+      "cost": 620,
+      "stock": 0,
+      "supplier": "Dodavatel A – dřevo"
+    },
+    {
+      "name": "KVH 120 × 160",
+      "unit": "ks",
+      "price": 1450,
+      "cost": 1050,
+      "stock": 1,
+      "supplier": "Dodavatel A – dřevo"
+    },
+    {
+      "name": "OSB 18 mm",
+      "unit": "ks",
+      "price": 520,
+      "cost": 350,
+      "stock": 2,
+      "supplier": "Dodavatel B – stavebniny"
+    },
+    {
+      "name": "Smrkové palubky",
+      "unit": "m²",
+      "price": 390,
+      "cost": 260,
+      "stock": 3,
+      "supplier": "Dodavatel A – dřevo"
+    },
+    {
+      "name": "Montážní vruty (balení)",
+      "unit": "bal",
+      "price": 350,
+      "cost": 220,
+      "stock": null,
+      "supplier": "Dodavatel B – stavebniny"
+    },
+    {
+      "name": "Doprava",
+      "unit": "km",
+      "price": 20,
+      "cost": 12,
+      "stock": null,
+      "service": true,
+      "supplier": ""
+    }
+  ],
+  "paths": [
+    "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+    "M3 5h18v14H3z M3 6l9 7 9-7",
+    "M6 4h12v17H6z M9 3h6v4H9z M9 11h6 M9 15h6",
+    "M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 5 9-5 M12 12v9",
+    "M4 5h3l3 11h9l2-8H8 M11 20h.01 M18 20h.01",
+    "M3 5h12v12H3z M15 9h4l3 4v4h-7 M7 20h.01 M19 20h.01",
+    "M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2 M10 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M18 7h4 M20 5v4",
+    "M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z",
+    "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2"
+  ]
+}

@@ -1,0 +1,7 @@
+index.html
+node_modules/
+.next/
+tests/baseline/
+package-lock.json
+test-results/
+playwright-report/

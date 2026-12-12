@@ -1,0 +1,77 @@
+{
+  "captured": "2026-12-11",
+  "platform": "macOS / Google Chrome",
+  "locale": "cs-CZ",
+  "timezone": "Europe/Prague",
+  "fixedClock": "2026-12-11T12:00:00Z",
+  "viewportSizes": [
+    [
+      1440,
+      900
+    ],
+    [
+      1024,
+      768
+    ],
+    [
+      768,
+      1024
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "hashes": {
+    "index.html": "7954cda5b9f15c05c6c47e53f42c00f615018758407d14027509f265b671feb6",
+    "tests/baseline/completed-workflow.json": "e66a9397dc482b87bbcb939f1a90b6f5ffe1084317267ab22622862c92f5f89b",
+    "tests/baseline/reference/1024-case-delivery.png": "ee773f7c69da0126bd1d535f8a92393833bc58773672dc7920ae107feed5e9b1",
+    "tests/baseline/reference/1024-chat.png": "4d939b713e90723c7e23fb9e47d3a62b59123371980f0bd1ecbe24034b532ebc",
+    "tests/baseline/reference/1024-deliveries.png": "0a4d424d072a3c0a4677c1f7b896a436a7f6842c29aeb89410ce5103be96bb0b",
+    "tests/baseline/reference/1024-documents.png": "013246581135057843e292bfce9929531f6aa6bfee819b2a65161c880e020fbd",
+    "tests/baseline/reference/1024-inbox.png": "e950128d26ea1a874275862b7b70bafdceb08fc6d9949bb0ad9cf94a4d29ed16",
+    "tests/baseline/reference/1024-overview.png": "475dc6b90d50200e5b9a06f186272d85af13ffe4cd95d8ab5f69ca23d9d3fcab",
+    "tests/baseline/reference/1024-pipeline-list.png": "0ff6289e514529803a5c5569764796eb51327922288cc7a5f5ff171e91253b0b",
+    "tests/baseline/reference/1024-pipeline.png": "6c8fb79edeacb2f9f430e07c9c355327a2a070d526994dc13be9f21c838cfead",
+    "tests/baseline/reference/1024-purchase-proposals.png": "cda697184f243e469b5ef7d950df1ae063ad199e916179b2e6bd25104f6f655c",
+    "tests/baseline/reference/1024-quotation.png": "3459300efc43b945dc521434541be1784f6bdbf1e27635b5591a131796a8e496",
+    "tests/baseline/reference/1024-settings.png": "c1d19f960d3a0f0051354cd123043013630281f3e8bfc3f489cffe88a87b37f2",
+    "tests/baseline/reference/1024-stock.png": "9add70ae21dafbe26af1b787b6b4870d631edabe57115b4a06647cc2661cd670",
+    "tests/baseline/reference/1440-case-delivery.png": "fdb14a0998edfda248667b33cad498f242015edd4ee3f18d8bee61dc315029e7",
+    "tests/baseline/reference/1440-chat.png": "87a72c33035318ddd2f36ed25a5953a9d6ee67b10f9697cee7017a2819dcf18e",
+    "tests/baseline/reference/1440-deliveries.png": "7f57b2b83bb09c96e9d5bd93c56a22297594992e1390d150bcebf3664ae06805",
+    "tests/baseline/reference/1440-documents.png": "1f543d145197d16b71d859430152678f63bd77a8eced99c593a44f8246b10e35",
+    "tests/baseline/reference/1440-inbox.png": "c71760b236106c9e2822cdcc03219f1ff2222d4266604f984bad4fbbf73e633b",
+    "tests/baseline/reference/1440-overview.png": "772b19ce1ad9180105d5d366081f870e643440d76a173eb210d7eead0ad52a07",
+    "tests/baseline/reference/1440-pipeline-list.png": "653679e11b261063349fe82b1603486594429cf3be15df3e0f88df525b9a5b96",
+    "tests/baseline/reference/1440-pipeline.png": "737d119c1a59328cf781265312054413690568eb07086c648a52798999780131",
+    "tests/baseline/reference/1440-purchase-proposals.png": "552685a7a1fd3cd41decfd6624d7a4452b9c274d33dbe9fef07de6554905fb84",
+    "tests/baseline/reference/1440-quotation.png": "021d226f9786088803ee51c85d48c51e2993dfe5468c30260b58782aaa79ecb8",
+    "tests/baseline/reference/1440-settings.png": "b2a69e6c63291a63557b132e41b5a271201d5632ad3b61e8bd4cea983e1e7eb4",
+    "tests/baseline/reference/1440-stock.png": "75e89da6b94f6e5c2e99f38c53302bb2600215df8f4e6377f8a0094893fc88a4",
+    "tests/baseline/reference/390-case-delivery.png": "9ccdff49e9e95a76a27129f62bcf9f171c5b8ff2ea13bb25571e769e69ca09d4",
+    "tests/baseline/reference/390-chat.png": "86c2926c0bc2cbc123843ddf22c527286a905318eb73a8c0f019f67041d8de60",
+    "tests/baseline/reference/390-deliveries.png": "86a454873a3540c09fb20a6900f9f3a0bb32ff28b4dcab6e41c504291df54185",
+    "tests/baseline/reference/390-documents.png": "e7675b4457a55db6e6f8ea2f900a2d68b477984f5582f6e57b8f619adbf409c6",
+    "tests/baseline/reference/390-inbox.png": "a0a0a450dd5cf5d9f519a9874e63a3bf2ed91dc37704395f526eb80a08ba04ac",
+    "tests/baseline/reference/390-overview.png": "65c8f817e33c6a695050a2e8269c4c0b40231733d4e094e427f7567b83b3aa7b",
+    "tests/baseline/reference/390-pipeline-list.png": "54c2e78374b51da308e2f6589dfbafee10953e5c2879e8338b48efbebf2b2d2c",
+    "tests/baseline/reference/390-pipeline.png": "5fd014acf9def845cc9a1f0d37c019f0ae6878b24c0f6c452d5630e981319dfb",
+    "tests/baseline/reference/390-purchase-proposals.png": "bbdc371b89b8e903f44d161741bf0b92a9c2d276e8c086654d6ef548a16bf6b0",
+    "tests/baseline/reference/390-quotation.png": "9a611ff66b1fe9402a13d5a0b74318bd418ff6818f3c01d68e819c85ffe61dd7",
+    "tests/baseline/reference/390-settings.png": "5b5f7ef628008d5384853e68ced91c058d691237f3750b2c4813fd525e391f44",
+    "tests/baseline/reference/390-stock.png": "4f02961a584b3815fae9267dac4881d07c84d3b07eda9a44a1bb6228910bb3a4",
+    "tests/baseline/reference/768-case-delivery.png": "412fbd4eb8df72c45f2d46283f2813d8c41507005b9d5492c13aaa1c4e581c35",
+    "tests/baseline/reference/768-chat.png": "ac53fd55d529c1bb322dd4923723559c5a9bbc4aa19089961b2171ba16fc2428",
+    "tests/baseline/reference/768-deliveries.png": "1b74ec75b181fbb5e443d4850de4884a1e32eedd3fdb6bea4581e4a843a310c8",
+    "tests/baseline/reference/768-documents.png": "a4605451975d9b8baee8c71af7bab7fe1fc758acf5b17da9a7e3201fafc84128",
+    "tests/baseline/reference/768-inbox.png": "c79d03c1b0b854d9fa6c63d1f747963c77d889c17e25b148c57cb00792adb4fd",
+    "tests/baseline/reference/768-overview.png": "67e94a5d26be6a18b3f09e940e9674ec5441151a7939a72a63be28c68dfa0cdd",
+    "tests/baseline/reference/768-pipeline-list.png": "84fcbbc3f702b8f88430876a7b08be4e27eebc5f4a02fe9f9e032ae4d4f1c053",
+    "tests/baseline/reference/768-pipeline.png": "8bdf768ed50d623adda5154d510b439699bec932f23ce8f2bb1ffa845a1eca08",
+    "tests/baseline/reference/768-purchase-proposals.png": "777bab04bab9c5420af4a142b642c819deb28b72a230fc3ebd388bfcee4a9434",
+    "tests/baseline/reference/768-quotation.png": "789aa9e7380bc605642198a92fce757a51120ec06429b197f7da95151deacaf8",
+    "tests/baseline/reference/768-settings.png": "7226f41e6e280cdf776462693a50ea7ce636090139cb6a4f190b61b085f8d1b7",
+    "tests/baseline/reference/768-stock.png": "4611a0148dd5b5374218fc8ff03b2870cd27839ac285e3c4b22d30cc299f1c60"
+  }
+}

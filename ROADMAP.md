@@ -1,0 +1,114 @@
+# Business Hub — Incremental migration and testing
+
+Proposal after the v0.7 audit, 2026-12-11. No rewrite, deployment, repository creation, or live integration is part of this documentation task. These milestones adapt the user's proposed sequence; they are not estimates or commitments. See [PRODUCT.md](PRODUCT.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
+
+
+## Update — inbox, AI connection and deployment planning (2026-12-12)
+
+The React inbox is implemented at `/inbox`, preserving provider filtering, local drafts, simulated reply approval and quote handoff. Stable demo mail IDs and validated commands replace direct component/index mutations; the remaining prototype bridge is unchanged on disk. Optional OpenRouter/Chat Completions-compatible AI is server-configured, fictional-context-only and restricted to explicitly enabled local development. It is not a production AI integration. No credentials were supplied and no real provider calls were made.
+
+See [inbox migration](docs/INBOX_MIGRATION.md), [AI setup and limits](docs/AI_CONNECTION.md), and [cloud deployment plan](docs/DEPLOYMENT.md). Hosting remains a proposal; no push, deployment, paid resource or database was created.
+
+## Progress — first v0.8 slice
+
+The shell, today dashboard, pipeline board/list, and simulated global assistant now run in Next.js/React/TypeScript. Tailwind is configured without preflight to preserve the original CSS. Typed demo state, Zod validation, and decimal net aggregation are implemented; other workflows remain in the temporary `/prototype` bridge. Both use a separate fictional v0.8 sandbox, with no automatic v0.7 import. Original `index.html` is unchanged. The subsequently authorized dashboard polish adds a responsive assistant dock/modal, mobile navigation disclosure, clearer action hierarchy, linked metrics, pipeline scrolling controls and improved text contrast. Original references are preserved alongside separate polished snapshots.
+
+The source audit below describes the original v0.7, not the current scaffold. See [README.md](README.md), [baseline evidence](docs/BASELINE.md), and [design review](docs/DESIGN_REVIEW.md) for implemented scope, commands, limitations and the next polish backlog. This is the first slice, not completion of the full v0.8 milestone.
+
+## Milestones and release gates
+
+| Milestone | Objective and incremental work | Exit criteria |
+| --- | --- | --- |
+| Baseline / v0.7 audit | Retain original; document behavior/defects; capture browser baseline before implementation | Plan reviewed; screenshots/interaction fixtures recorded; intended behavior distinguished from defects |
+| v0.8 | Next.js/React and TypeScript with fictional data. Extract domain rules and demo repository interface, then shell/tokens and screen slices: overview/inbox → quotation/case → stock/purchases → deliveries/settings/chat | Workflow/visual parity, reduced motion and keyboard review; type/build checks and characterization tests pass; original remains runnable |
+| v0.9 | GitHub repository, CI, hosted fictional-data demo; choose hosting and isolate preview/staging configuration | Reproducible build, HTTPS demo, CI and rollback; no credentials/real data; clear simulation labels |
+| v0.10 | PostgreSQL/Supabase migrations, authentication, sessions, stable IDs, versioned quotes, validated database repositories | Persistence/session tests; server validation and transactions; tenant keys/membership foundations already present; fictional data only |
+| v0.11 | Complete multi-company permissions, RLS, private storage, audit, approvals/outbox and job isolation | Two-tenant negative tests across all paths pass; no browser secrets; restore/access review completed; security gate explicitly accepted before real data |
+| v0.12 | Live AI chat, authorized retrieval and isolated public web research | Source-linked answers and scoped tools; injection/isolation tests; budgets/rate limits; explicit approval enforced; no autonomous sends/purchases |
+| v0.13 | Real email adapters, one at a time; choose first provider with partner; extend Gmail/Outlook/Seznam subsequently | Read-only sync verified first; deduplication/revocation/reconciliation; approved sends in controlled accounts; other providers visibly disconnected |
+| v0.14 | Mapy.com geocoding/routing; ordered stops and distance estimates; reconcile delivery pricing | Provider requirements verified; failures/manual fallback tested; route and quotation charges clearly reconciled |
+| v1.0 | First controlled commercial pilot for Dřevo Smutný | Partner acceptance, security/access review, financial-policy validation, monitoring, restore/rollback drill, support ownership, pilot limits and go/no-go approval |
+
+Adjustments: design tenant-aware schema in v0.10 rather than retrofit it in v0.11. Block real data until v0.11 passes. Approvals and durable jobs precede real sends and supplier orders. Logistics can be developed with mocks alongside mailbox work after security foundations. One agreed mailbox provider can serve the first pilot without removing the long-term three-provider goal.
+
+Inventory/purchasing is a workstream across milestones: mock parity in v0.8, transactional movements/reservations and approval records in v0.10–v0.11, read-only source-system reconciliation after v0.11, and approved supplier ordering only after vendor interfaces and execution safeguards are verified. SB Complete/Shoptet scope requires discovery, not an implied v1.0 commitment. If no supported inventory interface exists, agree an explicit manual workflow and source of truth before pilot.
+
+## Method and rollback
+
+1. Preserve and hash the HTML. Record browser artifacts using clean fictional localStorage. Create parity checks from the product inventory.
+2. Build alongside the original. Copy CSS/tokens first; selectively introduce Tailwind/primitives. Do not re-theme during the port.
+3. Extract typed domain rules with characterization tests and a validated demo repository adapter. Port one screen slice at a time; avoid mutable globals shared between implementations.
+4. Route demo users to migrated slices only after parity review. Keep the standalone reference runnable. Its localStorage schema is not production-ready.
+5. Add database repositories behind the same domain interfaces after authentication foundations. Test migrations on disposable fixtures and staging first.
+6. Add integrations behind per-tenant feature flags, read-only first; external writes require concrete human approval, audit, and recovery controls.
+
+Do not silently import browser demo records into a real tenant. Any future import must be requested, validated, tenant-scoped, deduplicated, and previewed. After production writes begin, rollback means reverting application versions or disabling connectors while preserving committed records/audit. Do not fall back to writable localStorage for production recovery. Use compatible migrations, tested backups, and reconciliation of provider effects.
+
+## Testing strategy
+
+### Audit checks performed
+
+Static review and a temporary isolated Node VM harness exercised the actual extracted script with synthetic DOM/storage. All assertions passed. This establishes selected code-path behavior only, not browser/security assurance. No maintained framework or test files were added.
+
+The first email's default quotation provides a deterministic fixture:
+
+| Value | Expected v0.7 result |
+| --- | --- |
+| Lines | 22 m² modřín at 890 Kč; 2 screw packs at 350 Kč; 42 km transport at 20 Kč |
+| Purchase cost | 14,584 Kč |
+| Net sale | 21,120 Kč |
+| Gross difference | 6,536 Kč |
+| VAT at demo 21% | 4,435.20 Kč |
+| Gross sale | 25,555.20 Kč |
+| Margin | 30.9% displayed |
+| Shortages | 10 m² modřín; 2 screw packs; none for transport service |
+
+Initial dashboard: 3 pending emails, 6 active pipeline cases (3 emails plus 3 independent orders), 2 low-stock products, 2 route stops. At 42 km, the standalone delivery calculator shows 840 Kč net and 1,016.40 Kč gross. UI output uses Czech separators and spacing.
+
+### Domain and database coverage
+
+Use a TypeScript unit runner such as Vitest for pure rules, PostgreSQL/Supabase integration tests for constraints/RLS/transactions, and Playwright for browser workflows. Choose versions during implementation. Test observable rules and failures, not component internals.
+
+- Financial: fractional quantities, zero net, allowed/forbidden negative amounts, malformed/non-finite values, repeated products, service lines, rounding boundaries, margin vs markup, tax snapshots, transport and revision locks. Derive decimal expectations from the agreed accounting policy.
+- Inventory: sequential allocation across repeated lines, concurrent reservations, partial receipt/cancellation/release, retry-safe movements. Characterize demo receipt-without-stock-change, then deliberately replace that expectation when inventory becomes real.
+- Workflow: valid/invalid transitions; idempotent email-to-quote and quote-to-order; separate purchase/quote approval; no case purchases before acceptance; authorized readiness overrides with reasons; delivery prerequisites; consistent pipeline counts/values.
+- Persistence: tenant-aware foreign keys and constraints, stale-version rejection, atomic approval/outbox, migrations from preceding version, restore, malformed demo storage, and surfaced save failures.
+- Security: tenant A cannot read, change, search, export, download, subscribe to, enqueue work for, or retrieve via AI tenant B's data. Include anonymous users, removed members, lower roles, workspace switches, revoked connectors, privileged workers, guessed IDs, and signed links.
+
+### Browser regression matrix
+
+Start with clean fictional fixtures, then authenticated staging after v0.11. Assert durable state as well as visible feedback.
+
+| Scenario | Expected observations |
+| --- | --- |
+| Inbox/replies | Filters select correct message; edits survive navigation/reload; simulated approval updates pending count; no external send |
+| Quotation | Email reuses one quote; edits update totals/shortages; invalid/empty lines block approval; approved version locks and exports without internal costs |
+| Confirmation | One linked order despite repeated clicks; case/dashboard agree; acceptance evidence required in production |
+| Purchasing | Correct shortage proposals once; independent approval; receipt/readiness explicit; no external order without approved payload |
+| Delivery | Stops/distance save and reload; dispatch/delivery update pipeline; completion removes stop; demo quote transport remains independent |
+| Pipeline | Seven phases, search/filter, board/list parity, links and unpriced cases; phase changes follow commands |
+| Case detail | Six sections, notes, history, linked records, filenames, valid HTML download; standalone-order limitations documented |
+| Assistant | Global open, shortcuts, Enter/Escape, clear/persist, module links; demo states lack of AI/web; live mode enforces scoped tools and approvals |
+| Settings/reset | Demo integrations disconnected; suppliers under Settings; reset confirms/restores fixtures without stale selections |
+
+### Visual and accessibility baseline
+
+Capture overview, inbox, populated quotation/case tabs, board/list, stock, purchase approval, logistics, settings, and chat open/closed at 1440×900, 1024×768, 768×1024, and 390×844. Include empty, warning, loading, failure, and long-Czech-text states as available. Check navigation around 760px and chat layout around 1450px.
+
+Compare screenshots with controlled fonts, fixtures, dates, and animation timing. Check spacing, typography, tokens, radii, focus indicators, horizontal overflow, responsive navigation, and chat occlusion. Run keyboard review and automated accessibility checks; verify labels, focus management, live feedback, contrast, zoom, and reduced motion. Existing focus styles and motion preferences alone do not prove accessibility.
+
+### Adapters and AI
+
+Mock provider contracts in CI. Cover token expiry, denied scopes, disconnection, throttling, duplicate/out-of-order webhooks, cursor reset, outages, attachment limits, and ambiguous sends. Use opt-in sandbox checks for real contracts; never send customer emails in general CI.
+
+AI checks include authorized/denied retrieval, malicious email/web instructions, unsupported claims, source attribution, private data excluded from web queries, tool validation, cost/time limits, and blocked execution without approval. Changed recipients, totals, attachments, or content invalidate approval. Test restart/retry behavior with fake providers before controlled external trials.
+
+### CI and pilot readiness
+
+From v0.8 run type checking, lint, build, domain tests, and critical browser flows per change. From v0.10 add migrations/transactions/database checks; from v0.11 require tenant/authorization/approval tests. Add visual comparison for UI changes and adapter contracts for connector changes. Security/workflow checks are release gates.
+
+Before v1.0, complete partner acceptance of inquiry → reviewed quotation → acceptance → material procurement → delivery with both shortage/in-stock cases. Exercise revoked access, failed/uncertain sends, restore, rollback, and degraded providers. Assign ownership for alerts, failed jobs, reconciliation, support, and incidents. Measure synchronization lag, errors, queue age, AI cost, and workflow latency using redacted telemetry; agree pilot thresholds before go-live.
+
+## Next decision
+
+Review the plan and open business rules with the design partner, then authorize the v0.8 slice. Keep the prototype intact. GitHub publication, hosting, production onboarding, and real external actions are subsequent scoped steps.

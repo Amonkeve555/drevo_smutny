@@ -1,0 +1,34 @@
+# v0.8 inbox and optional AI adapter — Validation record
+
+Completed 2026-12-12 on macOS, Node 24, local Google Chrome, fictional data only. This supersedes the dashboard polish's 27-browser-check record; original parity evidence remains in the unchanged v0.7 references.
+
+| Check | Result |
+| --- | --- |
+| TypeScript strict checking | Passed |
+| ESLint / Prettier | Passed without warnings |
+| Domain and adapter tests | 14 passed |
+| Production build | Passed with `/`, `/inbox`, `/settings/ai`, `/api/ai`, and `/prototype` |
+| Browser suite against production build | 41 passed |
+| Modern visual regression | 17 dashboard/assistant/navigation snapshots and 8 inbox snapshots |
+| Original baseline | All 48 original screenshots and completed-workflow assertions passed |
+| Original integrity | HTML plus 49 original artifact hashes verified unchanged |
+| Browser bundle inspection | No server AI key/base-URL configuration identifiers in browser chunks |
+| Production packaging | Original HTML included in prototype route file tracing |
+
+## Inbox and workflow checks
+
+Provider filtering, history/deep links, mobile detail navigation, drafts across selection/reload, simulated approval, approval invalidation, dashboard counts, quote creation/reuse and legacy return passed. Failed writes retain the mounted draft and prevent successful approval/handoff. Empty/unknown selection, corrupted snapshots, concurrent unrelated edits and escaped text were exercised. The full inquiry-to-delivery round-trip remains covered.
+
+## AI checks
+
+Injected fake providers and browser route mocks cover provider payload/auth headers, configured model, fixed fictional context, explicit API mode, reviewed suggestion application, disabled/foreign-origin/malformed/oversized/rate-limited requests, provider failures and safe errors. Production live calls remain blocked. No credentials were supplied and no real OpenRouter/other provider request was made; configured live-provider verification is still required locally after setup.
+
+## Design and accessibility checks
+
+The existing assistant dock/modal, mobile navigation, pipeline scroll controls and reduced motion continue to pass. Automated Axe checks including contrast pass for tested dashboard, board/list, assistant and selected inbox states at desktop/mobile sizes. This is not a full WCAG assessment or screen-reader audit; Safari/Firefox verification remains before wider release. Legacy modules keep their previous limitations.
+
+Original source SHA-256: `7954cda5b9f15c05c6c47e53f42c00f615018758407d14027509f265b671feb6`. No external messages/orders were sent, no deployment or paid resources were created, and no commits were pushed. The cloud plan is a proposal, not a completed deployment.
+
+## Local OpenRouter activation check (2026-12-12)
+
+The configured local connection returned ready status and completed one real OpenRouter request with fictional data. A localhost/127.0.0.1 canonical-URL mismatch was corrected by checking the loopback Host/Origin pair and matching ports. Foreign hosts/origins remain rejected, and the production guard is unchanged. Fifteen unit/adapter tests, strict type checking, and lint passed after the correction. Credentials were not displayed or recorded. This does not constitute a hosted-production integration test.

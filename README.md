@@ -1,0 +1,61 @@
+# Business Hub
+
+Fictional-data workspace for Czech SMEs. First design partner: Dřevo Smutný.
+
+## Current implementation
+
+The first v0.8 slice runs on Next.js App Router, React, TypeScript, and Tailwind CSS. The application shell, Dnes dashboard, pipeline board/list, and global rule-based demo assistant are React components. The user-approved polish preserves the indigo/graphite identity and restrained motion, with stronger hierarchy, linked KPI cards, improved contrast and responsive assistant/navigation. Tailwind preflight is intentionally omitted. shadcn components can be introduced selectively in later slices, rather than changing the design during this port.
+
+The inbox now runs in React at `/inbox`, with provider filters, persisted reply drafts, simulated approval and quotation handoff. Order detail, calculations, inventory, purchasing, delivery, suppliers and general settings remain functional through the temporary `/prototype` bridge. AI connection status lives at `/settings/ai`. This is a staged migration, not the completed v0.8 milestone. No authentication, database or live mailbox exists. An optional server-side OpenRouter/compatible AI adapter is available only in explicitly enabled local development; it is unconfigured by default and hard-disabled in production.
+
+`index.html` remains byte-for-byte unchanged and can still be opened independently. Its SHA-256 is `7954cda5b9f15c05c6c47e53f42c00f615018758407d14027509f265b671feb6`.
+
+## Run locally
+
+Use Node.js 24 (`nvm use`) and npm. The lockfile pins installed dependencies.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:3000. No environment variables or credentials are required for the default demo. Optional AI configuration is documented in [AI connection setup](docs/AI_CONNECTION.md). The server binds to loopback. Use fictional data only; never paste real customer data or credentials into this demo.
+
+```sh
+npm run typecheck
+npm run lint
+npm run format:check
+npm test
+npm run test:e2e
+npm run test:e2e:production
+npm run build
+npm start
+```
+
+Browser tests launch installed Google Chrome and local servers on ports 3000/4174. Install Chrome, or adapt the Playwright channel to an installed Playwright Chromium and intentionally regenerate platform-specific screenshots. macOS/Chrome screenshots are platform-specific; keep CI screenshot capture on a matching runner or maintain a separately reviewed baseline. Unit/build checks do not need Chrome. Run builds and browser tests separately.
+
+ESLint 9 is temporarily retained because the bundled Next.js React/import/accessibility plugins do not yet declare ESLint 10 peer compatibility. Revisit this development-tool pin when their supported range changes; do not force incompatible peers.
+
+## Baseline and tests
+
+- [Validation results](docs/VALIDATION.md): checks run and their limits.
+- [Baseline and validation](docs/BASELINE.md): captured viewports/workflows, screenshot policy and known limitations.
+- `npm run test:baseline` verifies the original reference without rewriting it.
+- `npm run baseline:capture` explicitly regenerates the 48 original screenshots and completed-workflow fixture. Review diffs before accepting changes. Do not use migration screenshots to overwrite the original reference.
+- `npm run test:visual:update` updates only the separate polished dashboard snapshots. Review images before accepting changes; original references remain independent.
+- Browser failures produce screenshots/traces under ignored `test-results/`.
+- Domain and adapter tests cover summary/pipeline projection, exact net calculation, filtering, storage validation, and demo AI rules. Browser tests cover original workflows and migrated behavior.
+
+## Migration boundaries
+
+Both React and the served prototype bridge use `businessHubV08Demo`. The bridge adapts the served response with a separate storage key, React navigation, AI settings entry, calculation deep links and reply-approval invalidation on legacy edits; it never edits the original file. The original standalone v0.7 uses `businessHubV07`. No old browser data is imported automatically. Bridge workflows update the same v0.8 fictional sandbox, and the dashboard rereads it on return/reload or a cross-tab storage event.
+
+The prototype-compatible snapshot still contains positional relationships. These are isolated at the migration boundary, not a production schema. Zod validates snapshots consumed by React; corrupted data displays a warning and is not overwritten during reading. The legacy bridge retains prototype validation limitations, including weak storage recovery and float quotation calculations. Do not treat it as production-safe. React pipeline net aggregation uses decimal arithmetic; the full pricing/rounding migration is deferred to the calculation slice.
+
+The public demo must stay disconnected from real email, purchases, inventory, routing, and AI. Consequential actions remain simulations; future real sends/orders need explicit human approval enforced server-side. The legacy HTML route requires a Node.js server and the original file; output tracing includes it for production packaging. Static export is not supported by this slice.
+
+## Documentation and next steps
+
+[Product](PRODUCT.md), [architecture](ARCHITECTURE.md), [roadmap](ROADMAP.md), [contributor instructions](AGENTS.md), and [design review](docs/DESIGN_REVIEW.md), [inbox migration](docs/INBOX_MIGRATION.md), [AI connection](docs/AI_CONNECTION.md), and [cloud deployment plan](docs/DEPLOYMENT.md).
+
+Continue with typed case/calculation slices, progressively replacing the bridge. The approved visual polish is applied to the React workspace: desktop assistant docking, smaller-screen modal, mobile “Další” navigation, improved hierarchy and contrast. Legacy modules remain unchanged. Git origin points to https://github.com/Amonkeve555/drevo_smutny. The repository is prepared for Vercel import; no cloud deployment has been performed.

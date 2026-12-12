@@ -1,0 +1,183 @@
+{
+  "mails": [
+    {
+      "from": "Petr Novák",
+      "provider": "Gmail",
+      "subject": "Poptávka – terasová prkna",
+      "body": "Dobrý den, potřebuji terasová prkna na terasu 5 × 4 m. Můžete připravit nabídku včetně dopravy do Brna?",
+      "draft": "Fiktivní odpověď pro regresní test.",
+      "sent": true
+    },
+    {
+      "from": "Stavby Morava s.r.o.",
+      "provider": "Outlook",
+      "subject": "Atypické KVH hranoly",
+      "body": "Potřebujeme 20 kusů KVH hranolů 120 × 160 mm, délka 6 m.",
+      "draft": "Dobrý den, dostupnost atypických hranolů ověříme u dodavatele a následně vám zašleme nabídku."
+    },
+    {
+      "from": "Jan Dvořák",
+      "provider": "Seznam",
+      "subject": "Termín rozvozu",
+      "body": "Kdy můžete doručit objednávku do Pozořic?",
+      "draft": "Dobrý den, ověříme nejbližší volný termín rozvozu a budeme vás informovat."
+    }
+  ],
+  "orders": [
+    {
+      "name": "Terasová prkna",
+      "customer": "Petr Novák",
+      "place": "Brno",
+      "status": "Připraveno"
+    },
+    {
+      "name": "KVH hranoly",
+      "customer": "Stavby Morava",
+      "place": "Šlapanice",
+      "status": "Čeká na sklad"
+    },
+    {
+      "name": "OSB desky",
+      "customer": "Jan Dvořák",
+      "place": "Pozořice",
+      "status": "Připraveno"
+    },
+    {
+      "name": "N-1001 – Poptávka – terasová prkna",
+      "customer": "Petr Novák",
+      "place": "Brno",
+      "status": "Dokončeno",
+      "quoteId": "N-1001"
+    }
+  ],
+  "stock": [
+    {
+      "name": "Terasové prkno modřín",
+      "qty": 12,
+      "min": 60,
+      "unit": "m²"
+    },
+    {
+      "name": "KVH 120 × 160",
+      "qty": 8,
+      "min": 30,
+      "unit": "ks"
+    },
+    {
+      "name": "OSB 18 mm",
+      "qty": 145,
+      "min": 50,
+      "unit": "ks"
+    },
+    {
+      "name": "Smrkové palubky",
+      "qty": 95,
+      "min": 40,
+      "unit": "m²"
+    }
+  ],
+  "purchases": [
+    {
+      "name": "Terasové prkno modřín · N-1001",
+      "qty": "10 m²",
+      "supplier": "Dodavatel A – dřevo",
+      "approved": true,
+      "quoteId": "N-1001",
+      "received": true
+    },
+    {
+      "name": "Montážní vruty (balení) · N-1001",
+      "qty": "2 bal",
+      "supplier": "Dodavatel B – stavebniny",
+      "approved": true,
+      "quoteId": "N-1001",
+      "received": true
+    }
+  ],
+  "km": 42,
+  "route": [
+    0,
+    2
+  ],
+  "chat": [],
+  "quotes": [
+    {
+      "id": "N-1001",
+      "mail": 0,
+      "customer": "Petr Novák",
+      "subject": "Poptávka – terasová prkna",
+      "place": "Brno",
+      "state": "Zakázka potvrzena",
+      "lines": [
+        {
+          "pid": 0,
+          "qty": 22,
+          "price": 890,
+          "cost": 620
+        },
+        {
+          "pid": 4,
+          "qty": 2,
+          "price": 350,
+          "cost": 220
+        },
+        {
+          "pid": 5,
+          "qty": 42,
+          "price": 20,
+          "cost": 12
+        }
+      ],
+      "notes": "",
+      "events": [
+        {
+          "text": "Nabídka schválena (demo)",
+          "date": "11. 12. 2026 13:00:00"
+        },
+        {
+          "text": "Zákazník potvrdil nabídku (demo)",
+          "date": "11. 12. 2026 13:00:00"
+        },
+        {
+          "text": "Připraveny nákupní objednávky",
+          "date": "11. 12. 2026 13:00:00"
+        },
+        {
+          "text": "Nákup schválen: Terasové prkno modřín · N-1001",
+          "date": "11. 12. 2026 13:00:00"
+        },
+        {
+          "text": "Příjem potvrzen: Terasové prkno modřín · N-1001",
+          "date": "11. 12. 2026 13:00:00"
+        },
+        {
+          "text": "Nákup schválen: Montážní vruty (balení) · N-1001",
+          "date": "11. 12. 2026 13:00:00"
+        },
+        {
+          "text": "Příjem potvrzen: Montážní vruty (balení) · N-1001",
+          "date": "11. 12. 2026 13:00:00"
+        },
+        {
+          "text": "Materiál ručně ověřen",
+          "date": "11. 12. 2026 13:00:00"
+        },
+        {
+          "text": "Přidáno do plánu rozvozu",
+          "date": "11. 12. 2026 13:00:00"
+        },
+        {
+          "text": "Rozvoz zahájen (demo)",
+          "date": "11. 12. 2026 13:00:00"
+        },
+        {
+          "text": "Doručení potvrzeno (demo)",
+          "date": "11. 12. 2026 13:00:00"
+        }
+      ],
+      "docs": [],
+      "orderIndex": 3,
+      "purchaseCreated": true
+    }
+  ]
+}

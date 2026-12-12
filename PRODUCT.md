@@ -1,0 +1,89 @@
+# Business Hub — Product specification
+
+Status: audit and migration proposal, 2026-12-11. Milestones are proposals, not delivery commitments. See [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md), and [AGENTS.md](AGENTS.md).
+
+
+## Update — inbox, AI connection and deployment planning (2026-12-12)
+
+The React inbox is implemented at `/inbox`, preserving provider filtering, local drafts, simulated reply approval and quote handoff. Stable demo mail IDs and validated commands replace direct component/index mutations; the remaining prototype bridge is unchanged on disk. Optional OpenRouter/Chat Completions-compatible AI is server-configured, fictional-context-only and restricted to explicitly enabled local development. It is not a production AI integration. No credentials were supplied and no real provider calls were made.
+
+See [inbox migration](docs/INBOX_MIGRATION.md), [AI setup and limits](docs/AI_CONNECTION.md), and [cloud deployment plan](docs/DEPLOYMENT.md). Hosting remains a proposal; no push, deployment, paid resource or database was created.
+
+## Implementation update — first v0.8 slice
+
+The shell, today dashboard, pipeline board/list, and simulated global assistant now run in Next.js/React/TypeScript. Tailwind is configured without preflight to preserve the original CSS. Typed demo state, Zod validation, and decimal net aggregation are implemented; other workflows remain in the temporary `/prototype` bridge. Both use a separate fictional v0.8 sandbox, with no automatic v0.7 import. Original `index.html` is unchanged. The subsequently authorized dashboard polish adds a responsive assistant dock/modal, mobile navigation disclosure, clearer action hierarchy, linked metrics, pipeline scrolling controls and improved text contrast. Original references are preserved alongside separate polished snapshots.
+
+The source audit below describes the original v0.7, not the current scaffold. See [README.md](README.md), [baseline evidence](docs/BASELINE.md), and [design review](docs/DESIGN_REVIEW.md) for implemented scope, commands, limitations and the next polish backlog. This is the first slice, not completion of the full v0.8 milestone.
+
+## Purpose
+
+Business Hub is a unified operational workspace for Czech small and medium-sized businesses. Dřevo Smutný, a timber retailer, is the first design partner. Connect existing systems and help staff move from customer inquiry through quotation, purchasing, and delivery without replacing every source system.
+
+Use Czech for the application and English for technical documentation. Preserve graphite/indigo styling, restrained motion, simple navigation, and progressive disclosure. Operational context belongs in the order detail; integrations belong under Nastavení. The global assistant remains available across modules.
+
+## Audited baseline: v0.7
+
+The directory contains only `index.html`, a 54,600-byte standalone Czech HTML prototype. It is not a Git repository. All styling, fixtures, rendering, and behavior are inline. There is no package manifest, server, database, authentication, build process, or test suite.
+
+All records are demonstration data. No email, purchase order, API request, live AI inference, or map request is sent. A locally generated quotation HTML download works. State persists in this browser under localStorage key `businessHubV07`.
+
+| Area | Implemented behavior | Boundary |
+| --- | --- | --- |
+| Přehled | Pending email, active case, low-stock, route-stop counts; attention list; links to seven pipeline phases | Derived from local state; no reporting backend |
+| E-maily | Three example messages labeled Gmail, Outlook, Seznam; provider filter; editable suggested replies; simulated approval; create/open quote | No mailbox, threads, attachments, synchronization, or AI generation |
+| Zakázky | Order list, manual creation, five-state selector; linked orders open case detail | Standalone orders lack full case detail; arbitrary state changes allowed |
+| Kalkulace | Six-entry fictional catalog; quantities, costs/prices, line totals, shortages, gross difference, 21% VAT, gross total; add/remove lines | Fixed catalog/rate; floating-point arithmetic; no reservations or revisions |
+| Detail zakázky | Overview, communication, calculation, purchasing, delivery, documents; notes, events, margin sidebar | Available for quotation-linked cases; editable local history |
+| Průběh zakázek | Board/list, search, phase filter, counts, net values, detail links; dashboard integration | Derived phases, no dragging; unpriced records excluded from values |
+| Sklad | Four stock fixtures, minimum thresholds, replenish shortcut | No movements, reservations, editing, or reconciliation |
+| Nákup | Manual, low-stock, and quote-shortage proposals; simulated approval and case receipt | Receipt does not increase inventory; no external purchase order |
+| Rozvozy | Stop selection, manual distance and delivery charge, local save; case dispatch/delivery | Static SVG; no geocoding, routing, optimization, or capacity scheduling |
+| AI asistent | Global panel, shortcuts, keyword-based summaries, module links, saved conversation | No model or web access; legacy assistant view remains in source |
+| Nastavení | Seven integration information cards, supplier directory, demo reset | No connected accounts or operational integration settings |
+| Dokumenty | Attachment-name registry; downloadable demo HTML quote without purchase costs | No files, uploads, storage, PDF, or invoices |
+
+Settings lists Gmail, Outlook, Seznam Email, Mapy.com, Shoptet, SB Complete, and OpenAI. These labels describe intended connections, not implemented or verified capabilities.
+
+## Existing workflows
+
+### Inquiry → quotation → order → delivery
+
+1. Open a sample email, edit the suggested reply, and approve a simulated response. Reply approval and quotation approval are separate.
+2. Create/open a quotation. The same email reuses its quotation. Defaults depend on fixture index; they are not extracted by AI.
+3. Review delivery location, quantities, costs, and sale prices. Shortage calculation allocates stock sequentially across repeated product lines within the quote. Services need no stock; products without a stock mapping are unavailable.
+4. Approve quotation: `Koncept` → `Nabídka odeslána`. Inputs lock; sending is simulated.
+5. Simulate customer acceptance: `Nabídka odeslána` → `Zakázka potvrzena`. Create one linked order, initially `Čeká na sklad` if any line is short, otherwise `Připraveno`.
+6. Prepare shortage purchases, then approve each separately. A per-quotation flag prevents creating proposals twice. Receipt records a flag only; stock is unchanged.
+7. Manually verify material and mark ready. Add a delivery stop, dispatch, and confirm delivery. Completion removes the order from the route.
+8. Review history, notes, communication, documents, and totals in case detail.
+
+Order statuses: `Přijato`, `Čeká na sklad`, `Připraveno`, `V rozvozu`, `Dokončeno`. The general selector bypasses the case sequence. Production must authorize and validate transitions server-side.
+
+Pipeline phases: `Poptávky`, `Kalkulace`, `Nabídky`, `Čeká na sklad`, `Připraveno`, `V rozvozu`, `Dokončeno`. Unlinked emails, quotation-linked cases, and standalone orders appear separately; customer-name matching is not inferred. A replied-to email can remain an inquiry: communication and sales progress are distinct.
+
+### Replenishment and logistics
+
+Low-stock replenishment proposes minimum minus current quantity. This is separate from case shortages and can overlap them. Manual purchases record product text, quantity, and one of two fictional suppliers. Production needs demand aggregation and allocation rules.
+
+The route conceptually starts at Sivice; stops reference order indexes. Distance is manually entered. The demo charges 20 Kč/km plus assumed 21% VAT. The SVG does not reflect stops. Route distance does not update quotation transport lines.
+
+## Pilot acceptance
+
+The first commercial pilot should support authenticated company members, authorized inbox access, reviewed quotations, durable orders, material availability, explicitly approved purchasing, delivery planning, and contextual AI. Start with one validated mailbox provider while preserving the unified interface for subsequent adapters.
+
+- Every business record and assistant retrieval is company-scoped; cross-company access fails.
+- Cases retain explicit inquiry, quote-version, order, purchase, document, and delivery links.
+- Staff review calculations, margin, VAT, transport, and stock before approval.
+- Consequential external actions require explicit human approval of the concrete payload. AI can prepare drafts and proposals, but cannot approve or execute them autonomously.
+- Approved quotations are immutable; edits create a revision requiring fresh approval.
+- Retries and repeated clicks cannot duplicate orders, purchases, or external actions.
+- Dashboard and pipeline reflect committed changes consistently.
+- Existing Czech screens, visual identity, responsive behavior, and reduced motion pass baseline review.
+
+Until authentication, tenant isolation, and security are implemented and verified, use fictional data only. Keep the public demo isolated from pilot records and credentials.
+
+## Open decisions
+
+Confirm pricing and VAT rounding with the partner and an appropriate accounting reviewer. The fixed 21% is a prototype assumption, not validated tax guidance. Decide quote expiry, revisions/rejection/cancellation, units and conversions, discounts, negative-margin approval, partial receipts/deliveries, returns, and transport pricing.
+
+Identify the system of record for inventory, customers, prices, orders, and accounting before enabling writes. SB Complete connectivity is unknown; validate supported interfaces with its vendor. Determine roles, mailbox ownership, retention, and audit requirements. Advanced accounting, route optimization, and a general integration marketplace are not initial-pilot prerequisites.

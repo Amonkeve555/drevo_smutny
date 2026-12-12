@@ -1,0 +1,34 @@
+# v0.7 baseline and first v0.8 slice
+
+Captured 2026-12-11 from unchanged `index.html` in local Google Chrome on macOS, with clean fictional browser storage, Czech locale, Europe/Prague timezone, fixed clock `2026-12-11T12:00:00Z`, reduced motion, disabled screenshot animations, and device scale 1.
+
+## Recorded artifacts
+
+`tests/baseline/reference/` contains 48 full-page PNGs: overview, open assistant, pipeline board/list, inbox, quotation, purchase proposals, case delivery, documents, stock, deliveries, and settings at 1440×900, 1024×768, 768×1024, and 390×844. `tests/baseline/completed-workflow.json` captures the state after the first inquiry reaches delivery. `tests/baseline/manifest.json` records reference hashes.
+
+The maintained browser baseline runs: review reply → simulated reply approval → quote → simulated quote send → acceptance/order → shortage purchases → separate purchase approvals → receipt → manual readiness → route → dispatch → delivered → HTML download → reload. It asserts initial counts 3/6/2/2 and final counts 2/5/2/2, two approved/received proposals, delivery completion, and unchanged stock of 12 m².
+
+Original screenshots are regression references, not proof that every original design choice is ideal. Normal tests compare references and do not rewrite them. Only `npm run baseline:capture` intentionally replaces reference artifacts. Review any recapture and update the manifest after approval. Keep the original SHA-256 fixed.
+
+## React workspace and polished references
+
+The first migration established parity against 16 original screenshots. The user then authorized Amonkeve's design recommendations. React now uses a separate `tests/baseline/polished/` set: overview, assistant, pipeline board/list at the four viewport sizes, plus the 390px mobile navigation disclosure. Original v0.7 images and their manifest remain untouched. Modal assistant captures use the viewport; other screenshots retain full-page coverage.
+
+Normal tests compare both sets without rewriting them. `npm run test:visual:update` updates only the React dashboard test's polished references; inspect every changed image. `npm run baseline:capture` remains a separate operation for the original prototype. Never replace original references with polished images.
+
+The polished workspace docks a non-modal assistant at widths of 1200px and above. Below that, a native modal dialog provides an inert background, focus containment, scroll locking, Escape/backdrop dismissal, and focus restoration. Switching modes retains the draft. Dashboard content uses container queries to reflow into the available space. Mobile navigation shows three primary destinations and a keyboard-operable “Další” disclosure for the remaining modules. Pipeline overflow has working previous/next controls.
+
+Tests retain the workflow round-trip through `/prototype`, persisted counters, independent storage, search/stage/list/case deep links, simulated assistant persistence/escaping, malformed storage and failed saves, keyboard skip navigation, reduced motion, and local-only dashboard requests. Additional checks cover docking at 1200/1440/1450px, modal behavior at 390/760/761/1199px, resize continuity, mobile navigation, pipeline scrolling, and automated accessibility including contrast on dashboard, board, list, and assistant at mobile/desktop sizes.
+
+## Inbox and local API adapter (2026-12-12)
+
+The next migration adds eight inbox snapshots under `tests/baseline/inbox/` (list and selected message at the four viewport sizes). The modern dashboard/assistant references remain separate; the assistant footer now links to AI connection settings. The original source and original reference set remain unchanged.
+
+The inbox preserves provider filtering, reply drafting and simulated approval, with a durable quote handoff to the legacy case calculation. Tests add stable-ID selection, browser history, failed-write behavior, approval invalidation, empty/unknown messages, escaped content, legacy communication return, and explicit application of mocked AI suggestions. The optional AI adapter is tested with fake providers and disabled in production; no real API account was used. See [inbox migration](INBOX_MIGRATION.md) and [AI connection](AI_CONNECTION.md).
+
+## Remaining limits
+
+- Legacy modules keep their original accessibility, validation, stock/rounding and arbitrary-status limitations. Their styling is intentionally unchanged.
+- Error/storage and empty-search states are exercised, but a full visual inventory of future loading/failure states is not complete.
+- Automated Chrome accessibility checks are not a full WCAG assessment or manual screen-reader audit. Native dialog behavior should also be checked in Safari and Firefox before wider release.
+- Screenshots require matching browser/platform fonts. Live connectors, multi-user behavior, and security are outside this slice.

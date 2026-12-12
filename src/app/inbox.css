@@ -1,0 +1,450 @@
+.workspace-root .inbox-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.workspace-root .provider-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.workspace-root .provider-filters button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: #60677b;
+  background: white;
+  border-radius: 10px;
+  padding: 9px 13px;
+}
+.workspace-root .provider-filters button[aria-pressed="true"] {
+  border-color: #cfc7f1;
+  background: #eeebfc;
+  color: #4e3fb7;
+}
+.workspace-root .provider-filters button span {
+  min-width: 19px;
+  padding: 2px 5px;
+  background: #f3f4f8;
+  border-radius: 5px;
+  font-size: 10px;
+  color: #60677b;
+}
+.workspace-root .inbox-demo-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #60677b;
+}
+.workspace-root .inbox-demo-label > span {
+  width: 5px;
+  height: 5px;
+  background: #b68d4f;
+  border-radius: 50%;
+}
+.workspace-root .inbox-layout {
+  display: grid;
+  grid-template-columns: minmax(255px, 0.8fr) minmax(0, 1.6fr);
+  gap: 22px;
+  align-items: start;
+}
+.workspace-root .inbox-list {
+  padding: 0;
+  overflow: hidden;
+  margin: 0;
+}
+.workspace-root .inbox-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px;
+  border-bottom: 1px solid #e8ebf3;
+}
+.workspace-root .inbox-list-heading h2 {
+  font-size: 14px;
+  letter-spacing: -0.3px;
+  margin: 0;
+}
+.workspace-root .inbox-list-heading > span {
+  color: #60677b;
+  font-size: 11px;
+}
+.workspace-root .inbox-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+}
+.workspace-root .mail-list-item {
+  display: grid;
+  width: 100%;
+  gap: 9px;
+  text-align: left;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 17px 13px;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 400;
+  margin: 3px 0;
+}
+.workspace-root .mail-list-item.selected {
+  background: #f3f1fc;
+  border-color: #ddd7f3;
+}
+.workspace-root .mail-list-item:hover {
+  background: #f6f5fb;
+  box-shadow: none;
+}
+.workspace-root .mail-list-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.workspace-root .mail-list-top strong {
+  font-size: 12px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.workspace-root .mail-state {
+  font-size: 10px;
+  line-height: 1.5;
+  color: #8a5b23;
+  border: 1px solid #ecddc4;
+  background: #fcf7ed;
+  padding: 3px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+.workspace-root .mail-state.approved {
+  color: #416850;
+  border-color: #d4e4d8;
+  background: #f0f7f2;
+}
+.workspace-root .mail-list-subject {
+  font-size: 12px;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+.workspace-root .mail-list-preview {
+  font-size: 11px;
+  line-height: 1.65;
+  color: #60677b;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.workspace-root .mail-provider {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #60677b;
+  font-size: 10px;
+}
+.workspace-root .mail-provider svg {
+  width: 13px;
+  height: 13px;
+}
+.workspace-root .inbox-list-footer {
+  font-size: 10px;
+  color: #60677b;
+  line-height: 1.6;
+  padding: 15px 20px;
+  border-top: 1px solid #e8ebf3;
+  background: #fcfcfe;
+}
+.workspace-root .inbox-reader {
+  min-width: 0;
+}
+.workspace-root .mail-message,
+.workspace-root .reply-card {
+  padding: 24px;
+  margin-bottom: 18px;
+}
+.workspace-root .mail-message-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 21px;
+}
+.workspace-root .mail-message h2 {
+  margin: 0 0 20px;
+  font-size: 22px;
+  letter-spacing: -0.6px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.workspace-root .mail-message h2:focus {
+  outline: none;
+}
+.workspace-root .mail-sender {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.workspace-root .mail-sender > div {
+  display: grid;
+  gap: 4px;
+}
+.workspace-root .mail-sender strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.workspace-root .mail-sender small {
+  font-size: 10px;
+}
+.workspace-root .mail-body {
+  font-size: 13px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 23px 0 2px;
+  padding-top: 20px;
+  border-top: 1px solid #eceef5;
+}
+.workspace-root .reply-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.workspace-root .reply-heading .eyebrow {
+  font-size: 9px;
+  margin-bottom: 7px;
+}
+.workspace-root .reply-heading h2 {
+  font-size: 16px;
+  letter-spacing: -0.4px;
+  margin: 0;
+}
+.workspace-root .reply-demo-tag {
+  font-size: 10px;
+  color: #5f4b9e;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: #f1eefb;
+}
+.workspace-root .reply-description {
+  font-size: 11px;
+  color: #60677b;
+  margin: 14px 0 12px;
+  line-height: 1.7;
+}
+.workspace-root .reply-card textarea {
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 0;
+  min-height: 175px;
+  padding: 15px;
+  border-radius: 12px;
+  background: #fcfcff;
+  border-color: #dedfeb;
+}
+.workspace-root .reply-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.workspace-root .reply-actions button {
+  min-height: 40px;
+  font-size: 12px;
+  border-radius: 10px;
+}
+.workspace-root .reply-bottom {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 17px;
+}
+.workspace-root .reply-bottom small,
+.workspace-root .reply-bottom a {
+  font-size: 10px;
+  color: #60677b;
+  line-height: 1.6;
+}
+.workspace-root .reply-bottom a {
+  color: #58489b;
+  text-underline-offset: 3px;
+}
+.workspace-root .reply-bottom button {
+  font-size: 11px;
+}
+.workspace-root .inbox-feedback {
+  font-size: 12px;
+  padding: 12px;
+  margin: 16px 0 0;
+  background: #f1f7f3;
+  color: #3e674c;
+  border-radius: 10px;
+  line-height: 1.7;
+}
+.workspace-root .inbox-feedback.error {
+  background: #fff4ed;
+  color: #8c4a27;
+}
+.workspace-root .mail-workflow-note {
+  display: flex;
+  gap: 10px;
+  padding: 0 4px;
+  color: #6a58af;
+}
+.workspace-root .mail-workflow-note p {
+  font-size: 11px;
+  color: #60677b;
+  margin: 0;
+  line-height: 1.8;
+}
+.workspace-root .inbox-empty {
+  padding: 35px 20px;
+  text-align: center;
+  color: #60677b;
+}
+.workspace-root .inbox-empty svg {
+  width: 28px;
+  height: 28px;
+  color: #7a6eb6;
+}
+.workspace-root .inbox-empty h2 {
+  font-size: 18px;
+  color: var(--ink);
+}
+.workspace-root .inbox-empty p {
+  font-size: 12px;
+}
+.workspace-root .mail-back {
+  display: none;
+}
+.workspace-root .ai-suggestion {
+  background: #f7f5fe;
+  border: 1px solid #ded7f4;
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 16px;
+}
+.workspace-root .ai-suggestion h3 {
+  font-size: 13px;
+}
+.workspace-root .ai-suggestion p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.workspace-root .ai-settings {
+  max-width: 760px;
+}
+.workspace-root .ai-settings h2 {
+  font-size: 18px;
+  margin: 0 0 16px;
+}
+.workspace-root .ai-settings p,
+.workspace-root .ai-settings li {
+  font-size: 13px;
+  color: #60677b;
+  line-height: 1.8;
+}
+.workspace-root .ai-settings .connection-state {
+  display: inline-flex;
+  font-size: 11px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #f0edf9;
+  color: #574793;
+  margin-bottom: 16px;
+}
+.workspace-root .ai-test-response {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #f6f5fb;
+  padding: 16px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.workspace-root .assistant-connection {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+}
+.workspace-root .assistant-connection a {
+  font-size: 10px;
+  color: #605086;
+  text-underline-offset: 3px;
+}
+@container workspace (max-width:780px) {
+  .workspace-root .inbox-layout {
+    grid-template-columns: minmax(220px, 0.8fr) minmax(0, 1.4fr);
+    gap: 16px;
+  }
+  .workspace-root .mail-message,
+  .workspace-root .reply-card {
+    padding: 20px;
+  }
+  .workspace-root .mail-message h2 {
+    font-size: 20px;
+  }
+  .workspace-root .inbox-demo-label {
+    display: none;
+  }
+}
+@container workspace (max-width:620px) {
+  .workspace-root .inbox-layout {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .workspace-root .inbox-layout[data-detail="true"] > .inbox-list,
+  .workspace-root .inbox-layout[data-detail="false"] > .inbox-reader {
+    display: none;
+  }
+  .workspace-root .mail-back {
+    display: block;
+    font-size: 12px;
+    margin: 0 0 16px;
+  }
+  .workspace-root .provider-filters {
+    width: 100%;
+    gap: 6px;
+  }
+  .workspace-root .provider-filters button {
+    flex: 1;
+    justify-content: center;
+    padding: 10px 8px;
+    font-size: 11px;
+    gap: 6px;
+  }
+  .workspace-root .reply-card textarea {
+    font-size: 16px;
+  }
+  .workspace-root .mail-message-meta {
+    flex-wrap: wrap;
+  }
+  .workspace-root .reply-actions button {
+    flex: 1 1 auto;
+  }
+}
+.workspace-root .assistant-connection button {
+  font-size: 11px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: #60677b;
+}
+.workspace-root .chat-compose .ai-mode-toggle {
+  font-size: 10px;
+  padding: 7px;
+  margin-bottom: 10px;
+  background: #f3f0fc;
+  border-color: #ded6f1;
+}

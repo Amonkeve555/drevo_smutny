@@ -1,0 +1,136 @@
+# Business Hub — Architecture and audit
+
+Status: source audit and proposed target, 2026-12-11. The backend described below does not yet exist. See [PRODUCT.md](PRODUCT.md) for behavior and [ROADMAP.md](ROADMAP.md) for rollout and tests.
+
+
+## Update — inbox, AI connection and deployment planning (2026-12-12)
+
+The React inbox is implemented at `/inbox`, preserving provider filtering, local drafts, simulated reply approval and quote handoff. Stable demo mail IDs and validated commands replace direct component/index mutations; the remaining prototype bridge is unchanged on disk. Optional OpenRouter/Chat Completions-compatible AI is server-configured, fictional-context-only and restricted to explicitly enabled local development. It is not a production AI integration. No credentials were supplied and no real provider calls were made.
+
+See [inbox migration](docs/INBOX_MIGRATION.md), [AI setup and limits](docs/AI_CONNECTION.md), and [cloud deployment plan](docs/DEPLOYMENT.md). Hosting remains a proposal; no push, deployment, paid resource or database was created.
+
+## Implementation update — first v0.8 slice
+
+The shell, today dashboard, pipeline board/list, and simulated global assistant now run in Next.js/React/TypeScript. Tailwind is configured without preflight to preserve the original CSS. Typed demo state, Zod validation, and decimal net aggregation are implemented; other workflows remain in the temporary `/prototype` bridge. Both use a separate fictional v0.8 sandbox, with no automatic v0.7 import. Original `index.html` is unchanged. The subsequently authorized dashboard polish adds a responsive assistant dock/modal, mobile navigation disclosure, clearer action hierarchy, linked metrics, pipeline scrolling controls and improved text contrast. Original references are preserved alongside separate polished snapshots.
+
+The source audit below describes the original v0.7, not the current scaffold. See [README.md](README.md), [baseline evidence](docs/BASELINE.md), and [design review](docs/DESIGN_REVIEW.md) for implemented scope, commands, limitations and the next polish backlog. This is the first slice, not completion of the full v0.8 milestone.
+
+## Evidence and limits
+
+Inspected the complete `index.html` without modifying it. Baseline SHA-256: `7954cda5b9f15c05c6c47e53f42c00f615018758407d14027509f265b671feb6`. It has 68 long source lines, no external assets/URLs, network clients, dependency manifest, or build configuration. This directory is not initialized as Git.
+
+Executed the extracted script in an isolated Node VM with stubbed DOM and in-memory localStorage. Checks passed for initial counts, first quote totals/shortages, quotation reuse, duplicate-confirmation protection, duplicate purchase-preparation protection, receipt leaving stock unchanged, case delivery/pipeline completion, twelve render branches, and simulated chat. The temporary harness is outside the project, not a maintained suite. Browser rendering, accessibility, provider behavior, and production security were not tested.
+
+## Current architecture
+
+The file contains CSS, static application shell, fixtures, HTML template renderers, and document-level click/input/change/keydown handlers. Numeric `tab` values select twelve render branches. `data-action` dispatches commands; `data-qfield`, `data-order`, and `data-stop` dispatch edits. `render()` replaces view HTML, refreshes chat, and saves state.
+
+Mutable `s` contains mails, orders, stock, purchases, route indexes, distance, chat, and quotations. Navigation and filters are transient globals. Catalog, suppliers, integrations, and statuses are hardcoded. Quotations reference emails by array index; orders/purchases reference locally generated `N-1001`-style quote IDs. Routes reference order indexes. Case notes/events/document names initialize lazily during detail rendering.
+
+| Code | Responsibility |
+| --- | --- |
+| `line`, `needs`, `totals` | Defaults, within-quote shortage allocation, cost/net/VAT/gross |
+| `quoteView`, `caseView` | Calculations and six-section case workspace |
+| `pipeRows`, `pipelineView` | Derived pipeline, filters, aggregate values |
+| `answerChat`, `renderChat` | Keyword rules and global chat |
+| `logCase` | Local Czech-formatted timestamp and event text |
+| `render`, event listeners | Routing, HTML, mutations, simulated actions, persistence |
+| `save` | JSON write to `businessHubV07`; storage failures are swallowed |
+
+Financial behavior: net = Σ(quantity × sale price); cost = Σ(quantity × purchase cost); VAT = net × 0.21; gross = net × 1.21; margin = (net − cost) / net, displaying zero for zero net. This is gross margin, not markup. Formatting rounds displayed values; accounting rounding is undefined.
+
+## Debt and limitations
+
+| Priority | Finding | Response |
+| --- | --- | --- |
+| Before real data | No identity, authorization, tenant keys, backend validation, or trustworthy audit | Server services, tenant schema/RLS, permissions, append-only audit |
+| Before external writes | Client-editable demo approvals; no execution lifecycle | Payload-bound server approvals, outbox, deduplication/reconciliation |
+| High | Monolithic templates, globals, numeric routing | Typed domain commands, module boundaries, incremental React routes/components |
+| High | Float currency, one assumed VAT rate, no quote versions | Exact arithmetic, rounding/tax policy, immutable revisions |
+| High | No reservations or stock consumption; receipt changes only purchase flag; competing quotes see same stock | Transactional movements/reservations; source-system reconciliation |
+| High | Arbitrary status selector; ready can override shortages; dispatch needs no planned stop | Server transitions and permissioned overrides with reasons |
+| High | JSON parsing without schema validation; recovery covers invalid JSON, not malformed valid objects; silent save errors | Versioned validated demo snapshots and visible failures; database for production |
+| Medium | Index relationships and length-derived IDs | Stable IDs, tenant-aware foreign keys and uniqueness |
+| Medium | General status selector saves without refreshing projections or logging history | Central commands, cache invalidation, transition audit |
+| Medium | Order copies delivery place; route and quotation charges independent | Define authoritative addresses and transport-charge ownership |
+| Medium | Replenishment overlaps case purchases; purchase flag blocks recalculation | Demand allocation and incremental shortage reconciliation |
+| Medium | Full HTML replacement risks focus/unsaved form loss; reset leaves transient state | Controlled inputs and tested routing/reset/focus |
+| Medium | Legacy assistant view and unused conversion branch | Characterize active paths; remove dead paths after parity review |
+| Medium | No backups, migrations, observability, concurrent editing, CI, deployment | Introduce with staged release gates |
+
+## Security
+
+LocalStorage is origin-readable, unencrypted, user-editable, and persistent on shared devices. `esc()` protects many text interpolations, but template HTML and trusted numeric/provider fields do not form a complete untrusted-data boundary. Do not feed real email HTML or arbitrary imported JSON into these renderers. No external integration exists in the demo.
+
+Before real data:
+
+- Authenticate server-side and validate every read/command against trusted membership and role data. Client tenant IDs alone are not authorization. Protect cookie-authenticated mutations against CSRF and validate origins.
+- Put `tenant_id` on business records, joins, documents, connections, approvals, jobs, audit, and conversations. Use tenant-aware foreign keys/uniqueness and RLS for reads/writes. Test storage, search, queues, and AI retrieval as well as database access.
+- Keep service-role credentials and provider secrets server-only. Encrypt connector credentials with managed keys, minimize scopes, rotate/revoke, and redact logs. Privileged workers must explicitly enforce tenant authorization despite RLS bypass.
+- Treat email, files, web content, and model output as untrusted. Sanitize email HTML, block remote tracking by default, scan/limit attachments, and use private storage with short-lived authorized links.
+- Enforce AI tool policies on the server; prompts cannot grant authority. Separate web research from private records and exclude confidential context from search queries. Provide source references and test prompt injection.
+- Define retention/deletion, processors, data regions, and minimum necessary model/telemetry data before onboarding. Test backup restoration. This plan is not a compliance certification.
+- Validate requests, set rate/size limits, verify webhooks and reject replays, check dependencies, and configure safe browser headers. Avoid logging tokens, full emails, or unredacted model prompts.
+
+### Consequential-action approval
+
+Persist each proposal with tenant, actor, connector account, recipients/supplier, exact content/lines, totals, attachments, payload hash/version, and expiry. An authorized human explicitly approves that concrete payload in Czech. A worker executes only that version after rechecking authorization and connection state. Edits/expiry invalidate approval; AI cannot approve itself.
+
+Commit approval and outbox atomically. Use unique idempotency keys and append-only execution history with actor, time, entity version, and provider result. Track draft, pending approval, approved, sending, succeeded, failed, uncertain, cancelled, and expired states. Reconcile uncertain timeouts before retrying; providers may lack idempotency, so exactly-once external delivery cannot be assumed.
+
+Reply, quotation send, and supplier purchase approval are separate. Customer acceptance needs evidence; do not infer it from AI output or a client flag. Demo buttons remain simulations until these safeguards exist.
+
+## Proposed target
+
+Start with the user's proposed Next.js/TypeScript, Tailwind and selectively styled shadcn/ui, PostgreSQL/Supabase, and server-side OpenAI/integration adapters. Verify package versions and current vendor requirements during implementation. Hosting remains undecided: evaluate Vercel for the web app and a durable worker runtime suitable for synchronization and IMAP connections.
+
+Use a modular monolith, not microservices:
+
+```text
+Czech React workspace
+        | authenticated requests
+Next.js server -> domain services -> tenant-scoped PostgreSQL / private storage
+        |                 |
+        |         approvals + transactional outbox
+        |                 |
+authorized AI tools   durable workers -> provider adapters
+        |
+OpenAI + isolated public web research
+```
+
+Modules: overview/pipeline, inbox, cases/quotes, inventory, purchasing, deliveries, assistant, settings. Pure calculations/transitions must be independent of React, transport, and database libraries. Server commands validate tenant, role, inputs, entity version, and workflow prerequisites. Workers carry explicit tenant context, with checks before enqueueing and execution.
+
+Illustrative future layout, not created during this audit:
+
+```text
+src/app/                  routes and server entry points
+src/components/ui/        styled shared primitives
+src/features/             module screens and client state
+src/domain/               money, quantities, transitions, pipeline rules
+src/server/               auth, tenancy, repositories, approvals, adapters, AI
+src/workers/              sync, reconciliation, approved-action execution
+supabase/migrations/      versioned schema and RLS
+tests/                    domain, database, browser, adapter coverage
+```
+
+### Data model direction
+
+- Identity: tenants, users, memberships, roles/permissions. Users can join multiple tenants; switching workspace changes caches and subscriptions.
+- Sales: customers, cases, threads/messages, versioned quotes/lines, orders/lines, workflow events. Stable internal and provider IDs; reply status separate from sales progress.
+- Supply: products, units, suppliers, locations, stock movements/reservations, purchase orders/lines, receipts. Free-text quantity is not authoritative.
+- Logistics: delivery plans, ordered stops, deliveries, distance and charge snapshots; estimates distinct from approved prices.
+- Platform: connections, sync cursors, approvals, outbox jobs, idempotency records, audit events, documents, conversations/messages, safely redacted AI tool metadata.
+
+Use exact decimals or a deliberately specified minor-unit representation for money; quantities need separate precision. Persist currency, unit, tax rate, cost/price snapshot, rounding policy, and revision IDs. Validate tax configuration before pilot. Use transactions and optimistic concurrency for approvals, order creation, reservations, receipts, and transitions.
+
+### Adapters
+
+Mockable boundaries cover mailbox reads/sends, inventory, purchasing, routing, and AI tools. Settings is the integration management area. Start read-only, reconcile, and define the source of truth per field before writes.
+
+Gmail, Microsoft Graph, Seznam IMAP/SMTP, Mapy.com, Shoptet, and SB Complete remain planned. Verify access, scopes, commercial terms, rate limits, synchronization, and recovery during implementation. Do not assume SB Complete has an API. Use supported incremental sync plus periodic reconciliation, stable provider IDs, tenant-scoped cursors, deduplicated webhooks, retry backoff, and visible connection health.
+
+## Visual and functional preservation
+
+Keep `index.html` as the immutable v0.7 reference. Establish browser screenshots, interaction traces, fictional fixtures, and business-rule characterization before extracting modules. Copy tokens/styles first; Tailwind/shadcn defaults must not redefine the identity. Port one screen/workflow slice with mock repositories, then replace persistence behind those interfaces.
+
+Preserve `--ink: #202333`, `--muted: #73798a`, `--line: #e5e7ee`, `--accent: #5548ce`, `--paper: #f6f7fb`, system typography, desktop 242px sidebar, card geometry, graphite/indigo treatments, focus styles, subtle hover/entry/chat motion, and reduced-motion behavior. Compare desktop/mobile, scrolling tables/board, and chat. Correct documented security/correctness defects deliberately rather than freezing them as requirements.

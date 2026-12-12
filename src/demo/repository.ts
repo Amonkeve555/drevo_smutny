@@ -1,0 +1,77 @@
+"use client";
+import { useMemo, useSyncExternalStore } from "react";
+import { demoSchema, readDemoSnapshot, type DemoState } from "./schema";
+export const DEMO_STORAGE_KEY = "businessHubV08Demo";
+const EVENT = "business-hub-demo-change";
+function subscribe(notify: () => void) {
+  window.addEventListener("storage", notify);
+  window.addEventListener(EVENT, notify);
+  return () => {
+    window.removeEventListener("storage", notify);
+    window.removeEventListener(EVENT, notify);
+  };
+}
+const UNAVAILABLE = "__storage_unavailable__";
+function getSnapshot() {
+  try {
+    return localStorage.getItem(DEMO_STORAGE_KEY);
+  } catch {
+    return UNAVAILABLE;
+  }
+}
+export function useDemoRepository() {
+  const raw = useSyncExternalStore(subscribe, getSnapshot, () => null);
+  const snapshot = useMemo(
+    () =>
+      raw === UNAVAILABLE
+        ? {
+            ...readDemoSnapshot(null),
+            error:
+              "Prohlížeč nepovoluje ukládání ukázkových dat. Změny nemusí zůstat zachovány.",
+          }
+        : readDemoSnapshot(raw),
+    [raw],
+  );
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+  return {
+    ...snapshot,
+    ready,
+    save: saveDemoSnapshot,
+    update: updateDemoSnapshot,
+  };
+}
+export function saveDemoSnapshot(state: DemoState): string | null {
+  try {
+    localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(state));
+    window.dispatchEvent(new Event(EVENT));
+    return null;
+  } catch {
+    return "Ukázková data se nepodařilo uložit. Zkontrolujte nastavení úložiště prohlížeče.";
+  }
+}
+
+/** Apply commands to the latest validated snapshot, never a stale component copy. */
+export function updateDemoSnapshot(command: (state: DemoState) => DemoState): {
+  state: DemoState | null;
+  error: string | null;
+} {
+  try {
+    const current = readDemoSnapshot(localStorage.getItem(DEMO_STORAGE_KEY));
+    if (current.error) return { state: null, error: current.error };
+    const next = demoSchema.parse(command(current.state));
+    const error = saveDemoSnapshot(next);
+    return { state: error ? null : next, error };
+  } catch (error) {
+    return {
+      state: null,
+      error:
+        error instanceof Error && !("issues" in error)
+          ? error.message
+          : "Ukázková data se nepodařilo uložit.",
+    };
+  }
+}

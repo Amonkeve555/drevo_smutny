@@ -1,0 +1,43 @@
+{
+  "name": "business-hub",
+  "version": "0.8.0",
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/unit/*.test.ts",
+    "test:baseline": "playwright test tests/e2e/prototype.spec.ts",
+    "test:e2e": "playwright test",
+    "baseline:capture": "BASELINE_CAPTURE=1 playwright test tests/e2e/prototype.spec.ts && node scripts/baseline-manifest.mjs",
+    "format:check": "prettier --check src tests/e2e tests/unit scripts *.ts *.mjs package.json tsconfig.json",
+    "test:e2e:production": "npm run build && PLAYWRIGHT_PRODUCTION=1 playwright test",
+    "test:visual:update": "playwright test tests/e2e/dashboard.spec.ts --update-snapshots"
+  },
+  "dependencies": {
+    "decimal.js": "^10.6.0",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.0.0",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.5.1",
+    "prettier": "^3.10.2",
+    "tailwindcss": "^4.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.0.0"
+  }
+}
