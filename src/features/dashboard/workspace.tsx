@@ -47,10 +47,6 @@ export function Workspace({
           {repository.cloud && (
             <div className="cloud-session">
               <small>Soukromá ukázková firma · cloudové ukládání</small>
-              <form action="/api/auth" method="post">
-                <input type="hidden" name="action" value="logout" />
-                <button type="submit">Odhlásit se</button>
-              </form>
             </div>
           )}
           <div id="notice" role="status">

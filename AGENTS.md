@@ -12,6 +12,10 @@ Follow the reviewed incremental roadmap for future migration. Do not turn narrow
 
 The user authorized login and fictional-data persistence using the existing AIBiz Supabase project `iqhuazzpyooqiyoqecbo`. See docs/SUPABASE.md. Production cloud mode uses server-only Supabase SSR cookies, authenticated per-account tenants and a versioned snapshot bridge. Local/preview demo mode remains separate. Never import localStorage into cloud tenants, add a service-role key, enable hosted AI or treat demo approvals as consequential authorization. Preserve `index.html`. Test RLS and stale saves with the actual migration (`npm test`); run `npm run test:cloud` against the fake provider, then ordinary production regressions. Real hosted login still requires a human account acceptance check.
 
+## Landing and account navigation
+
+The user authorized the Czech landing and visible logout. In Supabase mode `/` renders the landing to guests and the existing dashboard to verified users; `/welcome` always renders the landing. Local/preview `/` stays the original React dashboard to preserve baseline references. Guest landing/login must not fetch or provision a business snapshot. Keep workspace/API authorization intact, display identity only from verified server account data, and retain POST/origin-validated logout. Include logout in both the React shell and served prototype adapter, never editing `index.html`. Preserve explicit discard choices when saves fail. Vercel platform protection remains enabled.
+
 ## Product and design
 
 - Application copy is Czech; technical documentation, identifiers, and comments are English unless domain terminology requires otherwise.

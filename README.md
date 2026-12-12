@@ -10,6 +10,14 @@ The inbox now runs in React at `/inbox`, with provider filters, persisted reply 
 
 `index.html` remains byte-for-byte unchanged and can still be opened independently. Its SHA-256 is `7954cda5b9f15c05c6c47e53f42c00f615018758407d14027509f265b671feb6`.
 
+[Landing preview](docs/landing-preview.png)
+
+## Entry and account navigation
+
+On the hosted Supabase app, signed-out visitors see a Czech landing page at `/`; signed-in users keep the dashboard at `/`. `/welcome` always opens the landing page and `/login` opens password login. Use **Účet** (the person icon on mobile) in the workspace top bar to see the signed-in email and choose **Odhlásit se**. Legacy screens have a visible logout button. Logout waits for queued React saves; failed saves require an explicit discard choice. Successful logout returns to the landing page. Vercel's existing platform sign-in protection remains enabled, separate from application login.
+
+The local demo keeps its existing dashboard at `/` for baseline compatibility. Open `/welcome` to review the landing page locally. No original screenshot references or `index.html` are changed by these routes.
+
 ## Run locally
 
 Use Node.js 24 (`nvm use`) and npm. The lockfile pins installed dependencies.

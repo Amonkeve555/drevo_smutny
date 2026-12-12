@@ -37,6 +37,8 @@ export async function proxy(request: NextRequest) {
     error,
   } = await client.auth.getUser();
   const publicRoute =
+    request.nextUrl.pathname === "/" ||
+    request.nextUrl.pathname === "/welcome" ||
     request.nextUrl.pathname === "/login" ||
     request.nextUrl.pathname.startsWith("/auth/") ||
     request.nextUrl.pathname === "/api/auth";

@@ -9,6 +9,9 @@ export default async function Login({
   return (
     <main className="login-page">
       <section className="card login-card" aria-labelledby="login-title">
+        <Link className="login-home" href="/welcome">
+          ← Business Hub
+        </Link>
         <div className="eyebrow">BUSINESS HUB · UKÁZKOVÉ PROSTŘEDÍ</div>
         <h1 id="login-title">Vítejte zpět</h1>
         <p>Přihlaste se do svého pracovního prostoru.</p>

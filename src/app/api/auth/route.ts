@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   if (form.get("action") === "logout") {
     const { error } = await client.auth.signOut({ scope: "local" });
     return NextResponse.redirect(
-      new URL(error ? "/?authError=logout" : "/login", origin),
+      new URL(error ? "/?authError=logout" : "/?signedOut=1", origin),
       303,
     );
   }

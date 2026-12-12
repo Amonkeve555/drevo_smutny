@@ -6,19 +6,30 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import { CloudStore } from "./cloud-store";
-const Context = createContext<{ store: CloudStore | null; version: number }>({
+type Account = { id: string; email: string } | null;
+const Context = createContext<{
+  store: CloudStore | null;
+  version: number;
+  account: Account;
+}>({
   store: null,
   version: 0,
+  account: null,
 });
 export const useCloudStore = () => useContext(Context).store;
+export const useAccount = () => useContext(Context).account;
 export function CloudProvider({
   enabled,
+  account,
   children,
 }: {
   enabled: boolean;
+  account: Account;
   children: ReactNode;
 }) {
+  const pathname = usePathname();
   const [version, render] = useState(0);
   const [store] = useState(() =>
     enabled
@@ -30,8 +41,9 @@ export function CloudProvider({
   );
   useEffect(() => {
     // Login does not load or initialize business data.
-    if (enabled && location.pathname !== "/login") void store?.load();
-  }, [enabled, store]);
+    if (enabled && account && pathname !== "/login" && pathname !== "/welcome")
+      void store?.load();
+  }, [enabled, store, account, pathname]);
   useEffect(() => {
     if (!store) return;
     const protectDraft = (event: BeforeUnloadEvent) => {
@@ -44,6 +56,8 @@ export function CloudProvider({
     return () => window.removeEventListener("beforeunload", protectDraft);
   }, [store]);
   return (
-    <Context.Provider value={{ store, version }}>{children}</Context.Provider>
+    <Context.Provider value={{ store, version, account }}>
+      {children}
+    </Context.Provider>
   );
 }

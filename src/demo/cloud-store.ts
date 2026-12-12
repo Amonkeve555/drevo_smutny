@@ -13,6 +13,13 @@ export class CloudStore {
   pending = 0;
   failedWrite = false;
   private loaded = false;
+  async flush() {
+    await this.queue;
+    return !this.failedWrite;
+  }
+  allowDiscardAndLeave() {
+    this.failedWrite = false;
+  }
   private queue: Promise<unknown> = Promise.resolve();
   constructor(
     private fetcher: typeof fetch = (...args) => fetch(...args),

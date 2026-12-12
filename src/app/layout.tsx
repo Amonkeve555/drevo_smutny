@@ -3,20 +3,25 @@ import "./globals.css";
 import "./dashboard.css";
 import "./inbox.css";
 import "./auth.css";
+import "./landing.css";
 import { CloudProvider } from "@/demo/cloud-provider";
 import { cloudEnabled } from "@/server/supabase/config";
+import { currentAccount } from "@/server/supabase/account";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Business Hub v0.8 | Dřevo Smutný",
   description: "Provozní pracovní prostor · ukázková data",
 };
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const account = await currentAccount();
   return (
     <html lang="cs">
       <body>
-        <CloudProvider enabled={cloudEnabled()}>{children}</CloudProvider>
+        <CloudProvider enabled={cloudEnabled()} account={account}>
+          {children}
+        </CloudProvider>
       </body>
     </html>
   );

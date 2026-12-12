@@ -42,11 +42,25 @@
     });
   };
   window.businessHubCloudFlush = async () => { await chain; return !failed && pending === 0; };
+  const accountForm = document.createElement("form");
+  accountForm.action = "/api/auth";
+  accountForm.method = "post";
+  accountForm.className = "prototype-account";
+  accountForm.style.margin = "0";
+  accountForm.innerHTML = '<input type="hidden" name="action" value="logout"><button type="submit" style="min-height:44px;white-space:nowrap">Odhlásit se</button>';
+  document.querySelector(".top-actions").append(accountForm);
+  accountForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!await window.businessHubCloudFlush() && !confirm("Změny nejsou potvrzené. Odhlásit se bez uložení?")) return;
+    failed = false;
+    pending = 0;
+    accountForm.submit();
+  });
   window.addEventListener("beforeunload", (event) => {
     if (pending || failed) { event.preventDefault(); event.returnValue = ""; }
   });
   document.addEventListener("click", (event) => {
-    if (failed && event.target.closest("button")) {
+    if (failed && event.target.closest("button") && !event.target.closest(".prototype-account")) {
       event.preventDefault(); event.stopImmediatePropagation(); status();
     }
   }, true);

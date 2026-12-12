@@ -40,6 +40,105 @@
   color: #596174;
   line-height: 1.6;
 }
+.login-home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -12px 0 18px;
+  color: #5548ce;
+  text-decoration: none;
+  font-weight: 650;
+}
+.account-control {
+  position: relative;
+  flex-shrink: 0;
+}
+.workspace-root .account-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 11px;
+  background: white;
+}
+.account-trigger svg {
+  width: 18px;
+  height: 18px;
+}
+.account-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 60;
+  width: 280px;
+  max-width: calc(100vw - 32px);
+  border: 1px solid #e0e2ec;
+  border-radius: 14px;
+  background: white;
+  padding: 16px;
+  box-shadow: 0 12px 40px #20233320;
+}
+.account-panel > small {
+  display: block;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #62697a;
+}
+.account-panel > strong {
+  display: block;
+  font-size: 13px;
+  margin: 9px 0 16px;
+  overflow-wrap: anywhere;
+  color: #202333;
+}
+.account-panel > a,
+.account-panel form button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  text-decoration: none;
+  background: #f6f7fb;
+  color: #383c50;
+  border: 1px solid #e8e9f1;
+  font-weight: 600;
+}
+.account-panel form {
+  margin-top: 8px;
+}
+.account-panel form button:hover,
+.account-panel > a:hover {
+  background: #eeebfc;
+  color: #5548ce;
+}
+.account-save-error {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #805315;
+}
+.account-save-error button {
+  width: 100%;
+  min-height: 44px;
+}
+@media (max-width: 600px) {
+  .workspace-root .account-trigger {
+    width: 40px;
+    height: 40px;
+    padding: 10px;
+    justify-content: center;
+  }
+  .account-trigger > span {
+    display: none;
+  }
+  .workspace-root .top-actions {
+    gap: 8px;
+  }
+}
 .cloud-session {
   display: flex;
   align-items: center;

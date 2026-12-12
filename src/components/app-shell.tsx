@@ -5,6 +5,7 @@ import { prototypeHref } from "@/domain/dashboard";
 import { useCloudStore } from "@/demo/cloud-provider";
 import { Icon } from "./icon";
 import { Button } from "./ui";
+import { AccountMenu } from "./account-menu";
 const navigation = [
   ["Přehled", "/"],
   ["E-maily", inboxHref()],
@@ -171,6 +172,7 @@ export function AppShell({
             >
               ✦ AI asistent
             </Button>
+            <AccountMenu />
           </div>
         </div>
         <header className="page-heading">

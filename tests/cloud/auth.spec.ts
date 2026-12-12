@@ -6,8 +6,14 @@ test("login gates data, cookie sessions persist drafts across browsers, bridge s
   browser,
 }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(
+    page.getByRole("heading", { name: /Méně přepínání/ }),
+  ).toBeVisible();
   expect((await page.request.get("/api/workspace")).status()).toBe(401);
+  await page
+    .getByRole("link", { name: "Přihlásit se", exact: true })
+    .first()
+    .click();
   await expect(
     page.getByRole("heading", { name: "Vítejte zpět" }),
   ).toBeVisible();
@@ -74,9 +80,15 @@ test("login gates data, cookie sessions persist drafts across browsers, bridge s
   await expect(page.locator("#qplace")).toHaveValue("Fiktivní místo");
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
   await page.goto("/");
-  await page.getByRole("button", { name: "Odhlásit se" }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole("button", { name: "Nabídka účtu" }).click();
+  await expect(
+    page.getByText("tester@example.invalid", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Odhlásit se", exact: true }).click();
+  await expect(page).toHaveURL(/signedOut=1/);
+  await expect(page.getByRole("status")).toHaveText("Jste odhlášeni.");
   expect((await page.request.get("/api/workspace")).status()).toBe(401);
+  await page.goto("/login");
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     expect(
@@ -118,4 +130,65 @@ test("failed cloud saves retain the draft and cannot approve or open a quote", a
   await expect(
     page.getByRole("button", { name: /Vytvořit kalkulaci|Otevřít kalkulaci/ }),
   ).toBeDisabled();
+  await page.getByRole("button", { name: "Nabídka účtu" }).click();
+  await page.getByRole("button", { name: "Odhlásit se", exact: true }).click();
+  await expect(
+    page.getByText(
+      "Změny nejsou potvrzené. Před odhlášením si zkopírujte rozepsaný text.",
+    ),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Odhlásit bez uložení" }).click();
+  await expect(page.getByRole("status")).toHaveText("Jste odhlášeni.");
+  expect((await page.request.get("/api/workspace")).status()).toBe(401);
+});
+
+test("account navigation works on mobile and logout is available in legacy screens", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/login");
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill("tester@example.invalid");
+  await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
+  await page.getByRole("button", { name: "Přihlásit se" }).click();
+  const account = page.getByRole("button", { name: "Nabídka účtu" });
+  await account.click();
+  await expect(
+    page.getByText("tester@example.invalid", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Odhlásit se", exact: true }),
+  ).toBeVisible();
+  await page.screenshot({ path: "test-results/account-mobile.png" });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(account).toBeFocused();
+  await expect(account).toHaveAttribute("aria-expanded", "false");
+  await account.click();
+  await page.getByRole("link", { name: "Úvodní stránka" }).click();
+  await expect(
+    page
+      .getByRole("link", { name: "Otevřít pracovní prostor", exact: true })
+      .first(),
+  ).toBeVisible();
+  await page
+    .getByRole("link", { name: "Otevřít pracovní prostor", exact: true })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Průběh zakázek", exact: true }),
+  ).toBeVisible();
+  await page.goto("/prototype?view=stock");
+  await expect(
+    page.getByRole("button", { name: "Odhlásit se", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Odhlásit se", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Jste odhlášeni.");
+  await page.goto("/inbox");
+  await expect(page).toHaveURL(/\/login$/);
 });
