@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAiConnection } from "@/features/ai/client";
-import { updateDemoSnapshot } from "@/demo/repository";
+import { useDemoRepository } from "@/demo/repository";
 import type { DemoState } from "@/demo/schema";
 import { destinationForTab } from "@/domain/dashboard";
 import { Button } from "@/components/ui";
 import { answerDemoQuestion, chatPrompts } from "./assistant-rules";
 export function Assistant({
   state,
-  onSave,
+  onError,
   onClose,
 }: {
   state: DemoState;
-  onSave: (state: DemoState) => void;
+  onError: (error: string | null) => void;
   onClose: () => void;
 }) {
+  const repository = useDemoRepository();
   const [draft, setDraft] = useState("");
   const [apiMode, setApiMode] = useState(false),
     [saveError, setSaveError] = useState("");
@@ -46,6 +47,15 @@ export function Assistant({
   useEffect(() => {
     scrollRef.current?.scrollTo(0, scrollRef.current.scrollHeight);
   }, [state.chat.length]);
+  const persist = async (command: (current: DemoState) => DemoState) => {
+    const saved = await repository.update(command);
+    const error = saved.error
+      ? "Změny se nepodařilo uložit. " + saved.error
+      : null;
+    setSaveError(error ?? "");
+    onError(error);
+    return saved;
+  };
   const ask = async (question: string) => {
     if (!question.trim() || ai.pending) return;
     if (apiMode && ai.status?.enabled) {
@@ -54,20 +64,20 @@ export function Assistant({
         question: question.trim(),
       });
       if (!answer) return;
-      const saved = updateDemoSnapshot((current) => ({
+      const saved = await persist((current) => ({
         ...current,
         chat: [
           ...current.chat,
           { q: question.trim(), a: answer, tab: 0, source: "api" },
         ],
       }));
-      setSaveError(saved.error ?? "");
       if (saved.error) return;
     } else {
-      onSave({
-        ...state,
-        chat: [...state.chat, answerDemoQuestion(question.trim(), state)],
-      });
+      const saved = await persist((current) => ({
+        ...current,
+        chat: [...current.chat, answerDemoQuestion(question.trim(), current)],
+      }));
+      if (saved.error) return;
     }
     setDraft("");
     inputRef.current?.focus();
@@ -220,7 +230,11 @@ export function Assistant({
             : "Ukázková pravidla · bez živé AI a webového vyhledávání"}
         </small>
         <div className="assistant-connection">
-          <Button onClick={() => onSave({ ...state, chat: [] })}>
+          <Button
+            onClick={() =>
+              void persist((current) => ({ ...current, chat: [] }))
+            }
+          >
             Vymazat chat
           </Button>
           <a href="/settings/ai">Připojení AI</a>

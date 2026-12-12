@@ -1,0 +1,66 @@
+# Supabase login and fictional workspace storage
+
+Implemented 2026-12-12. This is a demo persistence foundation, not clearance for real business records or live integrations.
+
+## Scope
+
+Production uses Supabase email/password login and a private, server-provisioned fictional workspace per account. Accounts are added by an administrator; public signup, invitations, recovery, member management and company switching are deferred. The interface remains Czech and uses the existing indigo/graphite design. Vercel platform sign-in protection remains separate from application login.
+
+The selected project is `iqhuazzpyooqiyoqecbo` in AIBiz, Ireland (`eu-west-1`). Its existing region was retained at the user's request; no additional project or paid plan was provisioned. Migration `supabase/migrations/202612120001_demo_workspaces.sql` creates only Business Hub tables and functions.
+
+## Configuration
+
+Use these **server-only** environment variables:
+
+```dotenv
+BUSINESS_HUB_STORAGE_MODE=supabase
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLISHABLE_KEY
+BUSINESS_HUB_AI_DEMO_ENABLED=false
+```
+
+No service-role key is required. Never add one. The publishable key is intentionally kept server-side as well. `.env.local` and `.vercel/` remain ignored. With `BUSINESS_HUB_STORAGE_MODE=local` or unset, the original browser-local demo is available without an account. Missing configuration in Supabase mode fails closed; it never falls back to local data.
+
+Vercel production receives the Supabase configuration. Preview deployments stay in local fictional demo mode until a separate staging database is configured; they do not inherit production database credentials. Do not equate this with a completed test/live database pipeline.
+
+## First account
+
+1. In the [Supabase authentication users screen](https://supabase.com/dashboard/project/iqhuazzpyooqiyoqecbo/auth/users), choose **Add user → Create new user**.
+2. Enter your login email and a strong password privately in Supabase. Confirm the email through the administrator's create-user option. Do not paste credentials into chat or source files.
+3. Open the hosted app's `/login` page and sign in. The first authenticated load provisions a fresh fictional workspace. Existing localStorage is never imported.
+4. Verify a fictional reply edit, reload, second-device login and logout. Accounts created independently receive separate workspaces; collaboration/invites are a later slice.
+
+Administrator-created accounts avoid requiring an SMTP provider or confirmation redirect setup for this first slice. Password recovery and invitation email require a later explicit implementation and configuration. Do not disable email confirmation or deploy a shared password to simplify onboarding.
+
+## Session and authorization boundaries
+
+The app uses `@supabase/ssr` exclusively on the server. Sessions are stored in HTTP-only, SameSite=Lax cookies, Secure in production. No refresh/access tokens are written to localStorage or exposed through client configuration. The Next.js proxy refreshes sessions; API handlers and the bridge additionally call `getUser()` themselves. Never trust a client session object or a client-supplied tenant ID. Personalized responses use private/no-store caching.
+
+Cookie-authenticated mutations require the same browser origin, validated bodies and bounded payloads. Supabase Auth supplies login throttling; application-wide durable abuse controls, MFA policy and password recovery remain future work. API failures never include credentials or provider error objects. A canonical localhost redirect defect discovered in tests was corrected by retaining the validated browser origin after login/logout.
+
+## Database boundaries
+
+- `bh_tenants`: one fictional workspace per creator, unique creator ID.
+- `bh_memberships`: explicit tenant/user/role association. Direct client writes are revoked.
+- `bh_demo_snapshots`: one validated snapshot and monotonically increasing revision per tenant.
+- RLS scopes table reads to current membership; anonymous table access is denied.
+- `get_demo_workspace()` bootstraps only fresh accounts using fixed fictional fixtures. It does not recreate revoked memberships.
+- `save_demo_workspace()` derives the workspace and role from `auth.uid()`, locks membership against concurrent revocation and performs an atomic revision comparison. A stale save returns no revision and becomes HTTP 409. Viewers cannot write. There is no client tenant selector or arbitrary tenant parameter.
+
+The two RPC functions intentionally use SECURITY DEFINER with an empty search path, fully qualified table names, explicit identity/membership/role checks and restricted execute grants. Supabase's security advisor warns that authenticated users can execute them; this is intentional and covered by denial tests. Anonymous execute permission is revoked. These functions are not a general privileged SQL interface.
+
+The snapshot format retains positional relationships solely for compatibility with the prototype bridge. This is temporary migration debt, not the normalized business schema. Approval flags remain simulations, not authoritative external approvals. Before real records or integrations, replace snapshots with typed commands, normalized tenant-aware domain tables, immutable quote revisions, durable approvals/audit/outbox, and recovery controls.
+
+## Client behavior and bridge
+
+Cloud mode keeps its snapshot only in session memory and serializes writes against the confirmed revision. Conflicts or uncertain network outcomes stop further writes and require a reload; writes are not blindly retried. A failed inbox edit remains visible and blocks approval/handoff. A new browser session fetches from the database, never from another user's browser cache.
+
+The original `index.html` remains byte-for-byte unchanged. Only the served bridge response receives the authenticated snapshot and cloud adapter. Inline JSON is escaped; bridge saves use the same validated API and revision checks. Navigation to React waits for confirmed writes; pending/failed writes trigger a page-leave warning. The bridge displays provisional/saved/error status. Its calculations and simulated workflow retain the prototype's limitations. Full normalized workflow concurrency and approved-action invariants are not implemented.
+
+## Verification
+
+`npm test` includes an embedded PostgreSQL test using the real migration: two-tenant read denial, anonymous access denial, direct write denial, viewer write denial, revoked-member denial, idempotent provisioning and stale revision rejection. Cloud-store tests cover serialized edits and no retry after conflicts. A rollback-only test in hosted Supabase also verified cross-tenant read denial and stale-save rejection; fictional test users and snapshots were rolled back.
+
+`npm run test:cloud` runs against an isolated fake Supabase Auth/Data API, with no email or paid AI calls. It checks login failures/success, cookie flags, origin rejection, persistence across separate browser contexts, the cloud prototype handoff, reload, logout, failed-save retention, mobile overflow and Axe accessibility. For the production runtime, first build and then run `PLAYWRIGHT_PRODUCTION=1 npm run test:cloud`. This validates our integration contract; it does not prove a real user's hosted password login.
+
+The standard 41-test production workflow and visual suite remains in local demo mode. Original and polished references are preserved. A real user's first hosted login remains a human acceptance check; do not claim it was tested using fictional auth provider mocks.

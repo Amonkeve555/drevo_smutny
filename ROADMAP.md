@@ -1,5 +1,10 @@
 # Business Hub — Incremental migration and testing
 
+## Supabase foundation update — 2026-12-12
+
+The repository is pushed and the fictional-data demo is hosted on Vercel. Supabase email/password login, server-only cookie sessions, per-account fictional tenants/memberships, RLS and versioned cloud snapshots are implemented. The original HTML is unchanged. The snapshot schema is temporary prototype compatibility debt; normalized business records, company collaboration, full role management, audited approvals and live integrations remain planned. Production cloud configuration is separate from preview local-demo mode. See [Supabase implementation and security limits](docs/SUPABASE.md). Earlier sections below are historical audit/planning records, not the current deployment status.
+
+
 Proposal after the v0.7 audit, 2026-12-11. No rewrite, deployment, repository creation, or live integration is part of this documentation task. These milestones adapt the user's proposed sequence; they are not estimates or commitments. See [PRODUCT.md](PRODUCT.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
 

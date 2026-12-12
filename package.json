@@ -15,11 +15,14 @@
     "test:baseline": "playwright test tests/e2e/prototype.spec.ts",
     "test:e2e": "playwright test",
     "baseline:capture": "BASELINE_CAPTURE=1 playwright test tests/e2e/prototype.spec.ts && node scripts/baseline-manifest.mjs",
-    "format:check": "prettier --check src tests/e2e tests/unit scripts *.ts *.mjs package.json tsconfig.json",
+    "format:check": "prettier --check src tests/e2e tests/cloud tests/unit scripts *.ts *.mjs package.json tsconfig.json",
     "test:e2e:production": "npm run build && PLAYWRIGHT_PRODUCTION=1 playwright test",
-    "test:visual:update": "playwright test tests/e2e/dashboard.spec.ts --update-snapshots"
+    "test:visual:update": "playwright test tests/e2e/dashboard.spec.ts --update-snapshots",
+    "test:cloud": "playwright test --config playwright.cloud.config.ts"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "decimal.js": "^10.6.0",
     "next": "16.5.1",
     "react": "19.3.1",
@@ -28,6 +31,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.0.0",
+    "@electric-sql/pglite": "^0.6.3",
     "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "^4.0.0",
     "@types/node": "^24.0.0",

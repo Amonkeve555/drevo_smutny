@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { inboxHref } from "@/domain/inbox";
 import { prototypeHref } from "@/domain/dashboard";
+import { useCloudStore } from "@/demo/cloud-provider";
 import { Icon } from "./icon";
 import { Button } from "./ui";
 const navigation = [
@@ -23,6 +24,7 @@ export function AppShell({
   chatOpen: boolean;
   onChatToggle: () => void;
 }) {
+  const cloud = useCloudStore();
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -206,8 +208,9 @@ export function AppShell({
         {children}
         <footer>
           <span className="footer-dot" aria-hidden="true" />
-          Pouze ukázková data · Žádné skutečné e-maily, objednávky ani API
-          požadavky nejsou odesílány.
+          {cloud
+            ? "Pouze fiktivní obchodní data · Ukládání v soukromé ukázkové firmě · E-maily a nákup jsou simulované."
+            : "Pouze ukázková data · Žádné skutečné e-maily, objednávky ani API požadavky nejsou odesílány."}
         </footer>
       </main>
     </>

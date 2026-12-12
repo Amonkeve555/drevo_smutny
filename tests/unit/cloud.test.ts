@@ -1,0 +1,208 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { PGlite } from "@electric-sql/pglite";
+import { CloudStore } from "../../src/demo/cloud-store";
+import { createDemoState } from "../../src/demo/schema";
+import { sameOrigin, supabaseConfig } from "../../src/server/supabase/config";
+
+test("cloud sessions require safe configuration and mutation origin", () => {
+  assert.throws(() =>
+    supabaseConfig({
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_PUBLISHABLE_KEY: "sb_secret_test",
+    }),
+  );
+  assert.throws(() =>
+    supabaseConfig({
+      SUPABASE_URL: "http://remote.test",
+      SUPABASE_PUBLISHABLE_KEY: "sb_publishable_test",
+    }),
+  );
+  assert.equal(
+    sameOrigin(
+      new Request("https://app.test/api/workspace", {
+        headers: { origin: "https://evil.test" },
+      }),
+    ),
+    false,
+  );
+  assert.equal(
+    sameOrigin(new Request("https://app.test/api/workspace")),
+    false,
+  );
+  assert.equal(
+    sameOrigin(
+      new Request("https://app.test/api/workspace", {
+        headers: { origin: "https://app.test" },
+      }),
+    ),
+    true,
+  );
+});
+
+test("cloud store serializes edits, preserves latest state, and blocks further writes after conflicts", async () => {
+  let revision = 0;
+  let saved = createDemoState();
+  let writes = 0;
+  let conflict = false;
+  const store = new CloudStore(async (_url, init) => {
+    if (!init?.method)
+      return Response.json({ tenantId: "tenant-a", revision, state: saved });
+    writes++;
+    if (conflict) return Response.json({}, { status: 409 });
+    const body = JSON.parse(String(init.body));
+    assert.equal(body.revision, revision);
+    saved = body.state;
+    return Response.json({ revision: ++revision });
+  });
+  await store.load();
+  await Promise.all([
+    store.update((state) => ({ ...state, km: 50 })),
+    store.update((state) => ({ ...state, km: state.km + 10 })),
+  ]);
+  assert.equal(store.snapshot?.state.km, 60);
+  assert.equal(revision, 2);
+  conflict = true;
+  assert.ok((await store.update((state) => ({ ...state, km: 100 }))).error);
+  assert.equal(store.snapshot?.state.km, 60);
+  await store.update((state) => ({ ...state, km: 200 }));
+  assert.equal(
+    writes,
+    3,
+    "No retry or overwrite after uncertain/conflicting save",
+  );
+});
+
+test("actual PostgreSQL RLS denies cross-tenant access, direct writes, revoked roles and stale saves", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(`
+      create role anon; create role authenticated;
+      create schema auth;
+      create table auth.users(id uuid primary key);
+      create function auth.uid() returns uuid language sql stable as $fn$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $fn$;
+      create function auth.jwt() returns jsonb language sql stable as $fn$ select '{}'::jsonb $fn$;
+      grant usage on schema public, auth to anon, authenticated;
+      grant execute on function auth.uid(),auth.jwt() to anon, authenticated;
+      insert into auth.users values ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002');
+    `);
+    await db.exec(
+      await readFile(
+        new URL(
+          "../../supabase/migrations/202612120001_demo_workspaces.sql",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    const login = async (id: string) => {
+      await db.exec("reset role");
+      await db.query("select set_config('request.jwt.claim.sub',$1,false)", [
+        id,
+      ]);
+      await db.exec("set role authenticated");
+    };
+    const first = "00000000-0000-4000-8000-000000000001";
+    const second = "00000000-0000-4000-8000-000000000002";
+    await login(first);
+    const a = (
+      await db.query<{ data: { tenantId: string; state: unknown } }>(
+        "select public.get_demo_workspace() as data",
+      )
+    ).rows[0].data;
+    assert.equal(
+      (await db.query("select public.get_demo_workspace() as data")).rows
+        .length,
+      1,
+    );
+    await login(second);
+    const b = (
+      await db.query<{ data: { tenantId: string } }>(
+        "select public.get_demo_workspace() as data",
+      )
+    ).rows[0].data;
+    assert.notEqual(a.tenantId, b.tenantId);
+    assert.equal(
+      (
+        await db.query(
+          "select * from public.bh_demo_snapshots where tenant_id=$1",
+          [a.tenantId],
+        )
+      ).rows.length,
+      0,
+    );
+    assert.equal(
+      (await db.query("select * from public.bh_tenants")).rows.length,
+      1,
+    );
+    assert.equal(
+      (await db.query("select * from public.bh_memberships")).rows.length,
+      1,
+    );
+    await assert.rejects(
+      db.exec("update public.bh_demo_snapshots set revision=99"),
+      /permission denied/,
+    );
+    await assert.rejects(
+      db.exec(
+        "insert into public.bh_memberships values (gen_random_uuid(),auth.uid(),'owner')",
+      ),
+      /permission denied/,
+    );
+    await login(first);
+    const state = JSON.stringify(a.state);
+    assert.equal(
+      (
+        await db.query<{ result: number }>(
+          "select public.save_demo_workspace(0,$1::jsonb) as result",
+          [state],
+        )
+      ).rows[0].result,
+      1,
+    );
+    assert.equal(
+      (
+        await db.query<{ result: number | null }>(
+          "select public.save_demo_workspace(0,$1::jsonb) as result",
+          [state],
+        )
+      ).rows[0].result,
+      null,
+    );
+    await db.exec("reset role");
+    await db.query(
+      "update public.bh_memberships set role='viewer' where user_id=$1",
+      [first],
+    );
+    await login(first);
+    await assert.rejects(
+      db.query("select public.save_demo_workspace(1,$1::jsonb)", [state]),
+      /Write membership required/,
+    );
+    await db.exec("reset role");
+    await db.query("delete from public.bh_memberships where user_id=$1", [
+      first,
+    ]);
+    await login(first);
+    await assert.rejects(
+      db.exec("select public.get_demo_workspace()"),
+      /Membership required/,
+    );
+    assert.equal(
+      (await db.query("select * from public.bh_demo_snapshots")).rows.length,
+      0,
+    );
+    await db.exec("reset role; set role anon");
+    await assert.rejects(
+      db.exec("select public.get_demo_workspace()"),
+      /permission denied/,
+    );
+    await assert.rejects(
+      db.exec("select * from public.bh_demo_snapshots"),
+      /permission denied/,
+    );
+  } finally {
+    await db.close();
+  }
+});

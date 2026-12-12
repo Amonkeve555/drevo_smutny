@@ -1,5 +1,7 @@
 # Business Hub — Cloud deployment plan
 
+Current update: the user authorized GitHub publication, Vercel deployment and the Supabase fictional-data login/storage slice. The demo is hosted at https://business-hub-aib-iz.vercel.app. See [Supabase status](SUPABASE.md) for current implementation; the plan below remains historical guidance for future production gates.
+
 Prepared 2026-12-12. This is a deployment proposal, not authorization to create paid resources, publish the repository, deploy a site, or connect production credentials. The app still uses fictional browser-local data. Database persistence, authentication and tenant isolation are not implemented.
 
 ## Recommendation

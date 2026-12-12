@@ -61,26 +61,34 @@ export function Inbox() {
     setError("");
     router.push("/inbox" + (query.size ? `?${query}` : ""), { scroll: false });
   };
-  const changeDraft = (id: string, value: string) => {
-    const result = repository.update((state) =>
+  const draftVersions = useRef<Record<string, number>>({});
+  const [pending, setPending] = useState(false);
+  const changeDraft = async (id: string, value: string) => {
+    const version = (draftVersions.current[id] ?? 0) + 1;
+    draftVersions.current[id] = version;
+    setUnsaved((previous) => ({ ...previous, [id]: value }));
+    const result = await repository.update((state) =>
       editDemoReply(state, id, value),
     );
     setError(result.error ?? "");
     setNotice("");
     setUnsaved((previous) => {
       const next = { ...previous };
-      if (result.error) next[id] = value;
-      else delete next[id];
+      if (result.error && draftVersions.current[id] === version)
+        next[id] = value;
+      else if (draftVersions.current[id] === version) delete next[id];
       return next;
     });
     return !result.error;
   };
   const draft = selected ? (unsaved[selected.id] ?? selected.draft) : "";
-  const approve = () => {
+  const approve = async () => {
     if (!selected) return;
-    const result = repository.update((state) =>
+    setPending(true);
+    const result = await repository.update((state) =>
       approveDemoReply(state, selected.id, draft),
     );
+    setPending(false);
     setError(result.error ?? "");
     if (!result.error) {
       setNotice("Odpověď schválena. Odeslání pouze simulováno.");
@@ -91,10 +99,11 @@ export function Inbox() {
       });
     }
   };
-  const openQuote = () => {
+  const openQuote = async () => {
     if (!selected) return;
     let index = -1;
-    const result = repository.update((state) => {
+    setPending(true);
+    const result = await repository.update((state) => {
       const next = ensureDemoQuote(
         editDemoReply(state, selected.id, draft),
         selected.id,
@@ -102,6 +111,7 @@ export function Inbox() {
       index = next.quoteIndex;
       return next.state;
     });
+    setPending(false);
     setError(result.error ?? "");
     if (!result.error && index >= 0)
       window.location.assign(
@@ -264,8 +274,8 @@ export function Inbox() {
                     <p>{suggestion.text}</p>
                     <div className="actions">
                       <Button
-                        onClick={() => {
-                          if (changeDraft(selected.id, suggestion.text))
+                        onClick={async () => {
+                          if (await changeDraft(selected.id, suggestion.text))
                             setSuggestion(null);
                         }}
                       >
@@ -280,14 +290,19 @@ export function Inbox() {
                 <div className="reply-actions">
                   <Button
                     primary
-                    disabled={!draft.trim() || approved || !!repository.error}
+                    disabled={
+                      pending || !draft.trim() || approved || !!repository.error
+                    }
                     onClick={approve}
                   >
                     {approved
                       ? "Odpověď schválena (demo)"
                       : "Schválit odpověď (demo)"}
                   </Button>
-                  <Button disabled={!!repository.error} onClick={openQuote}>
+                  <Button
+                    disabled={pending || !!repository.error}
+                    onClick={openQuote}
+                  >
                     {existing ? "Otevřít kalkulaci" : "Vytvořit kalkulaci"}{" "}
                     <span aria-hidden="true">↗</span>
                   </Button>
@@ -296,7 +311,9 @@ export function Inbox() {
                   <small>
                     {unsaved[selected.id] !== undefined
                       ? "Návrh zatím není uložen."
-                      : "Ukládá se pouze v tomto prohlížeči."}
+                      : repository.cloud
+                        ? "Uloženo v pracovním prostoru."
+                        : "Ukládá se pouze v tomto prohlížeči."}
                   </small>
                   {ai.status?.enabled ? (
                     <Button disabled={ai.pending} onClick={requestSuggestion}>

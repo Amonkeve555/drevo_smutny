@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { NextRequest } from "next/server";
+import { cloudEnabled } from "@/server/supabase/config";
+import { readCloudWorkspace } from "@/server/supabase/workspace";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const tabs: Record<string, number> = {
@@ -21,15 +23,25 @@ export async function GET(request: NextRequest) {
   const candidate = Number(params.get("index") ?? 0);
   const index =
     Number.isSafeInteger(candidate) && candidate >= 0 ? candidate : 0;
-  if (tab === 1)
-    return Response.redirect(
-      new URL(`/inbox?legacyIndex=${index}`, request.url),
-      307,
-    );
+  if (tab === 1) {
+    const inbox = new URL(`/inbox?legacyIndex=${index}`, request.url);
+    inbox.host = request.headers.get("host") ?? inbox.host;
+    return Response.redirect(inbox, 307);
+  }
+  const cloud = cloudEnabled() ? await readCloudWorkspace() : null;
+  if (cloud && !cloud.data)
+    return new Response("Ukázková data nelze načíst. Obnovte stránku.", {
+      status: cloud.status,
+      headers: { "Cache-Control": "private, no-store" },
+    });
   const original = await readFile(join(process.cwd(), "index.html"), "utf8");
   // The source file stays byte-for-byte unchanged. Only the served demo response
   // gets a separate sandbox key, deep-link selection, and React overview return.
   const bootstrap = `<script>
+    const navigate = async (target) => {
+      if(window.businessHubCloudFlush && !await window.businessHubCloudFlush()) return;
+      location.assign(target);
+    };
     tab=${tab}; selected=Math.min(${index},s.mails.length-1); qi=Math.min(${index},Math.max(0,s.quotes.length-1));
     providers[6] = ['AI asistent','OpenRouter / kompatibilní API'];
     caseSection = ${params.get("section") === "calculation" ? 2 : 0};
@@ -43,26 +55,45 @@ export async function GET(request: NextRequest) {
       const a=e.target.closest('[data-action]')?.dataset.action;
       if(a==='tab:1'||a?.startsWith('mail:')){
         e.preventDefault();e.stopImmediatePropagation();
-        location.assign('/inbox'+(a.startsWith('mail:')?'?legacyIndex='+Number(a.split(':')[1]):''));return;
+        navigate('/inbox'+(a.startsWith('mail:')?'?legacyIndex='+Number(a.split(':')[1]):''));return;
       }
       if(a==='integration:6'){
-        e.preventDefault();e.stopImmediatePropagation();location.assign('/settings/ai');return;
+        e.preventDefault();e.stopImmediatePropagation();navigate('/settings/ai');return;
       }
 
       if(a==='tab:0'||a==='tab:11'||a?.startsWith('overviewStage:')){
         e.preventDefault();e.stopImmediatePropagation();
-        location.assign(a==='tab:0'?'/':'/?view=pipeline'+(a.startsWith('overviewStage:')?'&stage='+a.split(':')[1]:''));
+        navigate(a==='tab:0'?'/':'/?view=pipeline'+(a.startsWith('overviewStage:')?'&stage='+a.split(':')[1]:''));
       }
     },true);
     ${tab === 2 ? `requestAnimationFrame(()=>document.querySelector('[data-order="${index}"]')?.focus());` : ""}
   </script>`;
-  const html = original
+  let html = original
     .replaceAll("'businessHubV07'", "'businessHubV08Demo'")
     .replace("</body>", bootstrap + "</body>");
+  if (cloud?.data) {
+    const seed = JSON.stringify(cloud.data)
+      .replaceAll("<", "\\u003c")
+      .replaceAll(">", "\\u003e")
+      .replaceAll("&", "\\u0026");
+    html = html
+      .replace(
+        "<script>",
+        `<script>window.__BH_CLOUD__=${seed};</script><script src="/cloud-bridge.js"></script><script>`,
+      )
+      .replace(
+        "JSON.parse(localStorage.getItem('businessHubV08Demo'))",
+        "structuredClone(window.__BH_CLOUD__.state)",
+      )
+      .replace(
+        "const save=()=>{try{localStorage.setItem('businessHubV08Demo',JSON.stringify(s))}catch{}}",
+        "const save=()=>window.businessHubCloudSave(s)",
+      );
+  }
   return new Response(html, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "no-store",
+      "Cache-Control": "private, no-store",
       "X-Robots-Tag": "noindex, nofollow",
     },
   });

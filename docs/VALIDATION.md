@@ -32,3 +32,9 @@ Original source SHA-256: `7954cda5b9f15c05c6c47e53f42c00f615018758407d14027509f2
 ## Local OpenRouter activation check (2026-12-12)
 
 The configured local connection returned ready status and completed one real OpenRouter request with fictional data. A localhost/127.0.0.1 canonical-URL mismatch was corrected by checking the loopback Host/Origin pair and matching ports. Foreign hosts/origins remain rejected, and the production guard is unchanged. Fifteen unit/adapter tests, strict type checking, and lint passed after the correction. Credentials were not displayed or recorded. This does not constitute a hosted-production integration test.
+
+## Supabase foundation (2026-12-12)
+
+Type checking, lint, formatting, 18 unit/domain/database tests, production build and the 41-test original/React production regression suite passed. Both new cloud browser tests passed against the production runtime with an isolated fake Supabase Auth/Data API. They cover login failure/success, origin rejection, HTTP-only cookies, persistence across separate browser contexts, the cloud prototype handoff, reload, logout, failed draft retention and blocked approval/handoff. Desktop/mobile login screenshots were inspected; overflow and Axe checks passed. Original screenshot references and `index.html` remain unchanged.
+
+The migration was applied to the user-selected existing AIBiz Supabase project. A rollback-only hosted test verified cross-tenant read denial and stale-save rejection, without retaining its fictional test users or data. The security advisor reports the two intentional authenticated SECURITY DEFINER RPC warnings, documented in SUPABASE.md; no other findings were returned. No real user password login or real business record was used. Hosted first-account acceptance remains a human step. AI stays disabled and all business sends/orders remain simulated.

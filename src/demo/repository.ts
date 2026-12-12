@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useSyncExternalStore } from "react";
 import { demoSchema, readDemoSnapshot, type DemoState } from "./schema";
+import { useCloudStore } from "./cloud-provider";
 export const DEMO_STORAGE_KEY = "businessHubV08Demo";
 const EVENT = "business-hub-demo-change";
 function subscribe(notify: () => void) {
@@ -20,7 +21,12 @@ function getSnapshot() {
   }
 }
 export function useDemoRepository() {
-  const raw = useSyncExternalStore(subscribe, getSnapshot, () => null);
+  const cloud = useCloudStore();
+  const raw = useSyncExternalStore(
+    subscribe,
+    cloud ? () => null : getSnapshot,
+    () => null,
+  );
   const snapshot = useMemo(
     () =>
       raw === UNAVAILABLE
@@ -39,9 +45,15 @@ export function useDemoRepository() {
   );
   return {
     ...snapshot,
-    ready,
-    save: saveDemoSnapshot,
-    update: updateDemoSnapshot,
+    ...(cloud && ready
+      ? { state: cloud.snapshot?.state ?? snapshot.state, error: cloud.error }
+      : {}),
+    cloud: !!cloud,
+    ready: cloud ? ready && !!cloud.snapshot : ready,
+    save: async (state: DemoState) =>
+      cloud ? (await cloud.update(() => state)).error : saveDemoSnapshot(state),
+    update: async (command: (state: DemoState) => DemoState) =>
+      cloud ? cloud.update(command) : updateDemoSnapshot(command),
   };
 }
 export function saveDemoSnapshot(state: DemoState): string | null {

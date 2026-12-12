@@ -44,9 +44,22 @@ export function Workspace({
           chatOpen={chatOpen}
           onChatToggle={() => (chatOpen ? closeChat() : openChat())}
         >
+          {repository.cloud && (
+            <div className="cloud-session">
+              <small>Soukromá ukázková firma · cloudové ukládání</small>
+              <form action="/api/auth" method="post">
+                <input type="hidden" name="action" value="logout" />
+                <button type="submit">Odhlásit se</button>
+              </form>
+            </div>
+          )}
           <div id="notice" role="status">
-            {(repository.error || saveError) && (
-              <div className="notice">{saveError || repository.error}</div>
+            {(repository.error || saveError || params.has("authError")) && (
+              <div className="notice">
+                {saveError ||
+                  repository.error ||
+                  "Odhlášení se nepodařilo. Zkuste to znovu."}
+              </div>
             )}
           </div>
           <div
@@ -61,7 +74,13 @@ export function Workspace({
                 : section
             }
           >
-            {section === "inbox" ? (
+            {!repository.ready && repository.cloud ? (
+              <div className="card" role="status">
+                {repository.error
+                  ? "Cloudová data nejsou dostupná. Obnovte stránku."
+                  : "Načítání pracovního prostoru…"}
+              </div>
+            ) : section === "inbox" ? (
               <Inbox />
             ) : section === "ai-settings" ? (
               <AiSettings />
@@ -100,7 +119,7 @@ export function Workspace({
       {chatOpen && (
         <Assistant
           state={repository.state}
-          onSave={(state) => setSaveError(repository.save(state))}
+          onError={setSaveError}
           onClose={closeChat}
         />
       )}

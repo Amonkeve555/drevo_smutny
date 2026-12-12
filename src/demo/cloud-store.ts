@@ -1,0 +1,99 @@
+import { demoSchema, type DemoState } from "./schema";
+export type CloudSnapshot = {
+  tenantId: string;
+  revision: number;
+  state: DemoState;
+};
+export type SaveResult = { state: DemoState | null; error: string | null };
+
+/** One store per mounted session. Never cached in browser storage or shared across users. */
+export class CloudStore {
+  snapshot: CloudSnapshot | null = null;
+  error: string | null = null;
+  pending = 0;
+  failedWrite = false;
+  private loaded = false;
+  private queue: Promise<unknown> = Promise.resolve();
+  constructor(
+    private fetcher: typeof fetch = (...args) => fetch(...args),
+    private notify = () => {},
+  ) {}
+  async load() {
+    if (this.loaded) return;
+    this.loaded = true;
+    try {
+      const response = await this.fetcher("/api/workspace", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok)
+        throw new Error(
+          response.status === 401
+            ? "Přihlaste se znovu."
+            : "Cloudová data nelze načíst. Obnovte stránku.",
+        );
+      const data = await response.json();
+      if (
+        !Number.isSafeInteger(data.revision) ||
+        data.revision < 0 ||
+        typeof data.tenantId !== "string"
+      )
+        throw new Error("Neplatná cloudová data.");
+      this.snapshot = { ...data, state: demoSchema.parse(data.state) };
+      this.error = null;
+    } catch (error) {
+      this.error =
+        error instanceof Error ? error.message : "Data nelze načíst.";
+    }
+    this.notify();
+  }
+  update(command: (state: DemoState) => DemoState): Promise<SaveResult> {
+    this.pending++;
+    this.notify();
+    const task = this.queue.then(async (): Promise<SaveResult> => {
+      if (!this.snapshot || this.error)
+        return {
+          state: null,
+          error: this.error ?? "Data ještě nejsou načtena.",
+        };
+      try {
+        const state = demoSchema.parse(
+          command(structuredClone(this.snapshot.state)),
+        );
+        const response = await this.fetcher("/api/workspace", {
+          method: "PUT",
+          signal: AbortSignal.timeout(15000),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ revision: this.snapshot.revision, state }),
+        });
+        if (!response.ok) {
+          this.failedWrite = true;
+          this.error =
+            response.status === 409
+              ? "Data se změnila v jiném okně. Zkopírujte rozepsaný text a obnovte stránku."
+              : "Uložení se nepodařilo potvrdit. Zkopírujte rozepsaný text a obnovte stránku.";
+          this.notify();
+          return { state: null, error: this.error };
+        }
+        const result = await response.json();
+        if (result.revision !== this.snapshot.revision + 1)
+          throw new Error("Neplatná verze uložených dat.");
+        this.snapshot = { ...this.snapshot, revision: result.revision, state };
+        this.notify();
+        return { state, error: null };
+      } catch (error) {
+        this.failedWrite = true;
+        this.error =
+          error instanceof Error ? error.message : "Data se nepodařilo uložit.";
+        this.notify();
+        return { state: null, error: this.error };
+      }
+    });
+    const completion = task.finally(() => {
+      this.pending--;
+      this.notify();
+    });
+    this.queue = completion;
+    return completion;
+  }
+}

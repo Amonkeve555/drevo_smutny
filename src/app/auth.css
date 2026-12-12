@@ -1,0 +1,64 @@
+.login-page {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at top, #eeebff, transparent 65%), var(--paper);
+}
+.login-card {
+  width: min(100%, 440px);
+  padding: 36px;
+  box-shadow: 0 20px 70px #2023330d;
+}
+.login-card h1 {
+  font-size: 30px;
+  margin: 12px 0;
+}
+.login-card > p {
+  color: #596174;
+}
+.login-card form {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0;
+}
+.login-card label {
+  font-weight: 600;
+}
+.login-card input {
+  width: 100%;
+  margin: 0;
+}
+.login-card button {
+  margin-top: 8px;
+  min-height: 44px;
+}
+.login-card > small {
+  display: block;
+  color: #596174;
+  line-height: 1.6;
+}
+.cloud-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.cloud-session small {
+  color: #596174;
+}
+.cloud-session form {
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .login-card {
+    padding: 24px;
+  }
+  .login-page {
+    padding: 16px;
+  }
+}
