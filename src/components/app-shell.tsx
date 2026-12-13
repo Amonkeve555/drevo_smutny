@@ -10,7 +10,7 @@ const navigation = [
   ["Přehled", "/"],
   ["E-maily", inboxHref()],
   ["Zakázky", prototypeHref("orders")],
-  ["Sklad", prototypeHref("stock")],
+  ["Sklad", "/inventory"],
   ["Nákup", prototypeHref("purchases")],
   ["Rozvozy", prototypeHref("deliveries")],
 ];
@@ -21,19 +21,21 @@ export function AppShell({
   onChatToggle,
 }: {
   children: ReactNode;
-  section?: "overview" | "inbox" | "ai-settings" | "case";
+  section?: "overview" | "inbox" | "ai-settings" | "case" | "inventory";
   chatOpen: boolean;
   onChatToggle: () => void;
 }) {
   const cloud = useCloudStore();
   const activeNav =
-    section === "case"
-      ? 2
-      : section === "inbox"
-        ? 1
-        : section === "overview"
-          ? 0
-          : -1;
+    section === "inventory"
+      ? 3
+      : section === "case"
+        ? 2
+        : section === "inbox"
+          ? 1
+          : section === "overview"
+            ? 0
+            : -1;
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -181,31 +183,37 @@ export function AppShell({
         <header className="page-heading">
           <div>
             <div className="eyebrow">
-              {section === "case"
-                ? "OD POPTÁVKY PO DORUČENÍ"
-                : section === "inbox"
-                  ? "KOMUNIKACE SE ZÁKAZNÍKY"
-                  : section === "ai-settings"
-                    ? "NASTAVENÍ / INTEGRACE"
-                    : "VÁŠ PRACOVNÍ DEN"}
+              {section === "inventory"
+                ? "SKLAD A MATERIÁL"
+                : section === "case"
+                  ? "OD POPTÁVKY PO DORUČENÍ"
+                  : section === "inbox"
+                    ? "KOMUNIKACE SE ZÁKAZNÍKY"
+                    : section === "ai-settings"
+                      ? "NASTAVENÍ / INTEGRACE"
+                      : "VÁŠ PRACOVNÍ DEN"}
             </div>
             <h1 id={section === "case" ? "title" : undefined}>
-              {section === "case"
-                ? "Detail zakázky"
-                : section === "inbox"
-                  ? "E-maily"
-                  : section === "ai-settings"
-                    ? "Připojení AI"
-                    : "Přehled"}
+              {section === "inventory"
+                ? "Sklad"
+                : section === "case"
+                  ? "Detail zakázky"
+                  : section === "inbox"
+                    ? "E-maily"
+                    : section === "ai-settings"
+                      ? "Připojení AI"
+                      : "Přehled"}
             </h1>
             <p>
-              {section === "case"
-                ? "Kalkulace, materiál a doručení v souvislostech."
-                : section === "inbox"
-                  ? "Poptávky a odpovědi přehledně na jednom místě."
-                  : section === "ai-settings"
-                    ? "Asistent s přístupem k ukázkovým datům."
-                    : "Vše důležité pro váš provoz. Na jednom místě."}
+              {section === "inventory"
+                ? "Zásoby, dostupnost a potřeby zakázek na jednom místě."
+                : section === "case"
+                  ? "Kalkulace, materiál a doručení v souvislostech."
+                  : section === "inbox"
+                    ? "Poptávky a odpovědi přehledně na jednom místě."
+                    : section === "ai-settings"
+                      ? "Asistent s přístupem k ukázkovým datům."
+                      : "Vše důležité pro váš provoz. Na jednom místě."}
             </p>
           </div>
           <a

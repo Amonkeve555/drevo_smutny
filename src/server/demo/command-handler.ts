@@ -1,0 +1,94 @@
+import { z } from "zod";
+import type { DemoState } from "@/demo/schema";
+import { sameOrigin } from "@/server/supabase/config";
+
+export type DemoCommandSnapshot = {
+  tenantId: string;
+  revision: number;
+  state: DemoState;
+};
+export interface DemoCommandPersistence {
+  read(): Promise<{ status: number; data: DemoCommandSnapshot | null }>;
+  save(
+    revision: number,
+    state: DemoState,
+  ): Promise<{ revision: number | null; error: boolean }>;
+}
+export async function handleDemoCommand<Command>(
+  request: Request,
+  persistence: DemoCommandPersistence,
+  commandSchema: z.ZodType<Command>,
+  apply: (state: DemoState, command: Command) => DemoState,
+) {
+  const schema = z
+    .object({
+      revision: z.number().int().nonnegative().max(2147483646),
+      command: commandSchema,
+    })
+    .strict();
+  const reply = (data: unknown, status = 200) =>
+    Response.json(data, {
+      status,
+      headers: { "Cache-Control": "private, no-store" },
+    });
+  if (!sameOrigin(request))
+    return reply({ error: "Neplatný původ požadavku." }, 403);
+  if (!request.headers.get("content-type")?.startsWith("application/json"))
+    return reply({ error: "Neplatný požadavek." }, 415);
+  const current = await persistence.read();
+  if (!current.data)
+    return reply(
+      {
+        error:
+          current.status === 401 ? "Přihlaste se znovu." : "Data nelze načíst.",
+      },
+      current.status,
+    );
+  const reader = request.body?.getReader();
+  if (!reader) return reply({ error: "Chybí požadovaná změna." }, 400);
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  let parsed: z.infer<typeof schema>;
+  try {
+    while (true) {
+      const next = await reader.read();
+      if (next.done) break;
+      size += next.value.byteLength;
+      if (size > 64000) {
+        await reader.cancel();
+        return reply({ error: "Požadavek je příliš velký." }, 413);
+      }
+      chunks.push(next.value);
+    }
+    const result = schema.safeParse(
+      JSON.parse(Buffer.concat(chunks).toString("utf8")),
+    );
+    if (!result.success)
+      return reply({ error: "Zkontrolujte zadané údaje." }, 400);
+    parsed = result.data;
+  } catch {
+    return reply({ error: "Neplatný požadavek." }, 400);
+  }
+  if (parsed.revision !== current.data.revision)
+    return reply({ error: "Data se změnila. Obnovte stránku." }, 409);
+  let state: DemoState;
+  try {
+    state = apply(current.data.state, parsed.command);
+  } catch (error) {
+    return reply(
+      {
+        error:
+          error instanceof Error && !("issues" in error)
+            ? error.message
+            : "Zkontrolujte zadané údaje.",
+      },
+      400,
+    );
+  }
+  const saved = await persistence.save(parsed.revision, state);
+  if (saved.error)
+    return reply({ error: "Změnu se nepodařilo potvrdit." }, 503);
+  if (saved.revision === null)
+    return reply({ error: "Data se změnila. Obnovte stránku." }, 409);
+  return reply({ state, revision: saved.revision });
+}

@@ -41,6 +41,7 @@ export const prototypeHref = (view: string, index?: number) =>
   `/prototype?view=${view}${index === undefined ? "" : `&index=${index}`}`;
 export function destinationForTab(tab: number): string {
   if (tab === 1) return inboxHref();
+  if (tab === 3) return "/inventory";
   if (tab === 0) return "/";
   if (tab === 11) return "/?view=pipeline";
   return prototypeHref(

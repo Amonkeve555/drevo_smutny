@@ -29,7 +29,7 @@ export function Today({
     {
       label: "Nízké zásoby",
       count: summary.lowStock,
-      href: prototypeHref("stock"),
+      href: "/inventory",
       icon: 3,
       caption: "Položky pod minimem",
     },
@@ -128,7 +128,7 @@ export function Today({
           <div className="eyebrow">PROVOZNÍ PŘEHLED</div>
           <h2 className="card-heading">Další na řadě</h2>
           <p>Materiál a doprava pod kontrolou.</p>
-          <a className="operation-link" href={prototypeHref("stock")}>
+          <a className="operation-link" href={"/inventory"}>
             <span className="operation-icon amber">
               <Icon index={3} />
             </span>

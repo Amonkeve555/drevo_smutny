@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { inventoryHref } from "@/domain/inventory";
 import type { CaseViewProps } from "./types";
 import { Button, Card } from "@/components/ui";
 import { demoProducts, lineProduct } from "@/demo/case-adapter";
@@ -217,7 +219,11 @@ export function CaseCalculation({
           Number(shortages[index]) > 0 ? (
             <div className="case-row" key={line.id}>
               <div>
-                <strong>{lineProduct(line).name}</strong>
+                <strong>
+                  <Link href={inventoryHref(lineProduct(line).id)}>
+                    {lineProduct(line).name}
+                  </Link>
+                </strong>
                 <small>{lineProduct(line).supplier}</small>
               </div>
               <span className="case-availability short">

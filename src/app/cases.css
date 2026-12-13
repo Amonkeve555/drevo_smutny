@@ -688,3 +688,11 @@
     font-size: 27px;
   }
 }
+
+.case-workspace .case-row strong a {
+  color: inherit;
+  text-decoration: none;
+}
+.case-workspace .case-row strong a:hover {
+  text-decoration: underline;
+}

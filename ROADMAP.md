@@ -1,5 +1,10 @@
 # Business Hub — Incremental migration and testing
 
+## Inventory update — 2026-12-13
+
+The stock screen now runs in React at `/inventory`, with search/filters, minimum-stock warnings, explicit material-to-case links and unapproved fictional replenishment proposals. Per-case shortages share calculation rules; no shared reservation, stock movement or source-system sync is implied. Cloud proposals use authenticated server commands and revision CAS. Global purchasing/logistics and standalone orders still use the prototype bridge. See [inventory migration and limits](docs/INVENTORY_MIGRATION.md). The next v0.8 slice is global purchasing, then logistics/settings. `index.html` remains unchanged.
+
+
 ## Case and calculation update — 2026-12-13
 
 Quotation-linked calculations and all six case-detail sections now run in React at `/cases/[quoteId]`, with stable command IDs, exact decimal totals, simulated approval revisions and validated workflow transitions. Supabase case writes use a session-scoped command endpoint with optimistic concurrency; the full JSON snapshot remains temporary demo debt, not production approval enforcement. General stock/purchasing/logistics and standalone orders still use the prototype bridge. Fictional data only; `index.html` remains unchanged. See [implementation, corrections and tests](docs/CASE_MIGRATION.md). The next v0.8 slice is global inventory/purchasing, followed by logistics/settings; no milestone commitment is implied.

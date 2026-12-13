@@ -1,4 +1,5 @@
 import { demoSchema, type DemoState } from "./schema";
+import type { InventoryCommand } from "@/domain/inventory";
 import type { CaseCommand } from "@/domain/cases";
 export type CloudSnapshot = {
   tenantId: string;
@@ -58,9 +59,12 @@ export class CloudStore {
   executeCase(command: CaseCommand) {
     return this.update((state) => state, command);
   }
+  executeInventory(command: InventoryCommand) {
+    return this.update((state) => state, command);
+  }
   update(
     command: (state: DemoState) => DemoState,
-    caseCommand?: CaseCommand,
+    caseCommand?: CaseCommand | InventoryCommand,
   ): Promise<SaveResult> {
     this.pending++;
     this.notify();
@@ -75,7 +79,11 @@ export class CloudStore {
           command(structuredClone(this.snapshot.state)),
         );
         const response = await this.fetcher(
-          caseCommand ? "/api/cases" : "/api/workspace",
+          caseCommand
+            ? caseCommand.kind === "replenish"
+              ? "/api/inventory"
+              : "/api/cases"
+            : "/api/workspace",
           {
             method: caseCommand ? "POST" : "PUT",
             signal: AbortSignal.timeout(15000),

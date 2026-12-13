@@ -2,6 +2,10 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { demoSchema, readDemoSnapshot, type DemoState } from "./schema";
 import { useCloudStore } from "./cloud-provider";
+import {
+  applyInventoryCommand,
+  type InventoryCommand,
+} from "@/domain/inventory";
 import { applyCaseCommand, type CaseCommand } from "@/domain/cases";
 export const DEMO_STORAGE_KEY = "businessHubV08Demo";
 const EVENT = "business-hub-demo-change";
@@ -55,6 +59,10 @@ export function useDemoRepository() {
       cloud ? (await cloud.update(() => state)).error : saveDemoSnapshot(state),
     update: async (command: (state: DemoState) => DemoState) =>
       cloud ? cloud.update(command) : updateDemoSnapshot(command),
+    executeInventory: async (command: InventoryCommand) =>
+      cloud
+        ? cloud.executeInventory(command)
+        : updateDemoSnapshot((state) => applyInventoryCommand(state, command)),
     executeCase: async (command: CaseCommand) =>
       cloud
         ? cloud.executeCase(command)

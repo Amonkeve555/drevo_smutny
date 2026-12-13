@@ -36,3 +36,7 @@ The inbox preserves provider filtering, reply drafting and simulated approval, w
 ## Case/calculation slice (2026-12-13)
 
 Before the React port, twelve supplemental original screenshots captured all six case tabs at desktop/mobile sizes. These live in `tests/baseline/case-reference/` with their own `case-reference-manifest.json`; the original manifest and 48 references remain unchanged. Eight independently reviewed React overview/calculation screenshots live in `tests/baseline/cases/`, at 1440/1024/768/390px. Ordinary browser tests compare both sets. Capture flags and the domain/workflow corrections are documented in [CASE_MIGRATION.md](CASE_MIGRATION.md).
+
+## Inventory slice (2026-12-13)
+
+The original stock views and complete workflow were checked at four widths before implementation. A supplemental original interaction test asserts the 48 m² low-stock replenishment proposal and unchanged inventory. Four separate React stock references are in `tests/baseline/inventory/`. Capture policy and the corrected supplier/idempotency behavior are recorded in [INVENTORY_MIGRATION.md](INVENTORY_MIGRATION.md); original references remain unchanged.

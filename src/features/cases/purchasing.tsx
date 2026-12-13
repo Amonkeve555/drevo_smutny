@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { inventoryHref } from "@/domain/inventory";
 import type { CaseViewProps } from "./types";
 import { Button, Card } from "@/components/ui";
 import { lineProduct } from "@/demo/case-adapter";
@@ -24,7 +26,9 @@ export function CasePurchasing({
           return "service" in product && product.service ? null : (
             <div className="case-row" key={line.id}>
               <div>
-                <strong>{product.name}</strong>
+                <strong>
+                  <Link href={inventoryHref(product.id)}>{product.name}</Link>
+                </strong>
                 <small>
                   Požadováno: {line.qty} {product.unit}
                 </small>

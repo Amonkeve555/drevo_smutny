@@ -23,6 +23,11 @@ export async function GET(request: NextRequest) {
   const candidate = Number(params.get("index") ?? 0);
   const index =
     Number.isSafeInteger(candidate) && candidate >= 0 ? candidate : 0;
+  if (tab === 3) {
+    const target = new URL("/inventory", request.url);
+    target.host = request.headers.get("host") ?? target.host;
+    return Response.redirect(target, 307);
+  }
   if (tab === 1) {
     const inbox = new URL(`/inbox?legacyIndex=${index}`, request.url);
     inbox.host = request.headers.get("host") ?? inbox.host;
@@ -61,6 +66,9 @@ export async function GET(request: NextRequest) {
     });
     document.addEventListener('click',function(e){
       const a=e.target.closest('[data-action]')?.dataset.action;
+      if(a==='tab:3'){
+        e.preventDefault();e.stopImmediatePropagation();navigate('/inventory');return;
+      }
       if(a==='tab:1'||a?.startsWith('mail:')){
         e.preventDefault();e.stopImmediatePropagation();
         navigate('/inbox'+(a.startsWith('mail:')?'?legacyIndex='+Number(a.split(':')[1]):''));return;

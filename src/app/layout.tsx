@@ -3,6 +3,7 @@ import "./globals.css";
 import "./dashboard.css";
 import "./inbox.css";
 import "./cases.css";
+import "./inventory.css";
 import "./auth.css";
 import "./landing.css";
 import { CloudProvider } from "@/demo/cloud-provider";

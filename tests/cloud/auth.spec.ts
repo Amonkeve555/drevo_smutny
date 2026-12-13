@@ -186,7 +186,7 @@ test("account navigation works on mobile and logout is available in legacy scree
   await expect(
     page.getByRole("button", { name: "Průběh zakázek", exact: true }),
   ).toBeVisible();
-  await page.goto("/prototype?view=stock");
+  await page.goto("/prototype?view=purchases");
   await expect(
     page.getByRole("button", { name: "Odhlásit se", exact: true }),
   ).toBeVisible();
@@ -226,4 +226,46 @@ test("case command conflicts retain unsaved input and block simulated approval",
   await page.getByRole("tab", { name: "Přehled", exact: true }).click();
   await page.getByRole("tab", { name: "Kalkulace", exact: true }).click();
   await expect(page.locator("#qplace")).toHaveValue("Neuložené fiktivní místo");
+});
+
+test("inventory proposals use authenticated commands, persist once and reject stale edits", async ({
+  page,
+}) => {
+  expect(
+    (await page.request.post("/api/inventory", { data: {} })).status(),
+  ).toBe(401);
+  await page.goto("/login");
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill("tester@example.invalid");
+  await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
+  await page.getByRole("button", { name: "Přihlásit se" }).click();
+  await page.goto("/inventory?product=larch-decking");
+  await page.getByRole("button", { name: "Připravit doplnění (demo)" }).click();
+  await expect(page.locator(".inventory-notice")).toContainText("je uložen");
+  await page.reload();
+  await expect(
+    page.getByText("Návrh doplnění už je evidovaný.", { exact: false }),
+  ).toBeVisible();
+  const response = await page.request.get("/api/workspace");
+  const workspace = await response.json();
+  expect(
+    workspace.state.purchases.filter(
+      (item: { id: string }) => item.id === "stock-minimum-larch-decking",
+    ),
+  ).toHaveLength(1);
+  expect(workspace.state.stock[0].qty).toBe(12);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  await page
+    .getByRole("link", { name: "Detail KVH 120 × 160", exact: true })
+    .click();
+  await page.route("**/api/inventory", (route) =>
+    route.fulfill({ status: 409, json: { error: "Conflict" } }),
+  );
+  await page.getByRole("button", { name: "Připravit doplnění (demo)" }).click();
+  await expect(page.locator(".inventory-error")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Připravit doplnění (demo)" }),
+  ).toBeDisabled();
+  await expect(page.locator(".inventory-notice")).toBeEmpty();
 });
