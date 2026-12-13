@@ -186,7 +186,7 @@ test("account navigation works on mobile and logout is available in legacy scree
   await expect(
     page.getByRole("button", { name: "Průběh zakázek", exact: true }),
   ).toBeVisible();
-  await page.goto("/prototype?view=settings");
+  await page.goto("/prototype?view=orders");
   await expect(
     page.getByRole("button", { name: "Odhlásit se", exact: true }),
   ).toBeVisible();
@@ -370,5 +370,63 @@ test("delivery commands persist distance and standalone completion; conflicts re
     page
       .getByRole("button", { name: "Zahájit rozvoz (demo)", exact: true })
       .first(),
+  ).toBeDisabled();
+});
+
+test("settings reset is scoped to the signed-in demo workspace and failures leave data intact", async ({
+  page,
+}) => {
+  expect(
+    (await page.request.post("/api/settings", { data: {} })).status(),
+  ).toBe(401);
+  await page.goto("/login");
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill("tester@example.invalid");
+  await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
+  await page.getByRole("button", { name: "Přihlásit se" }).click();
+  await page.goto("/settings");
+  await expect(
+    page.getByRole("heading", { name: "Soukromá ukázková firma", exact: true }),
+  ).toBeVisible();
+  const before = await (await page.request.get("/api/workspace")).json();
+  await page
+    .getByRole("button", { name: "Obnovit ukázková data", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Obnovit tuto ukázku?" });
+  await expect(dialog).toBeVisible();
+  await dialog
+    .getByRole("button", { name: "Ano, obnovit data", exact: true })
+    .click();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.locator(".settings-notice")).toHaveText(
+    "Ukázková data byla obnovena.",
+  );
+  await page.reload();
+  const after = await (await page.request.get("/api/workspace")).json();
+  expect(after.tenantId).toBe(before.tenantId);
+  expect(after.state.purchases).toHaveLength(0);
+  expect(after.state.quotes).toHaveLength(0);
+  expect(after.state.km).toBe(42);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  await page.getByRole("button", { name: "Nabídka účtu" }).click();
+  await expect(
+    page.getByText("tester@example.invalid", { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: "Obnovit ukázková data", exact: true })
+    .click();
+  await expect(dialog).toBeVisible();
+  await page.route("**/api/settings", (route) =>
+    route.fulfill({ status: 503, json: { error: "Unavailable" } }),
+  );
+  await dialog
+    .getByRole("button", { name: "Ano, obnovit data", exact: true })
+    .click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(page.locator(".settings-notice")).toBeEmpty();
+  await expect(
+    dialog.getByRole("button", { name: "Ano, obnovit data", exact: true }),
   ).toBeDisabled();
 });

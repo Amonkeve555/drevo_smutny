@@ -44,6 +44,8 @@ export function destinationForTab(tab: number): string {
   if (tab === 3) return "/inventory";
   if (tab === 4) return "/purchases";
   if (tab === 5) return "/deliveries";
+  if (tab === 6) return "/settings/suppliers";
+  if (tab === 8) return "/settings";
   if (tab === 0) return "/";
   if (tab === 11) return "/?view=pipeline";
   return prototypeHref(

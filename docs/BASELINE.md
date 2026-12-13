@@ -48,3 +48,7 @@ Original purchase views and the complete workflow passed at four widths before i
 ## Delivery planning slice (2026-12-13)
 
 Original delivery views and complete workflow passed at four widths before implementation. A supplemental original interaction test characterizes stop selection and saved manual distance. Four new React references are separate under `tests/baseline/deliveries/`. Capture policy and deliberate readiness/address/stable-ID corrections are in [DELIVERY_MIGRATION.md](DELIVERY_MIGRATION.md); previous original and React references are unchanged.
+
+## Settings and supplier slice (2026-12-13)
+
+Original settings and complete workflow passed at four widths before implementation. A supplemental original test characterizes seven integration cards, both suppliers and explicit reset cancellation/acceptance. Eight separate React references are in `tests/baseline/settings/`, with settings and a selected supplier at four widths. Dialog/mobile focus and accessibility checks are included; capture policy is in [SETTINGS_MIGRATION.md](SETTINGS_MIGRATION.md). Earlier original and React references are unchanged.

@@ -18,7 +18,7 @@ export async function handleDemoCommand<Command>(
   request: Request,
   persistence: DemoCommandPersistence,
   commandSchema: z.ZodType<Command>,
-  apply: (state: DemoState, command: Command) => DemoState,
+  apply: (state: DemoState, command: Command) => DemoState | Promise<DemoState>,
 ) {
   const schema = z
     .object({
@@ -73,7 +73,7 @@ export async function handleDemoCommand<Command>(
     return reply({ error: "Data se změnila. Obnovte stránku." }, 409);
   let state: DemoState;
   try {
-    state = apply(current.data.state, parsed.command);
+    state = await apply(current.data.state, parsed.command);
   } catch (error) {
     return reply(
       {

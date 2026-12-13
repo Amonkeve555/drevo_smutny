@@ -1,0 +1,265 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { createDemoState } from "../../src/demo/schema";
+import { applyInventoryCommand } from "../../src/domain/inventory";
+const key = "businessHubV08Demo";
+const seed = () =>
+  applyInventoryCommand(createDemoState(), {
+    kind: "replenish",
+    productId: "larch-decking",
+  });
+async function open(page: Page, path = "/settings") {
+  await page.goto("/");
+  await page.evaluate(
+    ({ key, state }) => localStorage.setItem(key, JSON.stringify(state)),
+    { key, state: seed() },
+  );
+  await page.goto(path);
+}
+test("original settings, supplier directory and explicit reset confirmation baseline", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:4174");
+  await page.locator('[data-action="tab:8"]').first().click();
+  await expect(page.locator('[data-action^="integration:"]')).toHaveCount(7);
+  await page.locator('[data-action="tab:6"]').click();
+  await expect(page.locator("#view")).toContainText("Modřín, KVH, palubky");
+  await expect(page.locator("#view")).toContainText("OSB a příslušenství");
+  await page.locator('[data-action="tab:8"]').first().click();
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem("businessHubV07")!);
+    state.km = 99;
+    localStorage.setItem("businessHubV07", JSON.stringify(state));
+  });
+  await page.reload();
+  await page.locator('[data-action="tab:8"]').first().click();
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.locator('[data-action="reset"]').click();
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("businessHubV07")!).km,
+    ),
+  ).toBe(99);
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.locator('[data-action="reset"]').click();
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("businessHubV07")!).km,
+    ),
+  ).toBe(42);
+});
+for (const [width, height] of [
+  [1440, 900],
+  [1024, 768],
+  [768, 1024],
+  [390, 844],
+]) {
+  test(`settings/suppliers visual, keyboard and accessibility ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await expect(
+      page.getByText("Živé připojení vypnuté", { exact: true }),
+    ).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.mouse.move(0, 0);
+    if (process.env.SETTINGS_VISUAL_CAPTURE === "1")
+      await page.screenshot({
+        path: `tests/baseline/settings/${width}-settings.png`,
+        fullPage: true,
+        animations: "disabled",
+      });
+    else
+      await expect(page).toHaveScreenshot(
+        ["settings", `${width}-settings.png`],
+        { fullPage: true },
+      );
+    await page
+      .getByRole("link", { name: "Otevřít adresář dodavatelů ↗" })
+      .click();
+    await page
+      .getByRole("link", { name: "Detail Dodavatel A – dřevo ↗", exact: true })
+      .focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("#supplier-detail-heading")).toBeFocused();
+    await page.locator("#supplier-detail-heading").blur();
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    if (process.env.SETTINGS_VISUAL_CAPTURE === "1")
+      await page.screenshot({
+        path: `tests/baseline/settings/${width}-suppliers.png`,
+        fullPage: true,
+        animations: "disabled",
+      });
+    else
+      await expect(page).toHaveScreenshot(
+        ["settings", `${width}-suppliers.png`],
+        { fullPage: true },
+      );
+    await page.getByRole("button", { name: "✦ AI asistent" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.goto("/settings");
+    await page
+      .getByRole("button", { name: "Obnovit ukázková data", exact: true })
+      .click();
+    const reset = page.getByRole("dialog", { name: "Obnovit tuto ukázku?" });
+    await expect(reset).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({ path: `test-results/settings-reset-${width}.png` });
+    await page.keyboard.press("Shift+Tab");
+    await expect(
+      reset.getByRole("button", { name: "Ano, obnovit data", exact: true }),
+    ).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(
+      page.getByRole("button", { name: "Obnovit ukázková data", exact: true }),
+    ).toBeFocused();
+  });
+}
+test("integration details stay disconnected; supplier links, filters and legacy URLs work", async ({
+  page,
+}) => {
+  await open(page);
+  expect(await page.locator(".settings-integration").count()).toBe(7);
+  const map = page.locator(".settings-integration").filter({
+    has: page.getByRole("heading", { name: "Mapy.com", exact: true }),
+  });
+  await map.locator("summary").click();
+  await expect(map).toContainText("ručně");
+  await map.getByRole("link", { name: "Otevřít ruční plánování ↗" }).click();
+  await expect(page).toHaveURL(/\/deliveries$/);
+  await page.goto("/prototype?view=settings");
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.goto("/prototype?view=suppliers");
+  await expect(page).toHaveURL(/\/settings\/suppliers$/);
+  await page.getByLabel("Hledat dodavatele nebo materiál").fill("OSB");
+  await expect(page.locator(".settings-supplier-list .card")).toHaveCount(1);
+  await page.getByLabel("Hledat dodavatele nebo materiál").fill("nenalezeno");
+  await expect(
+    page.getByRole("heading", { name: "Žádní odpovídající dodavatelé" }),
+  ).toBeVisible();
+  await page.goto("/settings/suppliers?supplier=supplier-a");
+  await page
+    .getByRole("link", { name: /Terasové prkno modřín/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/inventory\?product=larch-decking/);
+  await page.goto("/settings/suppliers?supplier=supplier-a");
+  await page
+    .getByRole("link", { name: /Terasové prkno modřín ↗/ })
+    .last()
+    .click();
+  await expect(page).toHaveURL(
+    /purchases\?purchase=stock-minimum-larch-decking/,
+  );
+  await page.goto("/settings/suppliers?supplier=unknown");
+  await expect(
+    page.getByRole("heading", { name: "Dodavatel není dostupný" }),
+  ).toBeVisible();
+});
+test("reset is an accessible explicit confirmation and restores only demo state after persistence", async ({
+  page,
+}) => {
+  await open(page);
+  await page
+    .getByRole("button", { name: "Obnovit ukázková data", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Obnovit tuto ukázku?" });
+  await expect(dialog).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Zrušit", exact: true }),
+  ).toBeFocused();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Obnovit ukázková data", exact: true }),
+  ).toBeFocused();
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("businessHubV08Demo")!).purchases
+          .length,
+    ),
+  ).toBe(1);
+  await page
+    .getByRole("button", { name: "Obnovit ukázková data", exact: true })
+    .click();
+  await dialog
+    .getByRole("button", { name: "Ano, obnovit data", exact: true })
+    .click();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.locator(".settings-notice")).toHaveText(
+    "Ukázková data byla obnovena.",
+  );
+  await page.reload();
+  expect(
+    await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("businessHubV08Demo")!),
+    ),
+  ).toEqual(createDemoState());
+});
+test("changed snapshots and failed resets never clear data or claim success", async ({
+  page,
+}) => {
+  await open(page);
+  await page
+    .getByRole("button", { name: "Obnovit ukázková data", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Obnovit tuto ukázku?" });
+  await expect(dialog).toBeVisible();
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem("businessHubV08Demo")!);
+    state.km = 99;
+    localStorage.setItem("businessHubV08Demo", JSON.stringify(state));
+  });
+  await dialog
+    .getByRole("button", { name: "Ano, obnovit data", exact: true })
+    .click();
+  await expect(dialog.getByRole("alert")).toContainText("se změnila");
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("businessHubV08Demo")!).km,
+    ),
+  ).toBe(99);
+  await dialog.getByRole("button", { name: "Zrušit", exact: true }).click();
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Obnovit ukázková data", exact: true })
+    .click();
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error("full");
+    };
+  });
+  await dialog
+    .getByRole("button", { name: "Ano, obnovit data", exact: true })
+    .click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(page.locator(".settings-notice")).toBeEmpty();
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("businessHubV08Demo")!).purchases
+          .length,
+    ),
+  ).toBe(1);
+});

@@ -1,0 +1,95 @@
+"use client";
+import Link from "next/link";
+import { Card } from "@/components/ui";
+import { useDemoRepository } from "@/demo/repository";
+import { useAiConnection } from "@/features/ai/client";
+import { integrations } from "@/domain/settings";
+import { ResetDemo } from "./reset-demo";
+export function Settings() {
+  const repository = useDemoRepository(),
+    ai = useAiConnection();
+  return (
+    <section
+      className="settings-workspace"
+      aria-label="Nastavení pracovního prostoru"
+    >
+      <div className="settings-hero">
+        <div>
+          <div className="eyebrow">VŠE KOLEM PRACOVNÍHO PROSTORU</div>
+          <h2>Propojení a firemní přehled</h2>
+          <p>Přehled služeb, dodavatelů a ukázkových dat na jednom místě.</p>
+        </div>
+        <span className="settings-demo">Fiktivní prostředí</span>
+      </div>
+      <div className="settings-shortcuts">
+        <Card>
+          <div className="eyebrow">PRACOVNÍ PROSTŘEDÍ</div>
+          <h3>
+            {repository.cloud
+              ? "Soukromá ukázková firma"
+              : "Ukázka Dřevo Smutný"}
+          </h3>
+          <p className="settings-muted">
+            {repository.cloud
+              ? "Fiktivní obchodní data se ukládají do vašeho pracovního prostoru po přihlášení."
+              : "Fiktivní data zůstávají v tomto prohlížeči. Pro přehled prototypu není potřeba připojovat žádné služby."}
+          </p>
+          <Link className="button" href="/welcome">
+            Úvodní stránka a účet ↗
+          </Link>
+        </Card>
+        <Card>
+          <div className="eyebrow">FIREMNÍ ZNALOSTI</div>
+          <h3>Dodavatelé a materiály</h3>
+          <p className="settings-muted">
+            Dva fiktivní dodavatelé, jejich sortiment a související nákupní
+            návrhy.
+          </p>
+          <Link className="button" href="/settings/suppliers">
+            Otevřít adresář dodavatelů ↗
+          </Link>
+        </Card>
+      </div>
+      <div className="settings-section-heading">
+        <div>
+          <h3>Integrace</h3>
+          <p className="settings-muted">
+            Prohlédněte si aktuální stav a návaznosti. Žádné skutečné obchodní
+            služby teď nepřipojujeme.
+          </p>
+        </div>
+        <span className="settings-muted">{integrations.length} služeb</span>
+      </div>
+      <div className="settings-integration-grid">
+        {integrations.map((integration) => (
+          <Card key={integration.id} className="settings-integration">
+            <div className="settings-card-heading">
+              <span className="settings-category">{integration.category}</span>
+              <span className="settings-badge">
+                {integration.id !== "ai"
+                  ? "Nepřipojeno"
+                  : !ai.status
+                    ? ai.error
+                      ? "Stav není dostupný"
+                      : "Ověřuji stav…"
+                    : ai.status.enabled
+                      ? "Místní AI ukázka aktivní"
+                      : "Živé připojení vypnuté"}
+              </span>
+            </div>
+            <h4>{integration.name}</h4>
+            <p className="settings-muted">{integration.description}</p>
+            <details>
+              <summary>Podrobnosti připojení</summary>
+              <p>{integration.detail}</p>
+              <Link className="button" href={integration.href}>
+                {integration.label} ↗
+              </Link>
+            </details>
+          </Card>
+        ))}
+      </div>
+      <ResetDemo />
+    </section>
+  );
+}

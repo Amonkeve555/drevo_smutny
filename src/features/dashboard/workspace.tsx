@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { AppShell } from "@/components/app-shell";
+import { AppShell, type WorkspaceSection } from "@/components/app-shell";
 import { Button } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
 import { Today } from "./today";
@@ -9,6 +9,8 @@ import { Pipeline } from "./pipeline";
 import { Inbox } from "@/features/inbox/inbox";
 import { AiSettings } from "@/features/ai/settings";
 import { Assistant } from "./assistant";
+import { Settings } from "@/features/settings/settings";
+import { Suppliers } from "@/features/settings/suppliers";
 import { Deliveries } from "@/features/deliveries/deliveries";
 import { Purchasing } from "@/features/purchasing/purchasing";
 import { Inventory } from "@/features/inventory/inventory";
@@ -17,14 +19,7 @@ export function Workspace({
   section = "overview",
   quoteId,
 }: {
-  section?:
-    | "overview"
-    | "inbox"
-    | "ai-settings"
-    | "case"
-    | "inventory"
-    | "purchasing"
-    | "deliveries";
+  section?: WorkspaceSection;
   quoteId?: string;
 }) {
   const repository = useDemoRepository();
@@ -89,6 +84,10 @@ export function Workspace({
                   ? "Cloudová data nejsou dostupná. Obnovte stránku."
                   : "Načítání pracovního prostoru…"}
               </div>
+            ) : section === "settings" ? (
+              <Settings />
+            ) : section === "suppliers" ? (
+              <Suppliers />
             ) : section === "deliveries" ? (
               <Deliveries />
             ) : section === "purchasing" ? (

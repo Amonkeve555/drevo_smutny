@@ -68,7 +68,7 @@ export function AiSettings() {
           </div>
         )}
       </Card>
-      <a className="button" href="/prototype?view=settings">
+      <a className="button" href="/settings">
         ← Ostatní integrace
       </a>
     </section>

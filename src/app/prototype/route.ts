@@ -23,6 +23,14 @@ export async function GET(request: NextRequest) {
   const candidate = Number(params.get("index") ?? 0);
   const index =
     Number.isSafeInteger(candidate) && candidate >= 0 ? candidate : 0;
+  if (tab === 6 || tab === 8) {
+    const target = new URL(
+      tab === 6 ? "/settings/suppliers" : "/settings",
+      request.url,
+    );
+    target.host = request.headers.get("host") ?? target.host;
+    return Response.redirect(target, 307);
+  }
   if (tab === 5) {
     const target = new URL("/deliveries", request.url);
     target.host = request.headers.get("host") ?? target.host;
@@ -76,6 +84,9 @@ export async function GET(request: NextRequest) {
     });
     document.addEventListener('click',function(e){
       const a=e.target.closest('[data-action]')?.dataset.action;
+      if(a==='tab:6'||a==='tab:8'){
+        e.preventDefault();e.stopImmediatePropagation();navigate(a==='tab:6'?'/settings/suppliers':'/settings');return;
+      }
       if(a==='tab:5'){
         e.preventDefault();e.stopImmediatePropagation();navigate('/deliveries');return;
       }

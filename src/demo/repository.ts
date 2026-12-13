@@ -14,6 +14,7 @@ import {
   applyDeliveryCommand,
   type DeliveryCommand,
 } from "@/domain/deliveries";
+import { applySettingsCommand, type SettingsCommand } from "@/domain/settings";
 import { applyCaseCommand, type CaseCommand } from "@/domain/cases";
 export const DEMO_STORAGE_KEY = "businessHubV08Demo";
 const EVENT = "business-hub-demo-change";
@@ -79,6 +80,8 @@ export function useDemoRepository() {
       cloud
         ? cloud.executeDelivery(command)
         : updateDemoSnapshot((state) => applyDeliveryCommand(state, command)),
+    executeSettings: async (command: SettingsCommand) =>
+      cloud ? cloud.executeSettings(command) : updateSettingsSnapshot(command),
     executeCase: async (command: CaseCommand) =>
       cloud
         ? cloud.executeCase(command)
@@ -113,6 +116,34 @@ export function updateDemoSnapshot(command: (state: DemoState) => DemoState): {
         error instanceof Error && !("issues" in error)
           ? error.message
           : "Ukázková data se nepodařilo uložit.",
+    };
+  }
+}
+
+/** Web Crypto is async; compare raw storage again before committing to protect concurrent local edits. */
+async function updateSettingsSnapshot(
+  command: SettingsCommand,
+): Promise<{ state: DemoState | null; error: string | null }> {
+  try {
+    const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+    const current = readDemoSnapshot(raw);
+    if (current.error) return { state: null, error: current.error };
+    const next = await applySettingsCommand(current.state, command);
+    if (localStorage.getItem(DEMO_STORAGE_KEY) !== raw)
+      return {
+        state: null,
+        error:
+          "Ukázková data se během potvrzení změnila. Zkontrolujte aktuální stav.",
+      };
+    const error = saveDemoSnapshot(next);
+    return { state: error ? null : next, error };
+  } catch (error) {
+    return {
+      state: null,
+      error:
+        error instanceof Error && !("issues" in error)
+          ? error.message
+          : "Ukázková data se nepodařilo obnovit.",
     };
   }
 }

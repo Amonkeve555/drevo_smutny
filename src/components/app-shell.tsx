@@ -6,6 +6,54 @@ import { useCloudStore } from "@/demo/cloud-provider";
 import { Icon } from "./icon";
 import { Button } from "./ui";
 import { AccountMenu } from "./account-menu";
+const pageCopy = {
+  overview: [
+    "VÁŠ PRACOVNÍ DEN",
+    "Přehled",
+    "Vše důležité pro váš provoz. Na jednom místě.",
+  ],
+  inbox: [
+    "KOMUNIKACE SE ZÁKAZNÍKY",
+    "E-maily",
+    "Poptávky a odpovědi přehledně na jednom místě.",
+  ],
+  "ai-settings": [
+    "NASTAVENÍ / INTEGRACE",
+    "Připojení AI",
+    "Asistent s přístupem k ukázkovým datům.",
+  ],
+  case: [
+    "OD POPTÁVKY PO DORUČENÍ",
+    "Detail zakázky",
+    "Kalkulace, materiál a doručení v souvislostech.",
+  ],
+  inventory: [
+    "SKLAD A MATERIÁL",
+    "Sklad",
+    "Zásoby, dostupnost a potřeby zakázek na jednom místě.",
+  ],
+  purchasing: [
+    "NÁKUP A DODAVATELÉ",
+    "Nákup",
+    "Návrhy, schválení a příjem přehledně na jednom místě.",
+  ],
+  deliveries: [
+    "LOGISTIKA A DORUČENÍ",
+    "Rozvozy",
+    "Ruční plánování od připravené zakázky po doručení.",
+  ],
+  settings: [
+    "SPRÁVA PRACOVNÍHO PROSTORU",
+    "Nastavení",
+    "Integrace, dodavatelé a ukázková data přehledně.",
+  ],
+  suppliers: [
+    "NASTAVENÍ / FIREMNÍ ZNALOSTI",
+    "Dodavatelé",
+    "Ukázkový adresář propojený s materiály a nákupem.",
+  ],
+} as const;
+export type WorkspaceSection = keyof typeof pageCopy;
 const navigation = [
   ["Přehled", "/"],
   ["E-maily", inboxHref()],
@@ -21,18 +69,14 @@ export function AppShell({
   onChatToggle,
 }: {
   children: ReactNode;
-  section?:
-    | "overview"
-    | "inbox"
-    | "ai-settings"
-    | "case"
-    | "inventory"
-    | "purchasing"
-    | "deliveries";
+  section?: WorkspaceSection;
   chatOpen: boolean;
   onChatToggle: () => void;
 }) {
   const cloud = useCloudStore();
+  const settingsSection = ["settings", "suppliers", "ai-settings"].includes(
+    section,
+  );
   const activeNav =
     section === "deliveries"
       ? 5
@@ -114,9 +158,9 @@ export function AppShell({
           ))}
           <div className="navlabel">SPRÁVA</div>
           <a
-            className={`desktop-nav ${section === "ai-settings" ? "active" : ""}`}
-            aria-current={section === "ai-settings" ? "page" : undefined}
-            href={prototypeHref("settings")}
+            className={`desktop-nav ${settingsSection ? "active" : ""}`}
+            aria-current={settingsSection ? "page" : undefined}
+            href="/settings"
           >
             <Icon index={8} />
             <span>Nastavení</span>
@@ -150,7 +194,7 @@ export function AppShell({
                     .map(([label, href], i) => ({ label, href, icon: i + 3 })),
                   {
                     label: "Nastavení",
-                    href: prototypeHref("settings"),
+                    href: "/settings",
                     icon: 8,
                   },
                 ].map((item) => (
@@ -193,51 +237,11 @@ export function AppShell({
         </div>
         <header className="page-heading">
           <div>
-            <div className="eyebrow">
-              {section === "deliveries"
-                ? "LOGISTIKA A DORUČENÍ"
-                : section === "purchasing"
-                  ? "NÁKUP A DODAVATELÉ"
-                  : section === "inventory"
-                    ? "SKLAD A MATERIÁL"
-                    : section === "case"
-                      ? "OD POPTÁVKY PO DORUČENÍ"
-                      : section === "inbox"
-                        ? "KOMUNIKACE SE ZÁKAZNÍKY"
-                        : section === "ai-settings"
-                          ? "NASTAVENÍ / INTEGRACE"
-                          : "VÁŠ PRACOVNÍ DEN"}
-            </div>
+            <div className="eyebrow">{pageCopy[section][0]}</div>
             <h1 id={section === "case" ? "title" : undefined}>
-              {section === "deliveries"
-                ? "Rozvozy"
-                : section === "purchasing"
-                  ? "Nákup"
-                  : section === "inventory"
-                    ? "Sklad"
-                    : section === "case"
-                      ? "Detail zakázky"
-                      : section === "inbox"
-                        ? "E-maily"
-                        : section === "ai-settings"
-                          ? "Připojení AI"
-                          : "Přehled"}
+              {pageCopy[section][1]}
             </h1>
-            <p>
-              {section === "deliveries"
-                ? "Ruční plánování od připravené zakázky po doručení."
-                : section === "purchasing"
-                  ? "Návrhy, schválení a příjem přehledně na jednom místě."
-                  : section === "inventory"
-                    ? "Zásoby, dostupnost a potřeby zakázek na jednom místě."
-                    : section === "case"
-                      ? "Kalkulace, materiál a doručení v souvislostech."
-                      : section === "inbox"
-                        ? "Poptávky a odpovědi přehledně na jednom místě."
-                        : section === "ai-settings"
-                          ? "Asistent s přístupem k ukázkovým datům."
-                          : "Vše důležité pro váš provoz. Na jednom místě."}
-            </p>
+            <p>{pageCopy[section][2]}</p>
           </div>
           <a
             className="button heading-action"
