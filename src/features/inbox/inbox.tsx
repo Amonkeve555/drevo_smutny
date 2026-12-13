@@ -10,7 +10,7 @@ import {
   providers,
   type InboxProvider,
 } from "@/domain/inbox";
-import { prototypeHref } from "@/domain/dashboard";
+import { caseHref } from "@/demo/case-adapter";
 import { Button } from "@/components/ui";
 import { Icon } from "@/components/icon";
 import { useAiConnection } from "@/features/ai/client";
@@ -115,7 +115,7 @@ export function Inbox() {
     setError(result.error ?? "");
     if (!result.error && index >= 0)
       window.location.assign(
-        prototypeHref("case", index) + "&section=calculation",
+        caseHref(result.state!.quotes[index].id, "calculation"),
       );
   };
   const requestSuggestion = async () => {

@@ -10,6 +10,9 @@ test("login gates data, cookie sessions persist drafts across browsers, bridge s
     page.getByRole("heading", { name: /Méně přepínání/ }),
   ).toBeVisible();
   expect((await page.request.get("/api/workspace")).status()).toBe(401);
+  expect((await page.request.post("/api/cases", { data: {} })).status()).toBe(
+    401,
+  );
   await page
     .getByRole("link", { name: "Přihlásit se", exact: true })
     .first()
@@ -68,14 +71,14 @@ test("login gates data, cookie sessions persist drafts across browsers, bridge s
   await page
     .getByRole("button", { name: /Vytvořit kalkulaci|Otevřít kalkulaci/ })
     .click();
-  await expect(page).toHaveURL(/\/prototype/);
-  await expect(
-    page.getByText(/Uloženo v soukromé ukázkové firmě/),
-  ).toBeVisible();
+  await expect(page).toHaveURL(/\/cases\/N-1001/);
+  await expect(page.locator(".case-save-state")).toHaveText(
+    "Uloženo v pracovním prostoru",
+  );
   await page.locator("#qplace").fill("Fiktivní místo");
-  await expect(
-    page.getByText(/Uloženo v soukromé ukázkové firmě/),
-  ).toBeVisible();
+  await expect(page.locator(".case-save-state")).toHaveText(
+    "Uloženo v pracovním prostoru",
+  );
   await page.reload();
   await expect(page.locator("#qplace")).toHaveValue("Fiktivní místo");
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
@@ -191,4 +194,36 @@ test("account navigation works on mobile and logout is available in legacy scree
   await expect(page.getByRole("status")).toHaveText("Jste odhlášeni.");
   await page.goto("/inbox");
   await expect(page).toHaveURL(/\/login$/);
+});
+
+test("case command conflicts retain unsaved input and block simulated approval", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill("tester@example.invalid");
+  await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
+  await page.getByRole("button", { name: "Přihlásit se" }).click();
+  await page.goto("/inbox");
+  await page
+    .getByRole("button", { name: /Vytvořit kalkulaci|Otevřít kalkulaci/ })
+    .click();
+  await expect(page).toHaveURL(/\/cases\/N-1001/);
+  await expect(page.locator("#qplace")).toBeVisible();
+  await page.route("**/api/cases", (route) =>
+    route.fulfill({
+      status: 409,
+      json: { error: "Data se změnila. Obnovte stránku." },
+    }),
+  );
+  await page.locator("#qplace").fill("Neuložené fiktivní místo");
+  await expect(page.locator(".case-error")).toBeVisible();
+  await expect(page.locator("#qplace")).toHaveValue("Neuložené fiktivní místo");
+  await expect(
+    page.getByRole("button", { name: "Schválit a odeslat nabídku (demo)" }),
+  ).toBeDisabled();
+  await page.getByRole("tab", { name: "Přehled", exact: true }).click();
+  await page.getByRole("tab", { name: "Kalkulace", exact: true }).click();
+  await expect(page.locator("#qplace")).toHaveValue("Neuložené fiktivní místo");
 });

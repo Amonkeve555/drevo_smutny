@@ -46,7 +46,9 @@ export function approveDemoReply(
 }
 export function ensureDemoQuote(state: DemoState, id: string) {
   const index = mailIndex(state, id),
-    existing = state.quotes.findIndex((quote) => quote.mail === index);
+    existing = state.quotes.findIndex((quote) =>
+      quote.mailId ? quote.mailId === id : quote.mail === index,
+    );
   if (existing >= 0) return { state, quoteIndex: existing };
   const mail = state.mails[index];
   const preset =

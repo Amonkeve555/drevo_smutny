@@ -1,0 +1,239 @@
+"use client";
+import type { CaseViewProps } from "./types";
+import { Button, Card } from "@/components/ui";
+import { demoProducts, lineProduct } from "@/demo/case-adapter";
+import { formatMoney } from "@/domain/dashboard";
+export function CaseCalculation({
+  quoteId,
+  quote,
+  totals,
+  shortages,
+  locked,
+  pending,
+  blocked,
+  drafts,
+  errors,
+  run,
+  field,
+  sourceLink,
+  approveActions,
+}: CaseViewProps) {
+  return (
+    <>
+      <Card>
+        <div className="case-card-heading">
+          <div>
+            <div className="eyebrow">KALKULACE A NABÍDKA</div>
+            <h3>Položky a ceny</h3>
+          </div>
+          {sourceLink}
+        </div>
+        <p className="case-muted">
+          Fiktivní ceník. Ověřte materiál, množství, ceny a dopravu. Zásoba není
+          rezervovaná.
+        </p>
+        {locked && (
+          <div className="case-lock">
+            Schválená revize {quote.version ?? 1} je uzamčená.
+            {quote.state === "Nabídka odeslána"
+              ? " Pro změny vytvořte novou revizi."
+              : " Zakázka je potvrzená."}
+          </div>
+        )}
+        <label className="case-place" htmlFor="qplace">
+          Místo dodání
+          <input
+            id="qplace"
+            maxLength={300}
+            disabled={locked}
+            value={drafts.place ?? quote.place}
+            onChange={(event) =>
+              field("place", event.target.value, {
+                kind: "place",
+                quoteId,
+                value: event.target.value,
+              })
+            }
+          />
+        </label>
+        <div
+          className="case-table-scroll"
+          role="region"
+          tabIndex={0}
+          aria-label="Položky kalkulace, tabulku lze posouvat vodorovně"
+        >
+          <table className="table quote-table">
+            <thead>
+              <tr>
+                <th>Položka</th>
+                <th>Množství</th>
+                <th>Nákup / MJ</th>
+                <th>Prodej / MJ</th>
+                <th>Bez DPH</th>
+                <th>Dostupnost</th>
+                <th>
+                  <span className="sr-only">Akce</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {quote.lines.map((line, index) => {
+                const product = lineProduct(line);
+                return (
+                  <tr key={line.id} data-line-id={line.id}>
+                    <td>
+                      <select
+                        aria-label={`Položka ${product.name}`}
+                        disabled={locked || pending > 0}
+                        value={drafts[`product:${line.id}`] ?? product.id}
+                        onChange={(event) =>
+                          field(`product:${line.id}`, event.target.value, {
+                            kind: "product",
+                            quoteId,
+                            lineId: line.id!,
+                            productId: event.target.value,
+                          })
+                        }
+                      >
+                        {demoProducts.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
+                      </select>
+                      <small>{product.unit}</small>
+                    </td>
+                    {(
+                      [
+                        ["qty", "Množství"],
+                        ["cost", "Nákupní cena"],
+                        ["price", "Prodejní cena"],
+                      ] as const
+                    ).map(([name, label]) => {
+                      const key = `${line.id}:${name}`;
+                      return (
+                        <td key={name}>
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            maxLength={30}
+                            aria-label={`${label} ${product.name}`}
+                            aria-invalid={!!errors[key]}
+                            disabled={locked}
+                            value={drafts[key] ?? String(line[name])}
+                            onChange={(event) =>
+                              field(key, event.target.value, {
+                                kind: "edit-line",
+                                quoteId,
+                                lineId: line.id!,
+                                field: name,
+                                value: event.target.value,
+                              })
+                            }
+                          />
+                        </td>
+                      );
+                    })}
+                    <td className="case-line-total">
+                      {formatMoney(totals.lineNet[index])}
+                    </td>
+                    <td>
+                      <span
+                        className={`case-availability ${Number(shortages[index]) > 0 ? "short" : ""}`}
+                      >
+                        {"service" in product && product.service
+                          ? "Služba"
+                          : Number(shortages[index]) > 0
+                            ? `Chybí ${Number(shortages[index]).toLocaleString("cs-CZ")} ${product.unit}`
+                            : "Skladem"}
+                      </span>
+                    </td>
+                    <td>
+                      {!locked && (
+                        <Button
+                          disabled={blocked}
+                          aria-label={`Odebrat položku ${product.name}`}
+                          onClick={() =>
+                            run({
+                              kind: "remove-line",
+                              quoteId,
+                              lineId: line.id!,
+                            })
+                          }
+                        >
+                          ×
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        {!quote.lines.length && (
+          <p className="case-muted">
+            Kalkulace je prázdná. Přidejte alespoň jednu položku.
+          </p>
+        )}
+        {!locked && (
+          <Button
+            data-action="qadd"
+            disabled={blocked}
+            onClick={() =>
+              run({
+                kind: "add-line",
+                quoteId,
+                productId: "larch-decking",
+              })
+            }
+          >
+            + Přidat položku
+          </Button>
+        )}
+        <p className="case-muted case-rounding">
+          Ceny v Kč bez DPH. Řádky se zaokrouhlují na haléře; ukázkové DPH 21 %
+          se počítá z jejich součtu.
+        </p>
+        <div className="case-totals summary">
+          {[
+            ["Nákupní náklady", totals.cost],
+            ["Hrubý rozdíl", totals.profit],
+            ["Bez DPH", totals.net],
+            ["DPH 21 %", totals.vat],
+            ["Celkem s DPH", totals.gross],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <small>{label}</small>
+              <strong>{formatMoney(value)}</strong>
+            </div>
+          ))}
+        </div>
+        {approveActions}
+      </Card>
+      <Card>
+        <h3>Chybějící materiál</h3>
+        {quote.lines.map((line, index) =>
+          Number(shortages[index]) > 0 ? (
+            <div className="case-row" key={line.id}>
+              <div>
+                <strong>{lineProduct(line).name}</strong>
+                <small>{lineProduct(line).supplier}</small>
+              </div>
+              <span className="case-availability short">
+                {shortages[index]} {lineProduct(line).unit}
+              </span>
+            </div>
+          ) : null,
+        )}
+        {!shortages.some((value) => Number(value) > 0) && (
+          <p>Všechny skladové položky jsou dostupné.</p>
+        )}
+        <p className="case-muted">
+          Nákupní návrhy připravíte po potvrzení nabídky. Schválení nákupu je
+          samostatný krok.
+        </p>
+      </Card>
+    </>
+  );
+}

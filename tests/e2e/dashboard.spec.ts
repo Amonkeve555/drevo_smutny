@@ -47,7 +47,7 @@ for (const [width, height] of [
     );
   });
 }
-test("dashboard links preserve all legacy workflows and return current counts", async ({
+test("dashboard links preserve the migrated case workflow and return current counts", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -70,16 +70,26 @@ test("dashboard links preserve all legacy workflows and return current counts", 
   await click("qconfirm");
   await click("section:3");
   await click("qbuy");
-  await click("approve:0");
-  await click("receive:0");
-  await click("approve:1");
-  await click("receive:1");
+  for (let i = 0; i < 2; i++) {
+    await page
+      .getByRole("button", { name: "Schválit nákup (demo)", exact: true })
+      .first()
+      .click();
+    await page
+      .getByRole("button", { name: "Potvrdit příjem", exact: true })
+      .first()
+      .click();
+  }
+  await page.getByLabel("Dostupnost materiálu jsem ručně ověřil(a).").check();
   await click("caseReady");
   await click("section:4");
   await click("caseRoute");
   await click("caseDispatch");
   await click("caseDelivered");
-  await click("tab:0");
+  await page
+    .getByRole("navigation", { name: "Hlavní navigace" })
+    .getByRole("link", { name: "Přehled", exact: true })
+    .click();
   await expect(page).toHaveURL("http://127.0.0.1:3000/");
   await expect(page.locator(".compact-kpis .metric")).toHaveText([
     "2",

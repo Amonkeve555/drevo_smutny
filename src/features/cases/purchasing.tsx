@@ -1,0 +1,145 @@
+"use client";
+import type { CaseViewProps } from "./types";
+import { Button, Card } from "@/components/ui";
+import { lineProduct } from "@/demo/case-adapter";
+export function CasePurchasing({
+  quoteId,
+  quote,
+  order,
+  purchases,
+  shortages,
+  blocked,
+  ready,
+  verified,
+  setVerified,
+  run,
+  action,
+}: CaseViewProps) {
+  return (
+    <>
+      <Card>
+        <h3>Materiál a dostupnost</h3>
+        {quote.lines.map((line, index) => {
+          const product = lineProduct(line);
+          return "service" in product && product.service ? null : (
+            <div className="case-row" key={line.id}>
+              <div>
+                <strong>{product.name}</strong>
+                <small>
+                  Požadováno: {line.qty} {product.unit}
+                </small>
+              </div>
+              <span
+                className={`case-availability ${Number(shortages[index]) > 0 ? "short" : ""}`}
+              >
+                {Number(shortages[index]) > 0
+                  ? `Chybí ${shortages[index]} ${product.unit}`
+                  : "Skladem"}
+              </span>
+            </div>
+          );
+        })}
+        <p className="case-muted">
+          Fiktivní sklad, bez rezervací. Příjem nákupu se eviduje u zakázky;
+          stav skladu se tím nemění.
+        </p>
+        {!quote.purchaseCreated && (
+          <Button
+            primary
+            data-action="qbuy"
+            disabled={blocked || !order}
+            onClick={() =>
+              action(
+                "prepare-purchases",
+                "Nákupní návrhy připraveny. Žádné skutečné objednávky nebyly odeslány.",
+              )
+            }
+          >
+            Připravit nákup chybějících položek
+          </Button>
+        )}
+        {!order && (
+          <p className="case-muted">
+            Nejprve potvrďte nabídku v části Kalkulace.
+          </p>
+        )}
+      </Card>
+      <Card>
+        <h3>Propojené nákupy</h3>
+        {purchases.map((purchase) => (
+          <div className="case-row" key={purchase.id}>
+            <div>
+              <strong>{purchase.name}</strong>
+              <small>
+                {purchase.qty} / {purchase.supplier}
+              </small>
+              <small>
+                {purchase.received
+                  ? "Přijato (demo)"
+                  : purchase.approved
+                    ? "Schváleno (demo)"
+                    : "Čeká na schválení"}
+              </small>
+            </div>
+            {!purchase.received && (
+              <Button
+                primary
+                disabled={blocked}
+                data-purchase-id={purchase.id}
+                onClick={() =>
+                  run(
+                    {
+                      kind: purchase.approved ? "receive" : "approve-purchase",
+                      quoteId,
+                      purchaseId: purchase.id!,
+                    },
+                    purchase.approved
+                      ? "Příjem potvrzen pouze u zakázky; sklad nebyl změněn."
+                      : "Nákup schválen pouze v demo režimu.",
+                  )
+                }
+              >
+                {purchase.approved
+                  ? "Potvrdit příjem"
+                  : "Schválit nákup (demo)"}
+              </Button>
+            )}
+          </div>
+        ))}
+        {!purchases.length && (
+          <p className="case-muted">Žádné propojené nákupy.</p>
+        )}
+        {order && !ready && (
+          <div className="case-verification">
+            <label>
+              <input
+                type="checkbox"
+                checked={verified}
+                onChange={(event) => setVerified(event.target.checked)}
+              />
+              Dostupnost materiálu jsem ručně ověřil(a).
+            </label>
+            <Button
+              primary
+              data-action="caseReady"
+              disabled={
+                blocked || !verified || purchases.some((p) => !p.received)
+              }
+              onClick={() =>
+                run(
+                  { kind: "ready", quoteId, acknowledged: true },
+                  "Materiál ručně ověřen; zakázka je připravená (demo).",
+                )
+              }
+            >
+              Materiál ověřen – připraveno
+            </Button>
+            {purchases.some((p) => !p.received) && (
+              <small>Nejprve potvrďte příjem propojených nákupů.</small>
+            )}
+          </div>
+        )}
+      </Card>
+    </>
+  );
+}

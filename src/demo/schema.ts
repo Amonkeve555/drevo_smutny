@@ -27,6 +27,10 @@ const mail = z
   .passthrough();
 const order = z
   .object({
+    id: z
+      .string()
+      .regex(/^[a-zA-Z0-9_-]{1,120}$/)
+      .optional(),
     name: z.string(),
     customer: z.string(),
     place: z.string(),
@@ -36,6 +40,10 @@ const order = z
   .passthrough();
 const line = z
   .object({
+    id: z
+      .string()
+      .regex(/^[a-zA-Z0-9_-]{1,120}$/)
+      .optional(),
     pid: integer.max(fixtures.catalog.length - 1),
     qty: nonnegative,
     cost: nonnegative,
@@ -51,6 +59,29 @@ const quote = z
     place: z.string(),
     state: z.enum(["Koncept", "Nabídka odeslána", "Zakázka potvrzena"]),
     lines: z.array(line),
+    mailId: z.string().optional(),
+    notes: z.string().max(10000).optional(),
+    events: z
+      .array(z.object({ text: z.string(), date: z.string() }).passthrough())
+      .optional(),
+    docs: z.array(z.string()).optional(),
+    purchaseCreated: z.boolean().optional(),
+    version: z.number().int().positive().optional(),
+    lineSequence: z.number().int().positive().optional(),
+    approvedRevisions: z
+      .array(
+        z.object({
+          version: z.number().int().positive(),
+          place: z.string(),
+          lines: z.array(line),
+          currency: z.literal("CZK"),
+          taxRate: z.literal("0.21"),
+          rounding: z.literal("line-half-up-2"),
+          approvedAt: z.string(),
+          simulation: z.literal(true),
+        }),
+      )
+      .optional(),
   })
   .passthrough();
 export const demoSchema = z
@@ -76,6 +107,14 @@ export const demoSchema = z
           qty: z.string(),
           supplier: z.string(),
           approved: z.boolean(),
+          id: z
+            .string()
+            .regex(/^[a-zA-Z0-9_-]{1,120}$/)
+            .optional(),
+          quantity: nonnegative.optional(),
+          unit: z.string().optional(),
+          productId: z.string().optional(),
+          lineId: z.string().optional(),
           quoteId: z.string().optional(),
           received: z.boolean().optional(),
         })
@@ -98,6 +137,21 @@ export const demoSchema = z
     ) {
       ctx.addIssue({ code: "custom", message: "Invalid demo relationship" });
     }
+    const orderQuotes = state.orders
+      .map((order) => order.quoteId)
+      .filter(Boolean);
+    if (new Set(orderQuotes).size !== orderQuotes.length)
+      ctx.addIssue({ code: "custom", message: "Duplicate order relationship" });
+    for (const quote of state.quotes) {
+      const ids = quote.lines.map((line) => line.id).filter(Boolean);
+      if (new Set(ids).size !== ids.length)
+        ctx.addIssue({ code: "custom", message: "Duplicate line ID" });
+    }
+    for (const items of [state.orders, state.purchases]) {
+      const ids = items.map((item) => item.id).filter(Boolean);
+      if (new Set(ids).size !== ids.length)
+        ctx.addIssue({ code: "custom", message: "Duplicate record ID" });
+    }
     if (new Set(state.quotes.map((q) => q.id)).size !== state.quotes.length) {
       ctx.addIssue({ code: "custom", message: "Duplicate quotation ID" });
     }
@@ -115,6 +169,13 @@ export const demoSchema = z
       state.mails.length
     )
       ctx.addIssue({ code: "custom", message: "Duplicate mail ID" });
+    for (const quote of state.quotes) {
+      if (quote.mailId && !state.mails.some((mail) => mail.id === quote.mailId))
+        ctx.addIssue({
+          code: "custom",
+          message: "Invalid stable mail relationship",
+        });
+    }
   });
 export type DemoState = z.infer<typeof demoSchema>;
 export type DemoQuote = DemoState["quotes"][number];

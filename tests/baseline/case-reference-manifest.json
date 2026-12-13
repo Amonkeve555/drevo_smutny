@@ -1,0 +1,33 @@
+{
+  "captured": "2026-12-13",
+  "source": "unchanged standalone index.html; captured before React port",
+  "platform": "macOS / Google Chrome",
+  "locale": "cs-CZ",
+  "timezone": "Europe/Prague",
+  "fixedClock": "2026-12-11T12:00:00Z",
+  "viewportSizes": [
+    [
+      1440,
+      900
+    ],
+    [
+      390,
+      844
+    ]
+  ],
+  "hashes": {
+    "index.html": "7954cda5b9f15c05c6c47e53f42c00f615018758407d14027509f265b671feb6",
+    "tests/baseline/case-reference/1440-0.png": "5cf74621ac5485633a95183644302264272a6ae28149e279463686835c04fb08",
+    "tests/baseline/case-reference/1440-1.png": "90c99c9e1ad9afef97b5373048e270732e7d8b08622680aa219f458105e5c68b",
+    "tests/baseline/case-reference/1440-2.png": "b940106d289aec3606c2578ca5c2b6771b323418cc357b0469f292ae413c49cb",
+    "tests/baseline/case-reference/1440-3.png": "a510ef0e969b2ccff0c887af9fbec2c18f130ed14a6cff853fa9012b189a0023",
+    "tests/baseline/case-reference/1440-4.png": "a929a818d3783a0d0b4c8940d5801caa682763c90c2212d8086b35993bd859fb",
+    "tests/baseline/case-reference/1440-5.png": "0d42d47aa2d91f5fc70cefb06f6fc9fea674da1bc0a6386ab232a8d9d701d1cf",
+    "tests/baseline/case-reference/390-0.png": "a6da5c7d0b6310b060392dafa053cddd858a0e9b613f0c1895c33831e34317cd",
+    "tests/baseline/case-reference/390-1.png": "bdc83f81829cb1c96ba378248eb7733fa7f096d3f01bc124b45878582742b752",
+    "tests/baseline/case-reference/390-2.png": "9a611ff66b1fe9402a13d5a0b74318bd418ff6818f3c01d68e819c85ffe61dd7",
+    "tests/baseline/case-reference/390-3.png": "256ae8faaf799923d46d6b446e8a5881f43c3fb7362550978c29a685284b0c2a",
+    "tests/baseline/case-reference/390-4.png": "93b2e728b7dcd8a2976a8fccb3d4a0f5d0e7f0425e8922e39648bc7083a3c46e",
+    "tests/baseline/case-reference/390-5.png": "280f93da95a20cd683923820bab0a421d5c4ce8490cb3aa4cf7b0e27024ceb93"
+  }
+}

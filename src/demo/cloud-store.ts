@@ -1,4 +1,5 @@
 import { demoSchema, type DemoState } from "./schema";
+import type { CaseCommand } from "@/domain/cases";
 export type CloudSnapshot = {
   tenantId: string;
   revision: number;
@@ -54,7 +55,13 @@ export class CloudStore {
     }
     this.notify();
   }
-  update(command: (state: DemoState) => DemoState): Promise<SaveResult> {
+  executeCase(command: CaseCommand) {
+    return this.update((state) => state, command);
+  }
+  update(
+    command: (state: DemoState) => DemoState,
+    caseCommand?: CaseCommand,
+  ): Promise<SaveResult> {
     this.pending++;
     this.notify();
     const task = this.queue.then(async (): Promise<SaveResult> => {
@@ -67,13 +74,30 @@ export class CloudStore {
         const state = demoSchema.parse(
           command(structuredClone(this.snapshot.state)),
         );
-        const response = await this.fetcher("/api/workspace", {
-          method: "PUT",
-          signal: AbortSignal.timeout(15000),
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ revision: this.snapshot.revision, state }),
-        });
+        const response = await this.fetcher(
+          caseCommand ? "/api/cases" : "/api/workspace",
+          {
+            method: caseCommand ? "POST" : "PUT",
+            signal: AbortSignal.timeout(15000),
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(
+              caseCommand
+                ? { revision: this.snapshot.revision, command: caseCommand }
+                : { revision: this.snapshot.revision, state },
+            ),
+          },
+        );
         if (!response.ok) {
+          if (caseCommand && [400, 404].includes(response.status)) {
+            const data = await response.json();
+            return {
+              state: null,
+              error:
+                typeof data.error === "string"
+                  ? data.error
+                  : "Zkontrolujte údaje zakázky.",
+            };
+          }
           this.failedWrite = true;
           this.error =
             response.status === 409
@@ -85,9 +109,13 @@ export class CloudStore {
         const result = await response.json();
         if (result.revision !== this.snapshot.revision + 1)
           throw new Error("Neplatná verze uložených dat.");
-        this.snapshot = { ...this.snapshot, revision: result.revision, state };
+        this.snapshot = {
+          ...this.snapshot,
+          revision: result.revision,
+          state: caseCommand ? demoSchema.parse(result.state) : state,
+        };
         this.notify();
-        return { state, error: null };
+        return { state: this.snapshot.state, error: null };
       } catch (error) {
         this.failedWrite = true;
         this.error =

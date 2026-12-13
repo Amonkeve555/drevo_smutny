@@ -9,10 +9,13 @@ import { Pipeline } from "./pipeline";
 import { Inbox } from "@/features/inbox/inbox";
 import { AiSettings } from "@/features/ai/settings";
 import { Assistant } from "./assistant";
+import { CaseWorkspace } from "@/features/cases/case-workspace";
 export function Workspace({
   section = "overview",
+  quoteId,
 }: {
-  section?: "overview" | "inbox" | "ai-settings";
+  section?: "overview" | "inbox" | "ai-settings" | "case";
+  quoteId?: string;
 }) {
   const repository = useDemoRepository();
   const params = useSearchParams(),
@@ -76,6 +79,8 @@ export function Workspace({
                   ? "Cloudová data nejsou dostupná. Obnovte stránku."
                   : "Načítání pracovního prostoru…"}
               </div>
+            ) : section === "case" ? (
+              <CaseWorkspace quoteId={quoteId} />
             ) : section === "inbox" ? (
               <Inbox />
             ) : section === "ai-settings" ? (

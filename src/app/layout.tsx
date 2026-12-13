@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./dashboard.css";
 import "./inbox.css";
+import "./cases.css";
 import "./auth.css";
 import "./landing.css";
 import { CloudProvider } from "@/demo/cloud-provider";

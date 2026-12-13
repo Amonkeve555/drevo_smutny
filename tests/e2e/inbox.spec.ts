@@ -99,9 +99,7 @@ test("quote handoff reuses one case and legacy email links return to React with 
   await page.goto("/inbox?mail=demo-mail-2");
   await page.locator("#draft").fill("Fiktivní KVH odpověď.");
   await page.getByRole("button", { name: "Vytvořit kalkulaci" }).click();
-  await expect(page).toHaveURL(
-    /prototype\?view=case&index=0&section=calculation/,
-  );
+  await expect(page).toHaveURL(/cases\/N-1001\?section=calculation/);
   await expect(page.locator(".quote-table")).toBeVisible();
   await page.locator('[data-action="mail:1"]').first().click();
   await expect(page.locator("#draft")).toHaveValue("Fiktivní KVH odpověď.");
@@ -289,7 +287,7 @@ test("inbox mutations preserve newer data and corrupted snapshots block destruct
   );
 });
 
-test("editing a reply in the legacy communication view also invalidates its demo approval", async ({
+test("editing a reply in React case communication invalidates its inbox approval", async ({
   page,
 }) => {
   await page.goto("/inbox?mail=demo-mail-1");
@@ -299,7 +297,10 @@ test("editing a reply in the legacy communication view also invalidates its demo
   await page.getByRole("button", { name: "Vytvořit kalkulaci" }).click();
   await page.locator('[data-action="section:1"]').click();
   await page.locator("#caseDraft").fill("Změněná fiktivní komunikace.");
-  await page.getByRole("button", { name: "E-maily", exact: true }).click();
+  await expect(page.locator(".case-save-state")).toHaveText(
+    "Uloženo v tomto prohlížeči",
+  );
+  await page.getByRole("link", { name: "E-maily", exact: true }).click();
   await expect(page.locator("#draft")).toHaveValue(
     "Změněná fiktivní komunikace.",
   );

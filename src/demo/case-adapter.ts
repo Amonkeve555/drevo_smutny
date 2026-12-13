@@ -1,0 +1,98 @@
+import fixtures from "./fixtures.json";
+import type { DemoQuote, DemoState } from "./schema";
+
+const productIds = [
+  "larch-decking",
+  "kvh-120-160",
+  "osb-18",
+  "spruce-panelling",
+  "screw-pack",
+  "delivery",
+];
+export const demoProducts = fixtures.catalog.map((product, index) => ({
+  ...product,
+  id: productIds[index],
+  legacyIndex: index,
+}));
+export function productById(id: string) {
+  const product = demoProducts.find((product) => product.id === id);
+  if (!product) throw new Error("Položka není v ukázkovém ceníku.");
+  return product;
+}
+export function lineProduct(line: DemoQuote["lines"][number]) {
+  return demoProducts[line.pid];
+}
+const assignIds = <T extends { id?: string }>(items: T[], prefix: string) => {
+  const used = new Set(items.map((item) => item.id).filter(Boolean));
+  let next = 1;
+  return items.map((item) => {
+    if (item.id) return item;
+    while (used.has(`${prefix}-${next}`)) next++;
+    const id = `${prefix}-${next++}`;
+    used.add(id);
+    return { ...item, id };
+  });
+};
+/** Positional fields are retained only for unmigrated modules. React commands use persistent IDs. */
+export function normalizeCaseState(source: DemoState): DemoState {
+  const state = structuredClone(source);
+  state.quotes = state.quotes.map((quote) => {
+    const linkedMailIndex = quote.mailId
+      ? state.mails.findIndex((mail) => mail.id === quote.mailId)
+      : quote.mail;
+    if (linkedMailIndex < 0)
+      throw new Error("Zdrojová zpráva už není dostupná.");
+    const used = new Set(quote.lines.map((line) => line.id).filter(Boolean));
+    let next = quote.lineSequence ?? 1;
+    for (const existing of used) {
+      const suffix = existing!.startsWith(`${quote.id}-line-`)
+        ? Number(existing!.slice(`${quote.id}-line-`.length))
+        : 0;
+      if (Number.isSafeInteger(suffix)) next = Math.max(next, suffix + 1);
+    }
+    const lines = quote.lines.map((line) => {
+      if (line.id) return line;
+      while (used.has(`${quote.id}-line-${next}`)) next++;
+      const id = `${quote.id}-line-${next++}`;
+      used.add(id);
+      return { ...line, id };
+    });
+    return {
+      ...quote,
+      mail: linkedMailIndex,
+      mailId: state.mails[linkedMailIndex].id,
+      lines,
+      lineSequence: next,
+      notes: quote.notes ?? "",
+      events: quote.events ?? [],
+      docs: quote.docs ?? [],
+      version: quote.version ?? 1,
+    };
+  });
+  state.orders = assignIds(state.orders, "demo-order");
+  state.purchases = assignIds(state.purchases, "demo-purchase");
+  return state;
+}
+export function caseRecord(source: DemoState, id: string) {
+  const state = normalizeCaseState(source);
+  const quote = state.quotes.find((quote) => quote.id === id);
+  if (!quote) return null;
+  return {
+    state,
+    quote,
+    mail: state.mails.find((mail) => mail.id === quote.mailId)!,
+    order: state.orders.find((order) => order.quoteId === id),
+    purchases: state.purchases.filter((purchase) => purchase.quoteId === id),
+  };
+}
+export function orderIsPlanned(state: DemoState, id: string) {
+  return state.route.some((index) => state.orders[index]?.id === id);
+}
+export function changeRoute(state: DemoState, id: string, planned: boolean) {
+  const index = state.orders.findIndex((order) => order.id === id);
+  if (index < 0) throw new Error("Zakázka není dostupná.");
+  state.route = state.route.filter((item) => item !== index);
+  if (planned) state.route.push(index);
+}
+export const caseHref = (id: string, section = "overview") =>
+  `/cases/${encodeURIComponent(id)}${section === "overview" ? "" : `?section=${encodeURIComponent(section)}`}`;

@@ -21,11 +21,19 @@ export function AppShell({
   onChatToggle,
 }: {
   children: ReactNode;
-  section?: "overview" | "inbox" | "ai-settings";
+  section?: "overview" | "inbox" | "ai-settings" | "case";
   chatOpen: boolean;
   onChatToggle: () => void;
 }) {
   const cloud = useCloudStore();
+  const activeNav =
+    section === "case"
+      ? 2
+      : section === "inbox"
+        ? 1
+        : section === "overview"
+          ? 0
+          : -1;
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
@@ -84,13 +92,8 @@ export function AppShell({
             <a
               key={href}
               href={href}
-              className={`${i === (section === "inbox" ? 1 : section === "overview" ? 0 : -1) ? "active" : ""} ${i > 2 ? "desktop-nav" : ""}`}
-              aria-current={
-                i ===
-                (section === "inbox" ? 1 : section === "overview" ? 0 : -1)
-                  ? "page"
-                  : undefined
-              }
+              className={`${i === activeNav ? "active" : ""} ${i > 2 ? "desktop-nav" : ""}`}
+              aria-current={i === activeNav ? "page" : undefined}
             >
               <Icon index={i} />
               <span>{label}</span>
@@ -178,25 +181,31 @@ export function AppShell({
         <header className="page-heading">
           <div>
             <div className="eyebrow">
-              {section === "inbox"
-                ? "KOMUNIKACE SE ZÁKAZNÍKY"
-                : section === "ai-settings"
-                  ? "NASTAVENÍ / INTEGRACE"
-                  : "VÁŠ PRACOVNÍ DEN"}
+              {section === "case"
+                ? "OD POPTÁVKY PO DORUČENÍ"
+                : section === "inbox"
+                  ? "KOMUNIKACE SE ZÁKAZNÍKY"
+                  : section === "ai-settings"
+                    ? "NASTAVENÍ / INTEGRACE"
+                    : "VÁŠ PRACOVNÍ DEN"}
             </div>
-            <h1>
-              {section === "inbox"
-                ? "E-maily"
-                : section === "ai-settings"
-                  ? "Připojení AI"
-                  : "Přehled"}
+            <h1 id={section === "case" ? "title" : undefined}>
+              {section === "case"
+                ? "Detail zakázky"
+                : section === "inbox"
+                  ? "E-maily"
+                  : section === "ai-settings"
+                    ? "Připojení AI"
+                    : "Přehled"}
             </h1>
             <p>
-              {section === "inbox"
-                ? "Poptávky a odpovědi přehledně na jednom místě."
-                : section === "ai-settings"
-                  ? "Asistent s přístupem k ukázkovým datům."
-                  : "Vše důležité pro váš provoz. Na jednom místě."}
+              {section === "case"
+                ? "Kalkulace, materiál a doručení v souvislostech."
+                : section === "inbox"
+                  ? "Poptávky a odpovědi přehledně na jednom místě."
+                  : section === "ai-settings"
+                    ? "Asistent s přístupem k ukázkovým datům."
+                    : "Vše důležité pro váš provoz. Na jednom místě."}
             </p>
           </div>
           <a

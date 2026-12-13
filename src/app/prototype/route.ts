@@ -28,6 +28,14 @@ export async function GET(request: NextRequest) {
     inbox.host = request.headers.get("host") ?? inbox.host;
     return Response.redirect(inbox, 307);
   }
+  if (tab === 9 || tab === 10) {
+    const target = new URL(
+      `/cases?legacyIndex=${index}${tab === 9 || params.get("section") === "calculation" ? "&section=calculation" : ""}`,
+      request.url,
+    );
+    target.host = request.headers.get("host") ?? target.host;
+    return Response.redirect(target, 307);
+  }
   const cloud = cloudEnabled() ? await readCloudWorkspace() : null;
   if (cloud && !cloud.data)
     return new Response("Ukázková data nelze načíst. Obnovte stránku.", {
@@ -56,6 +64,15 @@ export async function GET(request: NextRequest) {
       if(a==='tab:1'||a?.startsWith('mail:')){
         e.preventDefault();e.stopImmediatePropagation();
         navigate('/inbox'+(a.startsWith('mail:')?'?legacyIndex='+Number(a.split(':')[1]):''));return;
+      }
+      if(a?.startsWith('case:') || a?.startsWith('openquote:')){
+        e.preventDefault();e.stopImmediatePropagation();
+        const q=s.quotes[Number(a.split(':')[1])];
+        if(q) navigate('/cases/'+encodeURIComponent(q.id)+(a.startsWith('openquote:')?'?section=calculation':''));
+        return;
+      }
+      if(a==='tab:9'||a==='tab:10'){
+        e.preventDefault();e.stopImmediatePropagation();navigate('/cases');return;
       }
       if(a==='integration:6'){
         e.preventDefault();e.stopImmediatePropagation();navigate('/settings/ai');return;

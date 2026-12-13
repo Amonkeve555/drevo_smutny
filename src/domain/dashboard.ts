@@ -1,4 +1,6 @@
 import Decimal from "decimal.js";
+import { caseTotals } from "./cases";
+import { caseHref } from "@/demo/case-adapter";
 import { inboxHref } from "./inbox";
 import type { DemoQuote, DemoState } from "@/demo/schema";
 export const stages = [
@@ -20,17 +22,19 @@ export interface PipelineRow {
   href: string;
   meta: string;
 }
-export const formatMoney = (value: Decimal.Value) =>
-  new Decimal(value)
-    .toNumber()
-    .toLocaleString("cs-CZ", { maximumFractionDigits: 2 }) + " Kč";
+export function formatMoney(value: Decimal.Value) {
+  const [whole, fraction] = new Decimal(value)
+    .toFixed(2, Decimal.ROUND_HALF_UP)
+    .split(".");
+  const decimals = fraction.replace(/0+$/, "");
+  return (
+    whole.replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0") +
+    (decimals ? "," + decimals : "") +
+    " Kč"
+  );
+}
 export const quoteNet = (quote: DemoQuote) =>
-  quote.lines
-    .reduce(
-      (net, l) => net.plus(new Decimal(l.qty).times(l.price)),
-      new Decimal(0),
-    )
-    .toString();
+  new Decimal(caseTotals(quote).net).toString();
 export const sumNet = (rows: PipelineRow[]) =>
   rows.reduce((net, row) => net.plus(row.net ?? 0), new Decimal(0)).toString();
 export const prototypeHref = (view: string, index?: number) =>
@@ -66,7 +70,11 @@ export function pipelineRows(state: DemoState): PipelineRow[] {
       Dokončeno: 6,
     })[status] as Stage;
   state.mails.forEach((mail, i) => {
-    if (!state.quotes.some((q) => q.mail === i))
+    if (
+      !state.quotes.some((q) =>
+        q.mailId ? q.mailId === mail.id : q.mail === i,
+      )
+    )
       rows.push({
         id: `E-${i + 1}`,
         customer: mail.from,
@@ -77,7 +85,7 @@ export function pipelineRows(state: DemoState): PipelineRow[] {
         meta: mail.provider,
       });
   });
-  state.quotes.forEach((quote, i) => {
+  state.quotes.forEach((quote) => {
     const order = state.orders.find((o) => o.quoteId === quote.id);
     rows.push({
       id: quote.id,
@@ -89,7 +97,7 @@ export function pipelineRows(state: DemoState): PipelineRow[] {
           ? 1
           : 2,
       net: quoteNet(quote),
-      href: prototypeHref("case", i),
+      href: caseHref(quote.id),
       meta: quote.place || "Bez místa",
     });
   });

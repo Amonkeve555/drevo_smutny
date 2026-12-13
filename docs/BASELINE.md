@@ -32,3 +32,7 @@ The inbox preserves provider filtering, reply drafting and simulated approval, w
 - Error/storage and empty-search states are exercised, but a full visual inventory of future loading/failure states is not complete.
 - Automated Chrome accessibility checks are not a full WCAG assessment or manual screen-reader audit. Native dialog behavior should also be checked in Safari and Firefox before wider release.
 - Screenshots require matching browser/platform fonts. Live connectors, multi-user behavior, and security are outside this slice.
+
+## Case/calculation slice (2026-12-13)
+
+Before the React port, twelve supplemental original screenshots captured all six case tabs at desktop/mobile sizes. These live in `tests/baseline/case-reference/` with their own `case-reference-manifest.json`; the original manifest and 48 references remain unchanged. Eight independently reviewed React overview/calculation screenshots live in `tests/baseline/cases/`, at 1440/1024/768/390px. Ordinary browser tests compare both sets. Capture flags and the domain/workflow corrections are documented in [CASE_MIGRATION.md](CASE_MIGRATION.md).
