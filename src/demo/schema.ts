@@ -36,6 +36,9 @@ const order = z
     place: z.string(),
     status: orderStatus,
     quoteId: z.string().optional(),
+    deliveryEvents: z
+      .array(z.object({ text: z.string(), date: z.string() }))
+      .optional(),
   })
   .passthrough();
 const line = z
@@ -122,6 +125,9 @@ export const demoSchema = z
     ),
     km: nonnegative,
     route: z.array(integer),
+    routeOrderIds: z
+      .array(z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/))
+      .optional(),
     chat: z.array(
       z
         .object({ q: z.string(), a: z.string(), tab: integer.max(11) })
@@ -137,6 +143,17 @@ export const demoSchema = z
     ) {
       ctx.addIssue({ code: "custom", message: "Invalid demo relationship" });
     }
+    if (
+      state.routeOrderIds &&
+      (new Set(state.routeOrderIds).size !== state.routeOrderIds.length ||
+        state.routeOrderIds.some(
+          (id) => !state.orders.some((order) => order.id === id),
+        ))
+    )
+      ctx.addIssue({
+        code: "custom",
+        message: "Invalid stable route relationship",
+      });
     const orderQuotes = state.orders
       .map((order) => order.quoteId)
       .filter(Boolean);

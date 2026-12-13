@@ -9,6 +9,7 @@ import { Pipeline } from "./pipeline";
 import { Inbox } from "@/features/inbox/inbox";
 import { AiSettings } from "@/features/ai/settings";
 import { Assistant } from "./assistant";
+import { Deliveries } from "@/features/deliveries/deliveries";
 import { Purchasing } from "@/features/purchasing/purchasing";
 import { Inventory } from "@/features/inventory/inventory";
 import { CaseWorkspace } from "@/features/cases/case-workspace";
@@ -17,7 +18,13 @@ export function Workspace({
   quoteId,
 }: {
   section?:
-    "overview" | "inbox" | "ai-settings" | "case" | "inventory" | "purchasing";
+    | "overview"
+    | "inbox"
+    | "ai-settings"
+    | "case"
+    | "inventory"
+    | "purchasing"
+    | "deliveries";
   quoteId?: string;
 }) {
   const repository = useDemoRepository();
@@ -82,6 +89,8 @@ export function Workspace({
                   ? "Cloudová data nejsou dostupná. Obnovte stránku."
                   : "Načítání pracovního prostoru…"}
               </div>
+            ) : section === "deliveries" ? (
+              <Deliveries />
             ) : section === "purchasing" ? (
               <Purchasing />
             ) : section === "inventory" ? (

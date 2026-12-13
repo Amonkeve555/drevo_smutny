@@ -1,5 +1,10 @@
 # Business Hub — Incremental migration and testing
 
+## Delivery planning update — 2026-12-13
+
+The global delivery planner now runs in React at `/deliveries`, with stable ordered stops, manual kilometers/transport estimate and simulated dispatch/completion linked to case, dashboard and pipeline state. Existing positional routes normalize to canonical order IDs; no Mapy.com API, geocoding or real delivery action is enabled. Cloud commands use authenticated server validation and revision CAS. See [delivery migration and limits](docs/DELIVERY_MIGRATION.md). General settings/suppliers and standalone-order management remain on the prototype bridge. `index.html` is unchanged; fictional data only.
+
+
 ## Purchasing update — 2026-12-13
 
 The main purchasing overview now runs in React at `/purchases`, linking inventory replenishment, case proposals and manual drafts. It includes source/status filters, possible-overlap warnings, separate simulated approval/receipt and authenticated server commands with revision CAS. Overlaps use explicit material/unit IDs; nothing is automatically merged or ordered. Receipt leaves stock unchanged. See [purchasing migration and limits](docs/PURCHASING_MIGRATION.md). Global logistics, general settings/suppliers and standalone-order management remain on the prototype bridge. `index.html` is unchanged; fictional data only.

@@ -44,3 +44,7 @@ The original stock views and complete workflow were checked at four widths befor
 ## Purchasing slice (2026-12-13)
 
 Original purchase views and the complete workflow passed at four widths before implementation. A supplemental original interaction test characterizes manual draft creation and simulated approval. Four React purchasing screenshots are stored separately under `tests/baseline/purchasing/`; existing original/dashboard/inbox/case/inventory references are unchanged. Capture policy, links and possible-overlap semantics are documented in [PURCHASING_MIGRATION.md](PURCHASING_MIGRATION.md).
+
+## Delivery planning slice (2026-12-13)
+
+Original delivery views and complete workflow passed at four widths before implementation. A supplemental original interaction test characterizes stop selection and saved manual distance. Four new React references are separate under `tests/baseline/deliveries/`. Capture policy and deliberate readiness/address/stable-ID corrections are in [DELIVERY_MIGRATION.md](DELIVERY_MIGRATION.md); previous original and React references are unchanged.

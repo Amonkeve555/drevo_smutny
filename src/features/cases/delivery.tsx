@@ -1,7 +1,7 @@
 "use client";
 import type { CaseViewProps } from "./types";
 import { Button, Card } from "@/components/ui";
-import { prototypeHref } from "@/domain/dashboard";
+import { deliveriesHref } from "@/domain/deliveries";
 export function CaseDelivery({
   quote,
   order,
@@ -69,7 +69,7 @@ export function CaseDelivery({
             Potvrdit doručení (demo)
           </Button>
         )}
-        <a className="button" href={prototypeHref("deliveries")}>
+        <a className="button" href={deliveriesHref(order?.id)}>
           Otevřít plán rozvozů ↗
         </a>
       </div>

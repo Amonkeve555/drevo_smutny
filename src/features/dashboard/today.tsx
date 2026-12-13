@@ -1,6 +1,6 @@
 import { inboxHref } from "@/domain/inbox";
 import type { DemoState } from "@/demo/schema";
-import { dashboardSummary, prototypeHref, stages } from "@/domain/dashboard";
+import { dashboardSummary, stages } from "@/domain/dashboard";
 import { Card, Button } from "@/components/ui";
 import { Icon } from "@/components/icon";
 export function Today({
@@ -36,7 +36,7 @@ export function Today({
     {
       label: "Plánované zastávky",
       count: summary.stops,
-      href: prototypeHref("deliveries"),
+      href: "/deliveries",
       icon: 5,
       caption: "Ve vašem rozvozovém plánu",
     },
@@ -138,7 +138,7 @@ export function Today({
             </span>
             <span aria-hidden="true">↗</span>
           </a>
-          <a className="operation-link" href={prototypeHref("deliveries")}>
+          <a className="operation-link" href={"/deliveries"}>
             <span className="operation-icon">
               <Icon index={5} />
             </span>

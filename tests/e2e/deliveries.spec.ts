@@ -1,0 +1,211 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { createDemoState } from "../../src/demo/schema";
+import { ensureDemoQuote } from "../../src/domain/inbox";
+import { applyCaseCommand } from "../../src/domain/cases";
+const key = "businessHubV08Demo";
+function seed() {
+  let state = ensureDemoQuote(createDemoState(), "demo-mail-1").state;
+  for (const kind of ["approve-quote", "confirm"] as const)
+    state = applyCaseCommand(state, { kind, quoteId: "N-1001" });
+  return applyCaseCommand(state, {
+    kind: "ready",
+    quoteId: "N-1001",
+    acknowledged: true,
+  });
+}
+async function open(page: Page, state = seed()) {
+  await page.goto("/");
+  await page.evaluate(
+    ({ key, state }) => localStorage.setItem(key, JSON.stringify(state)),
+    { key, state },
+  );
+  await page.goto("/deliveries");
+  await expect(
+    page.getByRole("heading", { name: "Rozvozy v jasném pořadí" }),
+  ).toBeVisible();
+}
+test("original planner preserves manual stop selection, distance and independent transport quote", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:4174");
+  await page.locator('[data-action="tab:5"]').first().click();
+  await page.locator('[data-stop="0"]').uncheck();
+  await page.locator("#km").fill("12.5");
+  await page.locator('[data-action="route"]').click();
+  const state = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("businessHubV07")!),
+  );
+  expect(state.route).toEqual([2]);
+  expect(state.km).toBe(12.5);
+  expect(state.stock[0].qty).toBe(12);
+});
+for (const [width, height] of [
+  [1440, 900],
+  [1024, 768],
+  [768, 1024],
+  [390, 844],
+]) {
+  test(`deliveries visual, keyboard and accessibility ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.mouse.move(0, 0);
+    if (process.env.DELIVERY_VISUAL_CAPTURE === "1")
+      await page.screenshot({
+        path: `tests/baseline/deliveries/${width}.png`,
+        fullPage: true,
+        animations: "disabled",
+      });
+    else
+      await expect(page).toHaveScreenshot(["deliveries", `${width}.png`], {
+        fullPage: true,
+      });
+    await page.getByLabel("Vzdálenost trasy (km)").focus();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type("12,5");
+    await expect(
+      page.getByRole("button", { name: "Zahájit rozvoz (demo)" }).first(),
+    ).toBeDisabled();
+    await page
+      .getByRole("button", { name: "Uložit vzdálenost", exact: true })
+      .click();
+    await expect(page.locator(".delivery-notice")).toHaveText(
+      "Plán rozvozu uložen.",
+    );
+    await page.getByRole("button", { name: "✦ AI asistent" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+  });
+}
+test("add/reorder stops, dispatch and delivery stay consistent with case, dashboard and pipeline", async ({
+  page,
+}) => {
+  await open(page);
+  await page
+    .getByRole("button", { name: "Zařadit do plánu Petr Novák", exact: true })
+    .click();
+  await expect(page.locator(".delivery-stop")).toHaveCount(3);
+  await page
+    .getByRole("button", { name: "Posunout zastávku 1 dolů", exact: true })
+    .click();
+  await expect(page.locator(".delivery-stop").first()).toContainText(
+    "Pozořice",
+  );
+  const stop = page.locator(".delivery-stop").filter({
+    has: page.getByRole("link", { name: "Zakázka N-1001 ↗", exact: true }),
+  });
+  await stop
+    .getByRole("button", { name: "Zahájit rozvoz (demo)", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Posunout zastávku 1 dolů", exact: true }),
+  ).toBeDisabled();
+  await stop
+    .getByRole("button", { name: "Potvrdit doručení (demo)", exact: true })
+    .click();
+  await expect(page.locator(".delivery-stop")).toHaveCount(2);
+  await page.reload();
+  const state = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("businessHubV08Demo")!),
+  );
+  expect(state.routeOrderIds).not.toContain("order-N-1001");
+  expect(
+    state.orders.find(
+      (order: { quoteId: string }) => order.quoteId === "N-1001",
+    ).status,
+  ).toBe("Dokončeno");
+  await page.goto("/cases/N-1001?section=delivery");
+  await expect(page.locator("#view")).toContainText("Dokončeno");
+  await page.getByRole("link", { name: "Otevřít plán rozvozů ↗" }).click();
+  await expect(page).toHaveURL(/\/deliveries\?order=order-N-1001/);
+  await page.getByRole("link", { name: "Přehled", exact: true }).click();
+  await expect(page.locator(".compact-kpis .metric")).toHaveText([
+    "3",
+    "5",
+    "2",
+    "2",
+  ]);
+  await page.goto("/?view=pipeline&stage=6");
+  await expect(page.locator("#view")).toContainText("N-1001");
+  await page.goto("/prototype?view=deliveries");
+  await expect(page).toHaveURL(/\/deliveries$/);
+});
+test("standalone stops, filtering and missing addresses have explicit behavior", async ({
+  page,
+}) => {
+  const state = createDemoState();
+  state.orders[1].place = "";
+  await open(page, state);
+  await page.getByLabel("Hledat zakázku", { exact: true }).fill("Stavby");
+  await expect(page.locator(".delivery-orders tbody tr")).toHaveCount(1);
+  await expect(
+    page.getByRole("button", {
+      name: "Zařadit do plánu Stavby Morava",
+      exact: true,
+    }),
+  ).toBeDisabled();
+  await page.getByLabel("Hledat zakázku", { exact: true }).fill("nenalezeno");
+  await expect(
+    page.getByRole("heading", { name: "Žádné odpovídající zakázky" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Zrušit filtry" }).click();
+  const first = page.locator(".delivery-stop").first();
+  await first
+    .getByRole("button", { name: "Odebrat z plánu", exact: true })
+    .click();
+  await expect(page.locator(".delivery-stop")).toHaveCount(1);
+  await page
+    .getByRole("button", { name: "Zařadit do plánu Petr Novák", exact: true })
+    .click();
+  const last = page.locator(".delivery-stop").last();
+  await last
+    .getByRole("button", { name: "Zahájit rozvoz (demo)", exact: true })
+    .click();
+  await last
+    .getByRole("button", { name: "Potvrdit doručení (demo)", exact: true })
+    .click();
+  await expect(page.locator(".delivery-stop")).toHaveCount(1);
+  await page.goto("/deliveries?order=missing");
+  await expect(
+    page.getByText("Vybraná zakázka není v tomto pracovním prostoru dostupná."),
+  ).toBeVisible();
+});
+test("empty plan, invalid distance and failed saves retain drafts and block dependent actions", async ({
+  page,
+}) => {
+  const state = createDemoState();
+  state.route = [];
+  await open(page, state);
+  await expect(
+    page.getByRole("heading", { name: "Plán je zatím prázdný" }),
+  ).toBeVisible();
+  await page.getByLabel("Vzdálenost trasy (km)").fill("-1");
+  await expect(
+    page.getByRole("button", { name: "Uložit vzdálenost", exact: true }),
+  ).toBeDisabled();
+  await page.getByLabel("Vzdálenost trasy (km)").fill("8,5");
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error("full");
+    };
+  });
+  await page
+    .getByRole("button", { name: "Uložit vzdálenost", exact: true })
+    .click();
+  await expect(page.locator(".delivery-error")).toBeVisible();
+  await expect(page.getByLabel("Vzdálenost trasy (km)")).toHaveValue("8,5");
+  await expect(page.locator(".delivery-notice")).toBeEmpty();
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("businessHubV08Demo")!).km,
+    ),
+  ).toBe(42);
+});

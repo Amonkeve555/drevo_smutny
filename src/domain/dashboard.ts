@@ -43,6 +43,7 @@ export function destinationForTab(tab: number): string {
   if (tab === 1) return inboxHref();
   if (tab === 3) return "/inventory";
   if (tab === 4) return "/purchases";
+  if (tab === 5) return "/deliveries";
   if (tab === 0) return "/";
   if (tab === 11) return "/?view=pipeline";
   return prototypeHref(
@@ -123,7 +124,7 @@ export function dashboardSummary(state: DemoState) {
     pending: state.mails.filter((mail) => !mail.sent).length,
     active: rows.filter((row) => row.stage < 6).length,
     lowStock: state.stock.filter((product) => product.qty < product.min).length,
-    stops: state.route.length,
+    stops: (state.routeOrderIds ?? state.route).length,
     stages: stages.map((_, i) => rows.filter((row) => row.stage === i).length),
   };
 }

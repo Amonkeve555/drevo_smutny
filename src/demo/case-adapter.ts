@@ -71,6 +71,12 @@ export function normalizeCaseState(source: DemoState): DemoState {
   });
   state.orders = assignIds(state.orders, "demo-order");
   state.purchases = assignIds(state.purchases, "demo-purchase");
+  setRouteOrderIds(
+    state,
+    state.routeOrderIds ?? [
+      ...new Set(state.route.map((index) => state.orders[index].id!)),
+    ],
+  );
   return state;
 }
 export function caseRecord(source: DemoState, id: string) {
@@ -86,13 +92,37 @@ export function caseRecord(source: DemoState, id: string) {
   };
 }
 export function orderIsPlanned(state: DemoState, id: string) {
-  return state.route.some((index) => state.orders[index]?.id === id);
+  return state.routeOrderIds
+    ? state.routeOrderIds.includes(id)
+    : state.route.some((index) => state.orders[index]?.id === id);
 }
 export function changeRoute(state: DemoState, id: string, planned: boolean) {
   const index = state.orders.findIndex((order) => order.id === id);
   if (index < 0) throw new Error("Zakázka není dostupná.");
-  state.route = state.route.filter((item) => item !== index);
-  if (planned) state.route.push(index);
+  const ids = (
+    state.routeOrderIds ?? state.route.map((item) => state.orders[item].id!)
+  ).filter((item) => item !== id);
+  if (planned) ids.push(id);
+  setRouteOrderIds(state, ids);
 }
 export const caseHref = (id: string, section = "overview") =>
   `/cases/${encodeURIComponent(id)}${section === "overview" ? "" : `?section=${encodeURIComponent(section)}`}`;
+
+/** Keep numeric route indexes only as a projection for remaining legacy modules. */
+export function setRouteOrderIds(state: DemoState, ids: string[]) {
+  const indexes = ids.map((id) =>
+    state.orders.findIndex((order) => order.id === id),
+  );
+  if (indexes.some((index) => index < 0) || new Set(ids).size !== ids.length)
+    throw new Error("Plán obsahuje neplatnou zakázku.");
+  state.routeOrderIds = [...ids];
+  state.route = indexes;
+}
+export function orderHref(state: DemoState, id: string) {
+  const index = state.orders.findIndex((order) => order.id === id);
+  const order = state.orders[index];
+  return order?.quoteId &&
+    state.quotes.some((quote) => quote.id === order.quoteId)
+    ? caseHref(order.quoteId, "delivery")
+    : `/prototype?view=orders&index=${Math.max(index, 0)}`;
+}

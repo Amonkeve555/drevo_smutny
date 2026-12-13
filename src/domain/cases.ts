@@ -346,7 +346,12 @@ export function applyCaseCommand(
       log("Materiál ručně ověřen (demo)");
       break;
     case "plan":
-      if (!order || order.status !== "Připraveno" || !quote.place.trim())
+      if (
+        !order ||
+        order.status !== "Připraveno" ||
+        !quote.place.trim() ||
+        order.place.trim() !== quote.place.trim()
+      )
         throw new Error("Pro plánování ověřte materiál a místo dodání.");
       if (!orderIsPlanned(state, order.id!)) {
         changeRoute(state, order.id!, true);
@@ -359,7 +364,8 @@ export function applyCaseCommand(
         !order ||
         order.status !== "Připraveno" ||
         !orderIsPlanned(state, order.id!) ||
-        !quote.place.trim()
+        !quote.place.trim() ||
+        order.place.trim() !== quote.place.trim()
       )
         throw new Error(
           "Nejprve připravte zakázku a přidejte ji do plánu rozvozu.",

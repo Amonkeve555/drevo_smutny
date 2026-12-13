@@ -186,7 +186,7 @@ test("account navigation works on mobile and logout is available in legacy scree
   await expect(
     page.getByRole("button", { name: "Průběh zakázek", exact: true }),
   ).toBeVisible();
-  await page.goto("/prototype?view=deliveries");
+  await page.goto("/prototype?view=settings");
   await expect(
     page.getByRole("button", { name: "Odhlásit se", exact: true }),
   ).toBeVisible();
@@ -317,5 +317,58 @@ test("purchasing commands persist manual proposals and simulation states while f
   expect(page.url()).toBe(before);
   await expect(
     page.getByRole("button", { name: "Připravit návrh (demo)" }),
+  ).toBeDisabled();
+});
+
+test("delivery commands persist distance and standalone completion; conflicts retain unsaved distance", async ({
+  page,
+}) => {
+  expect(
+    (await page.request.post("/api/deliveries", { data: {} })).status(),
+  ).toBe(401);
+  await page.goto("/login");
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill("tester@example.invalid");
+  await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
+  await page.getByRole("button", { name: "Přihlásit se" }).click();
+  await page.goto("/deliveries");
+  await page.getByLabel("Vzdálenost trasy (km)").fill("17,5");
+  await page
+    .getByRole("button", { name: "Uložit vzdálenost", exact: true })
+    .click();
+  await expect(page.locator(".delivery-notice")).toHaveText(
+    "Plán rozvozu uložen.",
+  );
+  await page.reload();
+  await expect(page.getByLabel("Vzdálenost trasy (km)")).toHaveValue("17.5");
+  const first = page.locator(".delivery-stop").first();
+  await first
+    .getByRole("button", { name: "Zahájit rozvoz (demo)", exact: true })
+    .click();
+  await first
+    .getByRole("button", { name: "Potvrdit doručení (demo)", exact: true })
+    .click();
+  await expect(page.locator(".delivery-stop")).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator(".delivery-stop")).toHaveCount(1);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  const saved = await (await page.request.get("/api/workspace")).json();
+  expect(saved.state.orders[0].status).toBe("Dokončeno");
+  expect(saved.state.routeOrderIds).not.toContain("demo-order-1");
+  await page.route("**/api/deliveries", (route) =>
+    route.fulfill({ status: 409, json: { error: "Conflict" } }),
+  );
+  await page.getByLabel("Vzdálenost trasy (km)").fill("44");
+  await page
+    .getByRole("button", { name: "Uložit vzdálenost", exact: true })
+    .click();
+  await expect(page.locator(".delivery-error")).toBeVisible();
+  await expect(page.getByLabel("Vzdálenost trasy (km)")).toHaveValue("44");
+  await expect(page.locator(".delivery-notice")).toBeEmpty();
+  await expect(
+    page
+      .getByRole("button", { name: "Zahájit rozvoz (demo)", exact: true })
+      .first(),
   ).toBeDisabled();
 });

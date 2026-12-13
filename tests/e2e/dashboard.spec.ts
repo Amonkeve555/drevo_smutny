@@ -314,7 +314,10 @@ test("mobile navigation exposes every module with keyboard and touch-friendly ta
     .locator("#more-navigation")
     .getByRole("link", { name: "Rozvozy" })
     .click();
-  await expect(page.locator("#title")).toHaveText("Rozvozy");
+  await expect(page).toHaveURL(/\/deliveries$/);
+  await expect(
+    page.getByRole("heading", { name: "Rozvozy", exact: true }),
+  ).toBeVisible();
 });
 test("assistant adapts across modal and dock breakpoints without losing the draft", async ({
   page,

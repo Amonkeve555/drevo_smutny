@@ -1,6 +1,7 @@
 import { demoSchema, type DemoState } from "./schema";
 import type { InventoryCommand } from "@/domain/inventory";
 import type { PurchaseCommand } from "@/domain/purchasing";
+import type { DeliveryCommand } from "@/domain/deliveries";
 import type { CaseCommand } from "@/domain/cases";
 export type CloudSnapshot = {
   tenantId: string;
@@ -66,9 +67,13 @@ export class CloudStore {
   executePurchase(command: PurchaseCommand) {
     return this.update((state) => state, command);
   }
+  executeDelivery(command: DeliveryCommand) {
+    return this.update((state) => state, command);
+  }
   update(
     command: (state: DemoState) => DemoState,
-    demoCommand?: CaseCommand | InventoryCommand | PurchaseCommand,
+    demoCommand?:
+      CaseCommand | InventoryCommand | PurchaseCommand | DeliveryCommand,
   ): Promise<SaveResult> {
     this.pending++;
     this.notify();
@@ -88,7 +93,9 @@ export class CloudStore {
               ? "/api/inventory"
               : demoCommand.kind.startsWith("purchase-")
                 ? "/api/purchases"
-                : "/api/cases"
+                : demoCommand.kind.startsWith("delivery-")
+                  ? "/api/deliveries"
+                  : "/api/cases"
             : "/api/workspace",
           {
             method: demoCommand ? "POST" : "PUT",
