@@ -2,7 +2,10 @@ import { z } from "zod";
 import { demoSchema } from "@/demo/schema";
 import { cloudEnabled, sameOrigin } from "@/server/supabase/config";
 import { serverSupabase } from "@/server/supabase/client";
-import { readCloudWorkspace } from "@/server/supabase/workspace";
+import {
+  readCloudWorkspace,
+  saveCloudWorkspace,
+} from "@/server/supabase/workspace";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
@@ -61,16 +64,17 @@ export async function PUT(request: Request) {
     );
     if (!parsed.success)
       return reply({ error: "Data nejsou platná; změny nebyly uloženy." }, 400);
-    const { data, error } = await client.rpc("save_demo_workspace", {
-      expected_revision: parsed.data.revision,
-      next_state: parsed.data.state,
-    });
+    const saved = await saveCloudWorkspace(
+      parsed.data.revision,
+      parsed.data.state,
+    );
+    const { error } = saved;
     if (error)
       return reply(
         { error: "Data se nepodařilo uložit. Změny zůstávají na obrazovce." },
         503,
       );
-    if (data === null)
+    if (saved.revision === null)
       return reply(
         {
           error:
@@ -78,7 +82,7 @@ export async function PUT(request: Request) {
         },
         409,
       );
-    return reply({ revision: data });
+    return reply({ revision: saved.revision, state: saved.state });
   } catch {
     return reply({ error: "Neplatný požadavek; změny nebyly uloženy." }, 400);
   }

@@ -164,3 +164,20 @@ test("reset endpoint checks session, origin, reviewed snapshot, strict command a
   assert.deepEqual((await result.json()).state, createDemoState());
   assert.equal(state.km, 42);
 });
+
+test("reset review survives JSONB key reordering but expires on actual content changes", async () => {
+  const state = createDemoState();
+  state.orders[0].customFixture = {
+    z: "preserved",
+    a: { second: 2, first: 1 },
+  };
+  const reordered = structuredClone(state);
+  reordered.orders[0].customFixture = {
+    a: { first: 1, second: 2 },
+    z: "preserved",
+  };
+  const hash = await settingsSnapshotHash(state);
+  assert.equal(await settingsSnapshotHash(reordered), hash);
+  reordered.orders[0].place = "Jiné fiktivní místo";
+  assert.notEqual(await settingsSnapshotHash(reordered), hash);
+});

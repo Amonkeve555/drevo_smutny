@@ -11,3 +11,7 @@ test-results/
 
 # Local Vercel linkage and pulled environment files
 .vercel/
+
+# Supabase CLI local state and branch metadata
+supabase/.temp/
+supabase/.branches/

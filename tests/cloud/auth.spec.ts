@@ -507,3 +507,123 @@ test("order commands persist standalone records and delivery links; conflicts re
     expect((await page.request.get(path)).status(), path).toBe(404);
   }
 });
+
+test("normalized cloud quotation workflow persists revisions, purchasing, delivery and reload through real SQL", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.goto("/login");
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill("tester@example.invalid");
+  await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
+  await page.getByRole("button", { name: "Přihlásit se", exact: true }).click();
+  await page.goto("/settings");
+  await page
+    .getByRole("button", { name: "Obnovit ukázková data", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Obnovit tuto ukázku?" });
+  await dialog
+    .getByRole("button", { name: "Ano, obnovit data", exact: true })
+    .click();
+  await expect(dialog).not.toBeVisible();
+  await page.goto("/inbox?mail=demo-mail-1");
+  await page
+    .getByRole("button", { name: "Vytvořit kalkulaci", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/cases\/N-1001/);
+  await page.locator("#qplace").fill("Fiktivní doručovací místo");
+  await expect(page.locator(".case-save-state")).toContainText("Uloženo");
+  await page
+    .getByRole("button", {
+      name: "Schválit a odeslat nabídku (demo)",
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole("button", { name: "Vytvořit novou revizi", exact: true })
+    .click();
+  await page
+    .getByRole("textbox", {
+      name: "Množství Terasové prkno modřín",
+      exact: true,
+    })
+    .fill("22,5");
+  await expect(page.locator(".case-save-state")).toContainText("Uloženo");
+  await page
+    .getByRole("button", {
+      name: "Schválit a odeslat nabídku (demo)",
+      exact: true,
+    })
+    .click();
+  await page
+    .getByRole("button", {
+      name: "Zákazník potvrdil – vytvořit zakázku",
+      exact: true,
+    })
+    .click();
+  await page.getByRole("tab", { name: "Nákup", exact: true }).click();
+  await page
+    .getByRole("button", {
+      name: "Připravit nákup chybějících položek",
+      exact: true,
+    })
+    .click();
+  for (let index = 0; index < 2; index++) {
+    await page.locator('a[href^="/purchases?purchase="]').nth(index).click();
+    await expect(page.locator(".purchase-detail")).toBeVisible();
+    await page
+      .getByRole("button", { name: "Schválit nákup (demo)", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Potvrdit příjem (demo)", exact: true })
+      .click();
+    await page
+      .getByRole("link", { name: "Materiál zakázky ↗", exact: true })
+      .click();
+  }
+  await page.getByLabel("Dostupnost materiálu jsem ručně ověřil(a).").check();
+  await page
+    .getByRole("button", { name: "Materiál ověřen – připraveno", exact: true })
+    .click();
+  await page.getByRole("tab", { name: "Rozvoz", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Přidat do rozvozového plánu", exact: true })
+    .click();
+  await page
+    .getByRole("link", { name: "Otevřít plán rozvozů ↗", exact: true })
+    .click();
+  const stop = page.locator(".delivery-stop").filter({ hasText: "N-1001" });
+  await stop
+    .getByRole("button", { name: "Zahájit rozvoz (demo)", exact: true })
+    .click();
+  await stop
+    .getByRole("button", { name: "Potvrdit doručení (demo)", exact: true })
+    .click();
+  await expect(stop).toHaveCount(0);
+  await page.goto("/cases/N-1001");
+  await page.reload();
+  await expect(page.locator(".case-status")).toHaveText("Dokončeno");
+  const saved = await (await page.request.get("/api/workspace")).json();
+  expect(saved.state.quotes[0].approvedRevisions).toHaveLength(2);
+  expect(saved.state.quotes[0].approvedRevisions[0].lines[0].qty).toBe(22);
+  expect(saved.state.quotes[0].approvedRevisions[1].lines[0].qty).toBe(22.5);
+  expect(
+    saved.state.purchases.every((p: { received: boolean }) => p.received),
+  ).toBe(true);
+  expect(saved.state.stock[0].qty).toBe(12);
+  expect(saved.state.routeOrderIds).not.toContain("order-N-1001");
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  // The older compatibility PUT cannot rewrite a sealed historical version.
+  saved.state.quotes[0].approvedRevisions[0].lines[0].price = 1;
+  const denied = await page.request.put("/api/workspace", {
+    headers: { origin: "http://127.0.0.1:3000" },
+    data: { revision: saved.revision, state: saved.state },
+  });
+  expect(denied.status()).toBe(503);
+  const retained = await (await page.request.get("/api/workspace")).json();
+  expect(retained.revision).toBe(saved.revision);
+  expect(retained.state.quotes[0].approvedRevisions[0].lines[0].price).toBe(
+    890,
+  );
+});

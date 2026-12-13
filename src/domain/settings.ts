@@ -1,10 +1,21 @@
 import { z } from "zod";
 import { createDemoState, type DemoState } from "@/demo/schema";
+// JSONB may reorder object keys; reviewed content must not depend on transport key order.
+function canonicalJson(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalJson);
+  if (value !== null && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([key, item]) => [key, canonicalJson(item)]),
+    );
+  return value;
+}
 /** Compare the reviewed demo snapshot, never an authorization token for external actions. */
 export async function settingsSnapshotHash(state: DemoState) {
   const digest = await crypto.subtle.digest(
     "SHA-256",
-    new TextEncoder().encode(JSON.stringify(state)),
+    new TextEncoder().encode(JSON.stringify(canonicalJson(state))),
   );
   return Array.from(new Uint8Array(digest), (byte) =>
     byte.toString(16).padStart(2, "0"),

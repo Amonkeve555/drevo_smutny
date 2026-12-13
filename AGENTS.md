@@ -14,7 +14,7 @@ The user authorized login and fictional-data persistence using the existing AIBi
 
 ## Landing and account navigation
 
-The user authorized the Czech landing and visible logout. In Supabase mode `/` renders the landing to guests and the existing dashboard to verified users; `/welcome` always renders the landing. Local/preview `/` stays the original React dashboard to preserve baseline references. Guest landing/login must not fetch or provision a business snapshot. Keep workspace/API authorization intact, display identity only from verified server account data, and retain POST/origin-validated logout. Keep logout available in the React shell. Preserve explicit discard choices when saves fail. Vercel platform protection remains enabled.
+The user authorized the Czech landing and visible logout. In Supabase mode `/` renders the landing to guests and the existing dashboard to verified users; `/welcome` always renders the landing. Local/preview `/` stays the original React dashboard to preserve baseline references. Guest landing/login must not fetch or provision a business snapshot. Keep workspace/API authorization intact, display identity only from verified server account data, and retain POST/origin-validated logout. Keep logout available in the React shell. Preserve explicit discard choices when saves fail. The user authorized Vercel Authentication for preview deployments only on 2026-12-13; production uses the Business Hub/Supabase login. Preserve preview protection and application authorization.
 
 ## Product and design
 
@@ -36,7 +36,7 @@ The user authorized the Czech landing and visible logout. In Supabase mode `/` r
 
 ## Engineering direction
 
-The proposed stack is Next.js, TypeScript, Tailwind/shadcn, PostgreSQL/Supabase, and server-side OpenAI/integration adapters. Next.js/React/TypeScript/Tailwind, Zod, and decimal.js are installed for the first slice; Supabase authentication and fictional snapshot persistence are implemented; normalized business records and live adapters remain plans. Verify current versions/contracts when extending implementation. Do not assume labeled integrations exist or SB Complete has an API.
+The proposed stack is Next.js, TypeScript, Tailwind/shadcn, PostgreSQL/Supabase, and server-side OpenAI/integration adapters. Next.js/React/TypeScript/Tailwind, Zod, and decimal.js are installed for the first slice; Supabase authentication and fictional snapshot persistence are implemented; quotation/order record tables are implemented in the new persistence slice; other normalized business records and live adapters remain plans. Verify current versions/contracts when extending implementation. Do not assume labeled integrations exist or SB Complete has an API.
 
 Use a modular monolith, pure typed domain rules, repository boundaries, and mockable adapters. Use exact financial arithmetic, stable IDs, explicit units/tax/rounding, immutable approved quotes, server transitions, transactions, and concurrency controls. Do not base production logic on browser state, array indexes, free-text quantities, or display-rounded amounts.
 
@@ -107,3 +107,7 @@ See docs/SETTINGS_MIGRATION.md. `/settings` contains disconnected provider infor
 ## Standalone-order boundaries
 
 See docs/ORDERS_MIGRATION.md. `/orders` and `/orders/[orderId]` use stable order IDs, explicit quote links and request-bound creation. Do not infer price, material demand or relationships from names. Use reviewed signatures for edit/preparation actions; readiness needs explicit manual acknowledgement. Planned fields are locked until removal, and transit/completed records are locked. Delegate logistics to existing delivery commands; keep canonical and compatibility route fields consistent. Failed saves retain drafts; no success/navigation before persistence. Original HTML/bridge retirement is authorized and implemented; original source remains in Git history.
+
+## Quotation/order record persistence
+
+See docs/BUSINESS_RECORDS.md. Cloud code uses BusinessRepository and the business workspace RPCs; quotation/order tables are authoritative after tenant conversion. Preserve composite tenant keys, table RLS, explicit product units/decimal strings and immutable simulated revision snapshots. Keep privileged implementations private and derive actor/tenant from database authentication/membership. Ordinary saves cannot overwrite sealed commercial content; the separate reviewed fictional reset remains an explicit exception. Old snapshot writes must fail after conversion. Keep canonical persisted state in API responses and content hashes independent of JSONB object-key order. Current snapshots remain a compatibility DTO, global revision CAS is still coarse, and command-level production approvals/outbox/real integrations remain future gates. Never silently fall back to the old writer after conversion or reset another user's workspace.

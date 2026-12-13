@@ -150,7 +150,10 @@ export class CloudStore {
         this.snapshot = {
           ...this.snapshot,
           revision: result.revision,
-          state: demoCommand ? demoSchema.parse(result.state) : state,
+          state:
+            demoCommand || result.state
+              ? demoSchema.parse(result.state)
+              : state,
         };
         this.notify();
         return { state: this.snapshot.state, error: null };

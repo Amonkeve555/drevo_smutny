@@ -12,7 +12,7 @@ export interface DemoCommandPersistence {
   save(
     revision: number,
     state: DemoState,
-  ): Promise<{ revision: number | null; error: boolean }>;
+  ): Promise<{ revision: number | null; error: boolean; state?: DemoState }>;
 }
 export async function handleDemoCommand<Command>(
   request: Request,
@@ -90,5 +90,5 @@ export async function handleDemoCommand<Command>(
     return reply({ error: "Změnu se nepodařilo potvrdit." }, 503);
   if (saved.revision === null)
     return reply({ error: "Data se změnila. Obnovte stránku." }, 409);
-  return reply({ state, revision: saved.revision });
+  return reply({ state: saved.state ?? state, revision: saved.revision });
 }

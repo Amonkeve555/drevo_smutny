@@ -1,6 +1,8 @@
 import { cloudEnabled } from "@/server/supabase/config";
-import { readCloudWorkspace } from "@/server/supabase/workspace";
-import { serverSupabase } from "@/server/supabase/client";
+import {
+  readCloudWorkspace,
+  saveCloudWorkspace,
+} from "@/server/supabase/workspace";
 import { handleSettingsCommand } from "@/server/settings/handler";
 export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
@@ -11,14 +13,6 @@ export async function POST(request: Request) {
     );
   return handleSettingsCommand(request, {
     read: readCloudWorkspace,
-    async save(revision, state) {
-      const client = await serverSupabase();
-      // The database RPC rechecks membership and atomically compares the revision at execution.
-      const { data, error } = await client.rpc("save_demo_workspace", {
-        expected_revision: revision,
-        next_state: state,
-      });
-      return { revision: data, error: !!error };
-    },
+    save: (revision, state) => saveCloudWorkspace(revision, state, true),
   });
 }

@@ -1,5 +1,10 @@
 # Business Hub — Architecture and audit
 
+## Quotation/order database update — 2026-12-13
+
+Cloud persistence now has a normalized repository for quotation headers, current lines, sealed revisions/lines and orders, with tenant-scoped keys/RLS, immutable simulated revisions and transactional conversion from existing fictional snapshots. Residual modules retain JSON compatibility and workspace-level revision CAS. See [scope, rollout and security limits](docs/BUSINESS_RECORDS.md); schema installation and application deployment are separate steps. Production Vercel Authentication is now disabled per user instruction; preview protection and Supabase application authentication remain enabled. Earlier snapshot-only and all-deployment protection descriptions below are historical.
+
+
 ## Prototype retirement — 2026-12-13
 
 React-only desktop/mobile inquiry-to-delivery verification passed before removal. The root HTML, `/prototype` route, public cloud bridge and original-only test server/capture code are retired. All business navigation targets React; original source remains in pushed Git commit `33ca7ec9cc4f8059621a1f528ce52c7a298edaaf`, and immutable screenshot/fixture archives remain. See [retirement evidence and recovery](docs/PROTOTYPE_RETIREMENT.md). The positional fictional snapshot model, Supabase permissions/audit work and live integrations remain separate roadmap items. Older entries below are historical migration records, not current runtime requirements.

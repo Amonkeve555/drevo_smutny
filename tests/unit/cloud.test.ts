@@ -90,7 +90,7 @@ test("actual PostgreSQL RLS denies cross-tenant access, direct writes, revoked r
     await db.exec(
       await readFile(
         new URL(
-          "../../supabase/migrations/202612120001_demo_workspaces.sql",
+          "../../supabase/migrations/20261212195436_business_hub_demo_workspaces.sql",
           import.meta.url,
         ),
         "utf8",

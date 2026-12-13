@@ -1,12 +1,14 @@
 # Supabase login and fictional workspace storage
 
+Record update (2026-12-13): quotations, lines, sealed revisions and orders have a new normalized repository and migration. Other modules retain JSON compatibility; older snapshot-only descriptions below are historical. See [current record architecture and rollout](BUSINESS_RECORDS.md). Vercel protection now applies only to previews, per explicit user instruction; production uses application login.
+
 Implemented 2026-12-12. This is a demo persistence foundation, not clearance for real business records or live integrations.
 
 ## Scope
 
 Production uses Supabase email/password login and a private, server-provisioned fictional workspace per account. Accounts are added by an administrator; public signup, invitations, recovery, member management and company switching are deferred. The interface remains Czech and uses the existing indigo/graphite design. Vercel platform sign-in protection remains separate from application login.
 
-The selected project is `iqhuazzpyooqiyoqecbo` in AIBiz, Ireland (`eu-west-1`). Its existing region was retained at the user's request; no additional project or paid plan was provisioned. Migration `supabase/migrations/202612120001_demo_workspaces.sql` creates only Business Hub tables and functions.
+The selected project is `iqhuazzpyooqiyoqecbo` in AIBiz, Ireland (`eu-west-1`). Its existing region was retained at the user's request; no additional project or paid plan was provisioned. Migration `supabase/migrations/20261212195436_business_hub_demo_workspaces.sql` creates only Business Hub tables and functions.
 
 ## Configuration
 

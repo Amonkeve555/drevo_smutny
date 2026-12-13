@@ -1,10 +1,29 @@
 // Isolated fake auth/provider contract for browser tests. No real credentials or email.
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-const fixtures = JSON.parse(
-  await readFile(new URL("../src/demo/fixtures.json", import.meta.url), "utf8"),
-);
-const snapshots = new Map();
+import { PGlite } from "@electric-sql/pglite";
+const db = new PGlite();
+await db.exec(`
+  create role anon; create role authenticated;
+  create schema auth; create table auth.users(id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $f$;
+  create function auth.jwt() returns jsonb language sql stable as $f$ select '{}'::jsonb $f$;
+  grant usage on schema public,auth to anon,authenticated;
+  grant execute on function auth.uid(),auth.jwt() to anon,authenticated;
+  insert into auth.users values ('00000000-0000-4000-8000-000000000001');
+`);
+for (const name of [
+  "20261212195436_business_hub_demo_workspaces.sql",
+  "20261213125814_business_records.sql",
+]) {
+  await db.exec(
+    await readFile(
+      new URL(`../supabase/migrations/${name}`, import.meta.url),
+      "utf8",
+    ),
+  );
+}
+let queue = Promise.resolve();
 const id = "00000000-0000-4000-8000-000000000001";
 const user = {
   id,
@@ -61,18 +80,40 @@ createServer(async (req, res) => {
   if (!token) return reply({ message: "Unauthorized" }, 401);
   if (path === "/auth/v1/user") return reply(user);
   if (path === "/auth/v1/logout") return reply({});
-  if (!snapshots.has(id))
-    snapshots.set(id, {
-      tenantId: id,
-      revision: 0,
-      state: structuredClone(fixtures.initial),
-    });
-  const snapshot = snapshots.get(id);
-  if (path === "/rest/v1/rpc/get_demo_workspace") return reply(snapshot);
-  if (path === "/rest/v1/rpc/save_demo_workspace") {
-    if (body.expected_revision !== snapshot.revision) return reply(null);
-    snapshot.state = body.next_state;
-    return reply(++snapshot.revision);
+  const name = path.replace("/rest/v1/rpc/", "");
+  const signatures = {
+    get_business_workspace: "",
+    get_demo_workspace: "",
+    save_demo_workspace: "$1::integer,$2::jsonb",
+    save_business_workspace: "$1::integer,$2::jsonb",
+    migrate_business_workspace: "$1::integer,$2::jsonb",
+    reset_business_workspace: "$1::integer,$2::jsonb",
+  };
+  if (!path.startsWith("/rest/v1/rpc/") || !Object.hasOwn(signatures, name))
+    return reply({ error: "Not found" }, 404);
+  const run = queue.then(() =>
+    db.transaction(async (tx) => {
+      await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [
+        id,
+      ]);
+      await tx.exec("set local role authenticated");
+      const args = name.startsWith("get_")
+        ? []
+        : [
+            body.expected_revision,
+            JSON.stringify(body.payload ?? body.next_state),
+          ];
+      const result = await tx.query(
+        `select public.${name}(${signatures[name]}) as result`,
+        args,
+      );
+      return result.rows[0].result;
+    }),
+  );
+  queue = run.catch(() => {});
+  try {
+    return reply(await run);
+  } catch (error) {
+    return reply({ message: error.message }, 400);
   }
-  reply({ error: "Not found" }, 404);
 }).listen(54329, "127.0.0.1");

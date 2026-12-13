@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { demoSchema } from "@/demo/schema";
+import { BusinessRepository } from "@/server/business/repository";
+import type { DemoState } from "@/demo/schema";
 import { serverSupabase } from "./client";
 
 export const workspaceEnvelope = z.object({
@@ -16,10 +18,28 @@ export async function readCloudWorkspace() {
   } = await client.auth.getUser();
   if (!user || authError || user.is_anonymous)
     return { status: 401 as const, data: null };
-  const { data, error } = await client.rpc("get_demo_workspace");
-  if (error) return { status: 503 as const, data: null };
-  const parsed = workspaceEnvelope.safeParse(data);
-  return parsed.success
-    ? { status: 200 as const, data: parsed.data }
-    : { status: 503 as const, data: null };
+  try {
+    const repository = new BusinessRepository((name, args) =>
+      client.rpc(name, args),
+    );
+    const data = await repository.load();
+    const parsed = workspaceEnvelope.safeParse(data);
+    return parsed.success
+      ? { status: 200 as const, data: parsed.data }
+      : { status: 503 as const, data: null };
+  } catch {
+    return { status: 503 as const, data: null };
+  }
+}
+export async function saveCloudWorkspace(
+  revision: number,
+  state: DemoState,
+  reset = false,
+) {
+  const client = await serverSupabase();
+  return new BusinessRepository((name, args) => client.rpc(name, args)).save(
+    revision,
+    state,
+    reset,
+  );
 }

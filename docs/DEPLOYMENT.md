@@ -1,5 +1,7 @@
 # Business Hub — Cloud deployment plan
 
+Access update (2026-12-13): the user authorized removing the extra Vercel Authentication gate from production. The project is set to `preview` protection; production app authentication remains enforced by Supabase. Unauthenticated production landing/login access and protected page/API denial were verified without bypass tokens.
+
 Retirement update (2026-12-13): the HTML and `/prototype` runtime are removed after React-only workflow verification. Any earlier bridge/original capture instructions below describe historical migration behavior. See [current retirement scope and recovery](PROTOTYPE_RETIREMENT.md) and [active regression policy](BASELINE.md).
 
 Current update: the user authorized GitHub publication, Vercel deployment and the Supabase fictional-data login/storage slice. The demo is hosted at https://business-hub-aib-iz.vercel.app. See [Supabase status](SUPABASE.md) for current implementation; the plan below remains historical guidance for future production gates.
