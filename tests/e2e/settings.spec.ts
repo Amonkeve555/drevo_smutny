@@ -16,38 +16,7 @@ async function open(page: Page, path = "/settings") {
   );
   await page.goto(path);
 }
-test("original settings, supplier directory and explicit reset confirmation baseline", async ({
-  page,
-}) => {
-  await page.goto("http://127.0.0.1:4174");
-  await page.locator('[data-action="tab:8"]').first().click();
-  await expect(page.locator('[data-action^="integration:"]')).toHaveCount(7);
-  await page.locator('[data-action="tab:6"]').click();
-  await expect(page.locator("#view")).toContainText("Modřín, KVH, palubky");
-  await expect(page.locator("#view")).toContainText("OSB a příslušenství");
-  await page.locator('[data-action="tab:8"]').first().click();
-  await page.evaluate(() => {
-    const state = JSON.parse(localStorage.getItem("businessHubV07")!);
-    state.km = 99;
-    localStorage.setItem("businessHubV07", JSON.stringify(state));
-  });
-  await page.reload();
-  await page.locator('[data-action="tab:8"]').first().click();
-  page.once("dialog", (dialog) => dialog.dismiss());
-  await page.locator('[data-action="reset"]').click();
-  expect(
-    await page.evaluate(
-      () => JSON.parse(localStorage.getItem("businessHubV07")!).km,
-    ),
-  ).toBe(99);
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.locator('[data-action="reset"]').click();
-  expect(
-    await page.evaluate(
-      () => JSON.parse(localStorage.getItem("businessHubV07")!).km,
-    ),
-  ).toBe(42);
-});
+
 for (const [width, height] of [
   [1440, 900],
   [1024, 768],
@@ -134,7 +103,7 @@ for (const [width, height] of [
     ).toBeFocused();
   });
 }
-test("integration details stay disconnected; supplier links, filters and legacy URLs work", async ({
+test("integration details stay disconnected; supplier links and filters work", async ({
   page,
 }) => {
   await open(page);
@@ -146,9 +115,9 @@ test("integration details stay disconnected; supplier links, filters and legacy 
   await expect(map).toContainText("ručně");
   await map.getByRole("link", { name: "Otevřít ruční plánování ↗" }).click();
   await expect(page).toHaveURL(/\/deliveries$/);
-  await page.goto("/prototype?view=settings");
+  await page.goto("/settings");
   await expect(page).toHaveURL(/\/settings$/);
-  await page.goto("/prototype?view=suppliers");
+  await page.goto("/settings/suppliers");
   await expect(page).toHaveURL(/\/settings\/suppliers$/);
   await page.getByLabel("Hledat dodavatele nebo materiál").fill("OSB");
   await expect(page.locator(".settings-supplier-list .card")).toHaveCount(1);

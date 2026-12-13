@@ -1,5 +1,7 @@
 # React standalone-order migration — 2026-12-13
 
+Retirement update (2026-12-13): the HTML and `/prototype` runtime are removed after React-only workflow verification. Any earlier bridge/original capture instructions below describe historical migration behavior. See [current retirement scope and recovery](PROTOTYPE_RETIREMENT.md) and [active regression policy](BASELINE.md).
+
 ## Implemented scope
 
 `/orders` is the React overview of all fictional orders. `/orders/[orderId]` manages standalone orders. Main/mobile navigation, assistant destinations, pipeline cards and delivery details now use stable order IDs. Quote-linked records open the existing case workspace through their explicit `quoteId`; missing source quotes are blocked rather than treated as independent orders. Dashboard counts continue to derive from the same snapshot.

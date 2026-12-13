@@ -37,32 +37,24 @@ export const quoteNet = (quote: DemoQuote) =>
   new Decimal(caseTotals(quote).net).toString();
 export const sumNet = (rows: PipelineRow[]) =>
   rows.reduce((net, row) => net.plus(row.net ?? 0), new Decimal(0)).toString();
-export const prototypeHref = (view: string, index?: number) =>
-  `/prototype?view=${view}${index === undefined ? "" : `&index=${index}`}`;
+/** Legacy assistant category numbers map only to current React routes. */
 export function destinationForTab(tab: number): string {
-  if (tab === 2) return "/orders";
-  if (tab === 1) return inboxHref();
-  if (tab === 3) return "/inventory";
-  if (tab === 4) return "/purchases";
-  if (tab === 5) return "/deliveries";
-  if (tab === 6) return "/settings/suppliers";
-  if (tab === 8) return "/settings";
-  if (tab === 0) return "/";
-  if (tab === 11) return "/?view=pipeline";
-  return prototypeHref(
+  return (
     (
       {
-        1: "inbox",
-        2: "orders",
-        3: "stock",
-        4: "purchases",
-        5: "deliveries",
-        6: "suppliers",
-        8: "settings",
-        9: "quotation",
-        10: "case",
+        0: "/",
+        1: inboxHref(),
+        2: "/orders",
+        3: "/inventory",
+        4: "/purchases",
+        5: "/deliveries",
+        6: "/settings/suppliers",
+        8: "/settings",
+        9: "/cases?section=calculation",
+        10: "/cases",
+        11: "/?view=pipeline",
       } as Record<number, string>
-    )[tab] ?? "inbox",
+    )[tab] ?? "/"
   );
 }
 export function pipelineRows(source: DemoState): PipelineRow[] {

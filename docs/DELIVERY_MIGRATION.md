@@ -1,5 +1,7 @@
 # React delivery planning migration — 2026-12-13
 
+Retirement update (2026-12-13): the HTML and `/prototype` runtime are removed after React-only workflow verification. Any earlier bridge/original capture instructions below describe historical migration behavior. See [current retirement scope and recovery](PROTOTYPE_RETIREMENT.md) and [active regression policy](BASELINE.md).
+
 ## Implemented scope
 
 The main delivery planner now runs at `/deliveries`. Main/mobile navigation, dashboard route links, the assistant destination and legacy `tab:5` links lead to React; `/prototype?view=deliveries` redirects there. Case delivery links include the stable order ID so the related record is highlighted. The standalone `index.html` remains unchanged.

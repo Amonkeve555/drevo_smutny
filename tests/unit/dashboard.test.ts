@@ -79,3 +79,23 @@ test("rule-based assistant uses current state and cannot search or take external
     /Stavby Morava/,
   );
 });
+
+test("assistant categories resolve only to current React routes, including empty case lists", async () => {
+  const { destinationForTab } = await import("../../src/domain/dashboard");
+  for (const [tab, href] of [
+    [0, "/"],
+    [1, "/inbox"],
+    [2, "/orders"],
+    [3, "/inventory"],
+    [4, "/purchases"],
+    [5, "/deliveries"],
+    [6, "/settings/suppliers"],
+    [8, "/settings"],
+    [9, "/cases?section=calculation"],
+    [10, "/cases"],
+    [11, "/?view=pipeline"],
+    [-1, "/"],
+    [999, "/"],
+  ] as const)
+    assert.equal(destinationForTab(tab), href);
+});

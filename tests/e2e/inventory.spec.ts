@@ -15,23 +15,7 @@ async function open(page: Page, state = seed()) {
     page.getByRole("heading", { name: "Zásoby v souvislostech" }),
   ).toBeVisible();
 }
-test("original stock replenishment baseline preserves minimum quantity and unchanged inventory", async ({
-  page,
-}) => {
-  await page.goto("http://127.0.0.1:4174");
-  await page.locator('[data-action="tab:3"]').first().click();
-  await expect(page.locator('[data-action^="buy:"]')).toHaveCount(2);
-  await page.locator('[data-action="buy:0"]').click();
-  const state = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("businessHubV07")!),
-  );
-  expect(state.purchases[0]).toMatchObject({
-    name: "Terasové prkno modřín",
-    qty: "48 m²",
-    approved: false,
-  });
-  expect(state.stock[0].qty).toBe(12);
-});
+
 for (const [width, height] of [
   [1440, 900],
   [1024, 768],
@@ -138,7 +122,7 @@ test("replenishment persists once, stays unapproved and hands off to the existin
   await expect(page.locator("#view")).toContainText("48 m²");
   await page.getByRole("link", { name: "Sklad", exact: true }).click();
   await expect(page).toHaveURL(/\/inventory$/);
-  await page.goto("/prototype?view=stock");
+  await page.goto("/inventory");
   await expect(page).toHaveURL(/\/inventory$/);
 });
 test("failed storage cannot claim a replenishment and corrupt data remains untouched", async ({

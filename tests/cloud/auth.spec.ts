@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("login gates data, cookie sessions persist drafts across browsers, compatibility links redirect, and logout denies access", async ({
+test("login gates data, cookie sessions persist drafts across browsers, stable React links work, and logout denies access", async ({
   page,
   browser,
 }) => {
@@ -47,8 +47,7 @@ test("login gates data, cookie sessions persist drafts across browsers, compatib
     data: {},
   });
   expect(badOrigin.status()).toBe(403);
-  await page.goto("/prototype?view=unknown");
-  await expect(page).toHaveURL("http://127.0.0.1:3000/inbox?legacyIndex=0");
+  await page.goto("/inbox?mail=demo-mail-1");
   const draft = page.getByRole("textbox", {
     name: "Návrh odpovědi",
     exact: true,
@@ -145,7 +144,7 @@ test("failed cloud saves retain the draft and cannot approve or open a quote", a
   expect((await page.request.get("/api/workspace")).status()).toBe(401);
 });
 
-test("account navigation works on mobile and logout is available in legacy screens", async ({
+test("account navigation works on mobile and logout is available on React orders", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -186,7 +185,7 @@ test("account navigation works on mobile and logout is available in legacy scree
   await expect(
     page.getByRole("button", { name: "Průběh zakázek", exact: true }),
   ).toBeVisible();
-  await page.goto("/prototype?view=orders");
+  await page.goto("/orders");
   await expect(page).toHaveURL(/\/orders$/);
   await page.getByRole("button", { name: "Nabídka účtu" }).click();
   await expect(
@@ -504,4 +503,7 @@ test("order commands persist standalone records and delivery links; conflicts re
       (order: { name: string }) => order.name === "Neuložená změna",
     ),
   ).toBe(false);
+  for (const path of ["/prototype", "/index.html", "/cloud-bridge.js"]) {
+    expect((await page.request.get(path)).status(), path).toBe(404);
+  }
 });

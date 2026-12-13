@@ -1,7 +1,5 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
 import completed from "../baseline/completed-workflow.json";
 const key = "businessHubV08Demo";
 for (const [width, height] of [
@@ -198,28 +196,6 @@ test("keyboard skip link, reduced motion, accessibility and demo network boundar
   });
   expect(results.violations).toEqual([]);
   expect(external).toEqual([]);
-});
-test("original source stays immutable", () => {
-  expect(
-    createHash("sha256").update(readFileSync("index.html")).digest("hex"),
-  ).toBe("7954cda5b9f15c05c6c47e53f42c00f615018758407d14027509f265b671feb6");
-});
-
-test("prototype bridge rejects inherited view names and script-like indexes", async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  for (const view of ["__proto__", "constructor", "unknown"]) {
-    await page.goto(
-      `/prototype?view=${view}&index=${encodeURIComponent("0;alert(1)")}`,
-    );
-    await expect(
-      page.getByRole("heading", { name: "E-maily", exact: true }),
-    ).toBeVisible();
-    await expect(page.locator("#draft")).toBeVisible();
-  }
-  expect(errors).toEqual([]);
 });
 
 for (const width of [1200, 1440, 1450]) {

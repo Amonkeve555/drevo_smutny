@@ -22,15 +22,7 @@ export function Inbox() {
   const provider: InboxProvider =
     providers.find((value) => value === rawProvider) ?? "Vše";
   const messages = filterMails(repository.state, provider);
-  const legacyIndex = params.get("legacyIndex");
-  const legacy =
-    legacyIndex !== null && /^\d+$/.test(legacyIndex)
-      ? (repository.state.mails[Number(legacyIndex)]?.id ??
-        "missing-legacy-message")
-      : legacyIndex !== null
-        ? "missing-legacy-message"
-        : undefined;
-  const requested = params.get("mail") ?? legacy;
+  const requested = params.get("mail");
   const selected = requested
     ? messages.find((mail) => mail.id === requested)
     : messages[0];
@@ -43,7 +35,7 @@ export function Inbox() {
   } | null>(null);
   const ai = useAiConnection();
   const subject = useRef<HTMLHeadingElement>(null);
-  const explicit = params.has("mail") || params.has("legacyIndex");
+  const explicit = params.has("mail");
   const selectedId = selected?.id;
   useEffect(() => {
     if (

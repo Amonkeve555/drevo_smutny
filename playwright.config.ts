@@ -17,11 +17,6 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: "node scripts/prototype-server.mjs",
-      url: "http://127.0.0.1:4174",
-      reuseExistingServer: !process.env.CI,
-    },
-    {
       command: process.env.PLAYWRIGHT_PRODUCTION ? "npm start" : "npm run dev",
       url: "http://127.0.0.1:3000",
       reuseExistingServer:

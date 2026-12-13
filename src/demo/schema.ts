@@ -9,7 +9,7 @@ const orderStatus = z.enum([
   "V rozvozu",
   "Dokončeno",
 ]);
-// Passthrough retains fields owned by the temporary prototype bridge.
+// Passthrough preserves older fictional snapshots until the normalized data migration.
 const mail = z
   .object({
     id: z

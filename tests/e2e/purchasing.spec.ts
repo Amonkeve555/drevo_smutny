@@ -36,30 +36,7 @@ async function open(
     page.getByRole("heading", { name: "Nákup se všemi souvislostmi" }),
   ).toBeVisible();
 }
-test("original manual purchasing creates an unapproved proposal and approval is simulated", async ({
-  page,
-}) => {
-  await page.goto("http://127.0.0.1:4174");
-  await page.locator('[data-action="tab:4"]').first().click();
-  await page.locator("#product").fill("Fiktivní materiál");
-  await page.locator("#qty").fill("3");
-  await page.locator('[data-action="newpurchase"]').click();
-  expect(
-    await page.evaluate(
-      () =>
-        JSON.parse(localStorage.getItem("businessHubV07")!).purchases[0]
-          .approved,
-    ),
-  ).toBe(false);
-  await page.locator('[data-action="approve:0"]').click();
-  expect(
-    await page.evaluate(
-      () =>
-        JSON.parse(localStorage.getItem("businessHubV07")!).purchases[0]
-          .approved,
-    ),
-  ).toBe(true);
-});
+
 for (const [width, height] of [
   [1440, 900],
   [1024, 768],
@@ -143,7 +120,7 @@ test("overlap/source filters, links and receipt update one shared snapshot", asy
   );
   expect(state.stock[0].qty).toBe(12);
   expect(state.purchases).toHaveLength(4);
-  await page.goto("/prototype?view=purchases");
+  await page.goto("/purchases");
   await expect(page).toHaveURL(/\/purchases$/);
   await page.getByLabel("Hledat nákup", { exact: true }).fill("nenalezeno");
   await expect(

@@ -1,48 +1,5 @@
 import { test, expect } from "@playwright/test";
 
-test("original standalone orders baseline and creation/status behavior", async ({
-  page,
-}) => {
-  await page.goto("http://127.0.0.1:4174");
-  await page.locator('[data-action="tab:2"]').first().click();
-  await expect(page.locator("[data-order]")).toHaveCount(3);
-  for (const [width, height] of [
-    [1440, 900],
-    [1024, 768],
-    [768, 1024],
-    [390, 844],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await page.goto("http://127.0.0.1:4174");
-    await page.locator('[data-action="tab:2"]').first().click();
-    if (process.env.ORIGINAL_ORDERS_CAPTURE === "1")
-      await page.screenshot({
-        path: `tests/baseline/original-orders/${width}.png`,
-        fullPage: true,
-        animations: "disabled",
-      });
-    else
-      await expect(page).toHaveScreenshot(["original-orders", `${width}.png`], {
-        fullPage: true,
-      });
-  }
-  await page.locator("#oname").fill("Fiktivní pergola");
-  await page.locator("#customer").fill("Ukázkový zákazník");
-  await page.locator("#place").fill("Fiktivní místo");
-  await page.locator('[data-action="addorder"]').click();
-  await page.locator('[data-order="3"]').selectOption("Připraveno");
-  await page.reload();
-  const state = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("businessHubV07")!),
-  );
-  expect(state.orders[3]).toMatchObject({
-    name: "Fiktivní pergola",
-    customer: "Ukázkový zákazník",
-    place: "Fiktivní místo",
-    status: "Připraveno",
-  });
-});
-
 import AxeBuilder from "@axe-core/playwright";
 import { createDemoState } from "../../src/demo/schema";
 import { normalizeCaseState } from "../../src/demo/case-adapter";
@@ -194,7 +151,7 @@ test("standalone creation, editing, preparation, delivery and dashboard/pipeline
     "2",
   ]);
 });
-test("stable links, quoted orders, filters, empty and missing records, and legacy redirects", async ({
+test("stable links, quoted orders, filters, empty and missing records", async ({
   page,
 }) => {
   let state = ensureDemoQuote(createDemoState(), "demo-mail-1").state;
@@ -208,7 +165,7 @@ test("stable links, quoted orders, filters, empty and missing records, and legac
   await expect(page.locator(".order-table-scroll tbody tr")).toHaveCount(1);
   await page.locator(".order-table-scroll tbody a").first().click();
   await expect(page).toHaveURL(/\/cases\/N-1001/);
-  await page.goto("/prototype?view=orders&index=3");
+  await page.goto("/orders/demo-order-1");
   await expect(page).toHaveURL(/\/orders\/demo-order-1$/);
   await expect(
     page.getByRole("heading", { name: "Terasová prkna", exact: true }),
@@ -226,12 +183,6 @@ test("stable links, quoted orders, filters, empty and missing records, and legac
   await page.goto("/orders/missing");
   await expect(
     page.getByRole("heading", { name: "Zakázka není dostupná" }),
-  ).toBeVisible();
-  await page.goto("/orders?legacyIndex=999");
-  await expect(
-    page.getByText(
-      "Vybraná původní zakázka není dostupná. Vyberte ji z přehledu.",
-    ),
   ).toBeVisible();
   state.orders = [];
   state.route = [];
@@ -287,9 +238,7 @@ test("failed local saves retain edited fields; stale changes reject and missing 
   await expect(page.locator(".order-notice")).toHaveCount(0);
 });
 
-test("manual readiness review expires on external edits and invalid legacy indexes never select a record", async ({
-  page,
-}) => {
+test("manual readiness review expires on external edits", async ({ page }) => {
   await openOrders(page, createDemoState(), "/orders/demo-order-2");
   await page.getByLabel("Ručně jsem ověřil/a dostupnost materiálu.").check();
   await expect(
@@ -307,11 +256,4 @@ test("manual readiness review expires on external edits and invalid legacy index
   await expect(
     page.getByRole("button", { name: "Označit jako připravenou (demo)" }),
   ).toBeDisabled();
-  await page.goto("/prototype?view=orders&index=not-an-index");
-  await expect(page).toHaveURL(/\/orders\?legacyIndex=invalid$/);
-  await expect(
-    page.getByText(
-      "Vybraná původní zakázka není dostupná. Vyberte ji z přehledu.",
-    ),
-  ).toBeVisible();
 });

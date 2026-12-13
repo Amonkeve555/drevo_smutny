@@ -1,5 +1,7 @@
 # React inventory migration — 2026-12-13
 
+Retirement update (2026-12-13): the HTML and `/prototype` runtime are removed after React-only workflow verification. Any earlier bridge/original capture instructions below describe historical migration behavior. See [current retirement scope and recovery](PROTOTYPE_RETIREMENT.md) and [active regression policy](BASELINE.md).
+
 ## Implemented
 
 `/inventory` replaces the served stock screen. Main/mobile navigation, dashboard stock links, the assistant's stock destination and legacy `tab:3` links all lead to React. `/prototype?view=stock` redirects to it. The standalone `index.html` remains unchanged.

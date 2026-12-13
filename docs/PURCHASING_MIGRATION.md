@@ -1,5 +1,7 @@
 # React purchasing migration — 2026-12-13
 
+Retirement update (2026-12-13): the HTML and `/prototype` runtime are removed after React-only workflow verification. Any earlier bridge/original capture instructions below describe historical migration behavior. See [current retirement scope and recovery](PROTOTYPE_RETIREMENT.md) and [active regression policy](BASELINE.md).
+
 ## Implemented scope
 
 The main purchasing overview runs at `/purchases`. Main/mobile navigation, the assistant destination and legacy `tab:4` links lead to it; `/prototype?view=purchases` redirects to React. Inventory replenishment opens its concrete proposal, and case purchase names link to the same record. `index.html` remains byte-for-byte unchanged.

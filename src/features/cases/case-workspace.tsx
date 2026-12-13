@@ -18,7 +18,7 @@ import {
   parseCaseNumber,
   type CaseCommand,
 } from "@/domain/cases";
-import { formatMoney, prototypeHref } from "@/domain/dashboard";
+import { formatMoney } from "@/domain/dashboard";
 import { inboxHref } from "@/domain/inbox";
 
 const sections = [
@@ -31,15 +31,7 @@ const sections = [
 ] as const;
 export function CaseWorkspace({ quoteId }: { quoteId?: string }) {
   const repository = useDemoRepository();
-  const params = useSearchParams();
-  const legacy = params.get("legacyIndex");
-  const selected =
-    quoteId ??
-    (legacy !== null
-      ? ((/^\d+$/.test(legacy)
-          ? repository.state.quotes[Number(legacy)]?.id
-          : undefined) ?? "missing")
-      : undefined);
+  const selected = quoteId;
   if (!repository.ready) return <Card role="status">Načítání zakázky…</Card>;
   if (
     selected &&
@@ -92,8 +84,8 @@ export function CaseWorkspace({ quoteId }: { quoteId?: string }) {
         </Card>
       )}
       <p className="case-muted">
-        Samostatné objednávky bez kalkulace jsou zatím v{" "}
-        <a href={prototypeHref("orders")}>původním seznamu zakázek</a>.
+        Samostatné zakázky bez kalkulace najdete v{" "}
+        <Link href="/orders">přehledu zakázek</Link>.
       </p>
     </section>
   );

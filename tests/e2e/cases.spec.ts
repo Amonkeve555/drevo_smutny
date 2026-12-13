@@ -120,7 +120,7 @@ test("exact edits, invalid input retention, stable lines and immutable revisions
   );
   expect(state.quotes[0].approvedRevisions).toHaveLength(1);
 });
-test("full case workflow, documents, pipeline and remaining legacy modules share one saved state", async ({
+test("full case workflow, documents and pipeline share one saved state", async ({
   page,
 }) => {
   await open(page, "communication");
@@ -191,8 +191,7 @@ test("full case workflow, documents, pipeline and remaining legacy modules share
   await expect(
     page.getByText("<img src=x onerror=alert(1)>.pdf", { exact: true }),
   ).toBeVisible();
-  await page.goto("/prototype?view=case&index=0");
-  await expect(page).toHaveURL(/\/cases\?legacyIndex=0/);
+  await page.goto("/cases/N-1001");
   await expect(page.locator(".case-status")).toHaveText("Dokončeno");
   await page.goto("/?view=pipeline&stage=6");
   await expect(

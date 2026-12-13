@@ -25,21 +25,7 @@ async function open(page: Page, state = seed()) {
     page.getByRole("heading", { name: "Rozvozy v jasném pořadí" }),
   ).toBeVisible();
 }
-test("original planner preserves manual stop selection, distance and independent transport quote", async ({
-  page,
-}) => {
-  await page.goto("http://127.0.0.1:4174");
-  await page.locator('[data-action="tab:5"]').first().click();
-  await page.locator('[data-stop="0"]').uncheck();
-  await page.locator("#km").fill("12.5");
-  await page.locator('[data-action="route"]').click();
-  const state = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("businessHubV07")!),
-  );
-  expect(state.route).toEqual([2]);
-  expect(state.km).toBe(12.5);
-  expect(state.stock[0].qty).toBe(12);
-});
+
 for (const [width, height] of [
   [1440, 900],
   [1024, 768],
@@ -135,7 +121,7 @@ test("add/reorder stops, dispatch and delivery stay consistent with case, dashbo
   ]);
   await page.goto("/?view=pipeline&stage=6");
   await expect(page.locator("#view")).toContainText("N-1001");
-  await page.goto("/prototype?view=deliveries");
+  await page.goto("/deliveries");
   await expect(page).toHaveURL(/\/deliveries$/);
 });
 test("standalone stops, filtering and missing addresses have explicit behavior", async ({

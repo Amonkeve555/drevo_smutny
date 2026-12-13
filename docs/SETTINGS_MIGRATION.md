@@ -1,5 +1,7 @@
 # React settings and supplier migration — 2026-12-13
 
+Retirement update (2026-12-13): the HTML and `/prototype` runtime are removed after React-only workflow verification. Any earlier bridge/original capture instructions below describe historical migration behavior. See [current retirement scope and recovery](PROTOTYPE_RETIREMENT.md) and [active regression policy](BASELINE.md).
+
 ## Implemented scope
 
 General settings runs at `/settings` and the read-only supplier directory at `/settings/suppliers`. Main/mobile navigation, assistant settings destinations and legacy `tab:6`/`tab:8` links route to React. `/prototype?view=settings` and `/prototype?view=suppliers` redirect there. The existing AI status page stays at `/settings/ai` and links back to `/settings`. The original `index.html` remains unchanged.

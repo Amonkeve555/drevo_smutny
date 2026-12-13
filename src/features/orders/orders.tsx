@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Button, Card } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
 import {
@@ -69,35 +69,13 @@ function useDraftWarning(dirty: boolean) {
   }, [dirty]);
 }
 export function Orders({ orderId }: { orderId?: string }) {
-  const repository = useDemoRepository(),
-    router = useRouter(),
-    params = useSearchParams();
+  const repository = useDemoRepository();
   const state = normalizeCaseState(repository.state);
-  const legacy = params.get("legacyIndex");
-  const legacyOrder =
-    legacy !== null && /^\d+$/.test(legacy)
-      ? state.orders[Number(legacy)]
-      : undefined;
-  const legacyTarget =
-    !orderId && legacyOrder?.id && repository.ready
-      ? orderHref(state, legacyOrder.id)
-      : null;
-  useEffect(() => {
-    if (legacyTarget) router.replace(legacyTarget);
-  }, [legacyTarget, router]);
   if (!repository.ready) return <Card role="status">Načítání zakázek…</Card>;
   if (orderId) return <OrderDetail key={orderId} id={orderId} state={state} />;
-  return (
-    <OrderList state={state} invalidLegacy={legacy !== null && !legacyOrder} />
-  );
+  return <OrderList state={state} />;
 }
-function OrderList({
-  state,
-  invalidLegacy,
-}: {
-  state: DemoState;
-  invalidLegacy: boolean;
-}) {
+function OrderList({ state }: { state: DemoState }) {
   const repository = useDemoRepository(),
     router = useRouter();
   const [query, setQuery] = useState(""),
@@ -166,11 +144,6 @@ function OrderList({
           </Card>
         ))}
       </div>
-      {invalidLegacy && (
-        <p className="order-warning">
-          Vybraná původní zakázka není dostupná. Vyberte ji z přehledu.
-        </p>
-      )}
       {creating && (
         <Card className="order-create">
           <h3>Nová samostatná zakázka</h3>
