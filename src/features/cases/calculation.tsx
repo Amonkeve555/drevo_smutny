@@ -3,9 +3,10 @@ import Link from "next/link";
 import { inventoryHref } from "@/domain/inventory";
 import type { CaseViewProps } from "./types";
 import { Button, Card } from "@/components/ui";
-import { demoProducts, lineProduct } from "@/demo/case-adapter";
+import { getProducts, lineProduct } from "@/demo/case-adapter";
 import { formatMoney } from "@/domain/dashboard";
 export function CaseCalculation({
+  state,
   quoteId,
   quote,
   totals,
@@ -80,7 +81,7 @@ export function CaseCalculation({
             </thead>
             <tbody>
               {quote.lines.map((line, index) => {
-                const product = lineProduct(line);
+                const product = lineProduct(line, state);
                 return (
                   <tr key={line.id} data-line-id={line.id}>
                     <td>
@@ -97,7 +98,7 @@ export function CaseCalculation({
                           })
                         }
                       >
-                        {demoProducts.map((item) => (
+                        {getProducts(state).map((item) => (
                           <option key={item.id} value={item.id}>
                             {item.name}
                           </option>
@@ -220,14 +221,14 @@ export function CaseCalculation({
             <div className="case-row" key={line.id}>
               <div>
                 <strong>
-                  <Link href={inventoryHref(lineProduct(line).id)}>
-                    {lineProduct(line).name}
+                  <Link href={inventoryHref(lineProduct(line, state).id)}>
+                    {lineProduct(line, state).name}
                   </Link>
                 </strong>
-                <small>{lineProduct(line).supplier}</small>
+                <small>{lineProduct(line, state).supplier}</small>
               </div>
               <span className="case-availability short">
-                {shortages[index]} {lineProduct(line).unit}
+                {shortages[index]} {lineProduct(line, state).unit}
               </span>
             </div>
           ) : null,

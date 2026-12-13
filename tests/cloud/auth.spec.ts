@@ -614,6 +614,37 @@ test("normalized cloud quotation workflow persists revisions, purchasing, delive
   expect(saved.state.stock[0].qty).toBe(12);
   expect(saved.state.routeOrderIds).not.toContain("order-N-1001");
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  expect(saved.state.products).toHaveLength(6);
+  expect(saved.state.suppliers).toHaveLength(2);
+  expect(
+    saved.state.purchases.every((p: { supplierId: string }) =>
+      ["supplier-a", "supplier-b"].includes(p.supplierId),
+    ),
+  ).toBe(true);
+  await page.goto("/settings/suppliers?supplier=supplier-a");
+  await expect(page.locator("#supplier-detail-heading")).toHaveText(
+    "Dodavatel A – dřevo",
+  );
+  await expect(
+    page.locator('.settings-supplier-detail a[href^="/inventory?product="]'),
+  ).toHaveCount(3);
+  const linkedPurchase = page
+    .locator('.settings-supplier-detail a[href^="/purchases?purchase="]')
+    .first();
+  await linkedPurchase.click();
+  await expect(page.locator(".purchase-detail")).toBeVisible();
+  await page
+    .getByRole("link", { name: "Materiál zakázky ↗", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/cases\/N-1001/);
+  // Whole-state compatibility cannot alter a received commercial purchase either.
+  const tamperedPurchase = structuredClone(saved);
+  tamperedPurchase.state.purchases[0].quantity = 999;
+  const deniedPurchase = await page.request.put("/api/workspace", {
+    headers: { origin: "http://127.0.0.1:3000" },
+    data: { revision: saved.revision, state: tamperedPurchase.state },
+  });
+  expect(deniedPurchase.status()).toBe(503);
   // The older compatibility PUT cannot rewrite a sealed historical version.
   saved.state.quotes[0].approvedRevisions[0].lines[0].price = 1;
   const denied = await page.request.put("/api/workspace", {

@@ -98,7 +98,7 @@ export function caseTotals(quote: Pick<DemoQuote, "lines">) {
 export function caseShortages(state: DemoState, quote: DemoQuote) {
   const remaining = new Map<string, Decimal>();
   return quote.lines.map((line) => {
-    const product = lineProduct(line);
+    const product = lineProduct(line, state);
     if ("service" in product && product.service) return "0";
     const available =
       remaining.get(product.id) ??
@@ -200,7 +200,7 @@ export function applyCaseCommand(
     case "product": {
       const line = quote.lines.find((line) => line.id === command.lineId);
       if (!line) throw new Error("Položka už není dostupná.");
-      const product = productById(command.productId);
+      const product = productById(command.productId, state);
       Object.assign(line, {
         pid: product.legacyIndex,
         price: product.price,
@@ -209,7 +209,7 @@ export function applyCaseCommand(
       break;
     }
     case "add-line": {
-      const product = productById(command.productId);
+      const product = productById(command.productId, state);
       let number = quote.lineSequence ?? 1;
       while (
         quote.lines.some((line) => line.id === `${quote.id}-line-${number}`)
@@ -294,7 +294,7 @@ export function applyCaseCommand(
       const shortages = caseShortages(state, quote);
       quote.lines.forEach((line, index) => {
         if (new ExactDecimal(shortages[index]).lte(0)) return;
-        const product = lineProduct(line);
+        const product = lineProduct(line, state);
         state.purchases.push({
           id: `purchase-${line.id}`,
           productId: product.id,

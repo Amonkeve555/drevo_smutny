@@ -166,6 +166,7 @@ export function Purchasing() {
       </div>
       <div id="manual-purchase-form">
         <PurchaseForm
+          state={repository.state}
           open={formOpen}
           blocked={busy || !!repository.error}
           onClose={() => {

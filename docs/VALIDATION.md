@@ -1,5 +1,7 @@
 # v0.8 inbox and optional AI adapter — Validation record
 
+Current supply-record verification is recorded in [the final section](#products-suppliers-and-purchase-records-2026-12-13); earlier sections are historical.
+
 Completed 2026-12-12 on macOS, Node 24, local Google Chrome, fictional data only. This supersedes the dashboard polish's 27-browser-check record; original parity evidence remains in the unchanged v0.7 references.
 
 | Check | Result |
@@ -140,3 +142,17 @@ Security advisors no longer report the two previous public SECURITY DEFINER RPC 
 The user separately authorized disabling Vercel Authentication for production after creating Supabase accounts. Project protection changed from `all_except_custom_domains` to `preview` and was reread successfully. Anonymous requests with no bypass headers/cookies verified production landing/login return 200, inbox redirects to `/login`, and `/api/workspace` returns 401. Preview protection and Supabase application authorization remain intact. No invitation emails or Vercel access approvals were sent.
 
 Source scans for configured secret values/key patterns pass; `.env.local` and Vercel linkage stay ignored. Hosted checks inspected schema/permissions/counts and access boundaries, not private account data or a live signed-in user's workflow. All new business-write workflows used fictional isolated fixtures; no real records, paid AI, external email, supplier order or mapping call was used. Application publication/deployment is explicitly authorized by the user after these checks; per-tenant conversion occurs on the first successful load through the new application, rather than a bulk reset/import.
+
+## Products, suppliers and purchase records (2026-12-13)
+
+Strict TypeScript, ESLint, Prettier, 67 unit/domain/API/PostgreSQL tests and the production build passed. The full 84-test production React browser suite passed with no reference updates; all 65 immutable archived baseline hashes verified unchanged. Desktop/mobile screenshots, keyboard/reduced-motion workflows and Axe checks including contrast are included in the existing suite. No CSS/layout changes were introduced.
+
+Ten cloud browser tests passed against an isolated fake Supabase Auth/Data API running the actual three SQL migrations under embedded PostgreSQL. The completed case workflow now also verifies the six catalog records/two suppliers, supplier-to-product/purchase-to-case links, unchanged stock after receipt, and rejection of whole-state attempts to edit an already received purchase. Other cloud tests cover authenticated persistence/reload, conflict retention, manual fractional purchases, inventory proposals, reset and logout without browser business storage. Real hosted password login/first supply conversion was not exercised.
+
+New supply database tests cover conversion from both older formats, current-balance preservation, stale/racing migration and save CAS, exact numeric transport, unresolved legacy text/IDs, same-tenant case/revision/line/order links, catalog reordering, direct/private/anonymous/viewer denial, two-tenant read denial, atomic constraint failure, immutable approved purchase payloads, monotonic receipt and reset with dependent FKs. Older quotation/order tests still run with the additive supply migration installed and verify pre-cutover compatibility.
+
+Migration `20261213193731_supply_records` was installed in the existing selected Supabase project. Hosted metadata checks confirmed four new RLS-enabled tables, authenticated SELECT-only grants, tenant-scoped FKs, security-invoker public RPCs/private privileged implementations, and no anonymous/internal-helper execute permission. `converted_supply_workspaces = 0`; no hosted workspace was bulk converted/reset. No real records, messages, supplier orders or paid AI calls were used. The user subsequently authorized application publication/deployment after verification.
+
+Security advisor findings are unchanged: the existing Auth leaked-password-protection warning remains ([Supabase guidance](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection)). Performance findings are unused-index INFO notices for new/covering indexes ([index advisor guidance](https://supabase.com/docs/guides/database/database-linter?lint=0005_unused_index)); no missing-FK-index warning was returned. Account security/billing settings were not changed.
+
+The initial sandboxed Turbopack build stalled and was stopped; the production build succeeded outside the sandbox. An added cloud assertion initially assumed both case materials used supplier A; the actual fixtures use A and B. The assertion was corrected to check explicit IDs in the controlled directory, after which all ten cloud scenarios passed. This was a test expectation correction, with no business-data or screenshot changes. See [supply persistence and limits](SUPPLY_RECORDS.md).

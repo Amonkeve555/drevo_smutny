@@ -11,6 +11,7 @@ export type SimpleCaseAction =
   | "dispatch"
   | "deliver";
 export interface CaseViewProps {
+  state: DemoState;
   quoteId: string;
   quote: DemoQuote;
   mail: DemoState["mails"][number];

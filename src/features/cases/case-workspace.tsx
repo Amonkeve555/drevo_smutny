@@ -250,6 +250,7 @@ function CaseDetail({ quoteId }: { quoteId: string }) {
             ? { label: "Zobrazit dokumenty", section: "documents" }
             : { label: "Naplánovat rozvoz", section: "delivery" };
   const viewProps: CaseViewProps = {
+    state,
     quoteId,
     quote,
     mail,

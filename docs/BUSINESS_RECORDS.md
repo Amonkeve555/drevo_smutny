@@ -1,5 +1,7 @@
 # Normalized quotation and order persistence — 2026-12-13
 
+Current extension: [products, suppliers and purchase persistence](SUPPLY_RECORDS.md) adds the supply repository and tables; earlier snapshot and repository descriptions below document the previous slices.
+
 ## Scope and rollout status
 
 This slice moves quotations, current quotation lines, sealed commercial revisions/lines and orders into tenant-scoped PostgreSQL tables. The React interface, fictional fixtures, business transitions and financial rounding policy remain unchanged. Other modules continue using a residual fictional JSON document; this is an incremental repository migration, not a complete production data-model rewrite.

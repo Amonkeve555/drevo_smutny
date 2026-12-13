@@ -1,19 +1,23 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import type { DemoState } from "@/demo/schema";
 import { Button, Card } from "@/components/ui";
-import { demoProducts } from "@/demo/case-adapter";
+import { getProducts } from "@/demo/case-adapter";
 import { demoSuppliers, type ManualPurchaseCommand } from "@/domain/purchasing";
 export function PurchaseForm({
+  state,
   open,
   blocked,
   onClose,
   onCreate,
 }: {
+  state: DemoState;
   open: boolean;
   blocked: boolean;
   onClose(): void;
   onCreate(command: ManualPurchaseCommand): Promise<boolean>;
 }) {
+  const demoProducts = getProducts(state);
   const [productId, setProductId] = useState("larch-decking");
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");

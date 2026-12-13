@@ -6,6 +6,7 @@ import type { CaseViewProps } from "./types";
 import { Button, Card } from "@/components/ui";
 import { lineProduct } from "@/demo/case-adapter";
 export function CasePurchasing({
+  state,
   quoteId,
   quote,
   order,
@@ -23,7 +24,7 @@ export function CasePurchasing({
       <Card>
         <h3>Materiál a dostupnost</h3>
         {quote.lines.map((line, index) => {
-          const product = lineProduct(line);
+          const product = lineProduct(line, state);
           return "service" in product && product.service ? null : (
             <div className="case-row" key={line.id}>
               <div>

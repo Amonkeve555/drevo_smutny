@@ -2,7 +2,7 @@ import { z } from "zod";
 import { demoSchema, type DemoState } from "@/demo/schema";
 import {
   caseHref,
-  demoProducts,
+  getProducts,
   normalizeCaseState,
   productById,
 } from "@/demo/case-adapter";
@@ -33,7 +33,7 @@ export const purchaseSignature = (purchase: Purchase) =>
 export function purchaseRows(source: DemoState) {
   const state = normalizeCaseState(source);
   const rows = state.purchases.map((purchase) => {
-    const product = demoProducts.find(
+    const product = getProducts(state).find(
       (product) =>
         product.id === purchase.productId &&
         !("service" in product && product.service),
@@ -148,7 +148,9 @@ export function applyPurchaseCommand(
   const command = purchaseCommandSchema.parse(input);
   const state = normalizeCaseState(source);
   if (command.kind === "purchase-create") {
-    const product = command.productId ? productById(command.productId) : null;
+    const product = command.productId
+      ? productById(command.productId, source)
+      : null;
     if (product && "service" in product && product.service)
       throw new Error("Nákup služby není v této ukázce dostupný.");
     if (product && product.unit !== command.unit)

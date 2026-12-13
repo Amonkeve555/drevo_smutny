@@ -1,5 +1,5 @@
 import type { DemoState } from "@/demo/schema";
-import { demoProducts, normalizeCaseState } from "@/demo/case-adapter";
+import { getProducts, normalizeCaseState } from "@/demo/case-adapter";
 import { demoSuppliers, purchaseHref } from "./purchasing";
 import { inventoryHref, quantity } from "./inventory";
 export const supplierDirectory = [
@@ -21,13 +21,21 @@ export const supplierHref = (id?: string) =>
 /** Exact fixture supplier labels are a legacy adapter boundary, never fuzzy matching or real contacts. */
 export function supplierRows(source: DemoState) {
   const state = normalizeCaseState(source);
-  return supplierDirectory.map((supplier) => ({
+  return (state.suppliers ?? supplierDirectory).map((supplier) => ({
     ...supplier,
-    products: demoProducts
-      .filter((product) => product.supplier === supplier.name)
+    products: getProducts(state)
+      .filter((product) =>
+        product.supplierId
+          ? product.supplierId === supplier.id
+          : product.supplier === supplier.name,
+      )
       .map((product) => ({ ...product, href: inventoryHref(product.id) })),
     purchases: state.purchases
-      .filter((purchase) => purchase.supplier === supplier.name)
+      .filter((purchase) =>
+        purchase.supplierId
+          ? purchase.supplierId === supplier.id
+          : purchase.supplier === supplier.name,
+      )
       .map((purchase) => ({
         ...purchase,
         quantityLabel:

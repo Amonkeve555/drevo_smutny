@@ -92,8 +92,27 @@ const quote = z
       .optional(),
   })
   .passthrough();
+export const supplyProductSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  unit: z.string(),
+  price: nonnegative,
+  cost: nonnegative,
+  stock: integer.max(3).nullable(),
+  service: z.boolean().optional(),
+  supplier: z.string(),
+  supplierId: z.string().optional(),
+});
+export const supplySupplierSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  focus: z.string(),
+});
 export const demoSchema = z
   .object({
+    products: z.array(supplyProductSchema).length(6).optional(),
+    suppliers: z.array(supplySupplierSchema).optional(),
     mails: z.array(mail),
     orders: z.array(order),
     stock: z
@@ -114,6 +133,7 @@ export const demoSchema = z
           name: z.string(),
           qty: z.string(),
           supplier: z.string(),
+          supplierId: z.string().optional(),
           approved: z.boolean(),
           id: z
             .string()

@@ -11,6 +11,7 @@ export async function businessDb() {
   for (const name of [
     "20261212195436_business_hub_demo_workspaces.sql",
     "20261213125814_business_records.sql",
+    "20261213193731_supply_records.sql",
   ])
     await db.exec(
       await readFile(
@@ -29,6 +30,10 @@ export async function businessDb() {
   const rpc: BusinessRpc = async (name, args = {}) => {
     const signatures: Record<string, string> = {
       get_business_workspace: "",
+      get_supply_workspace: "",
+      migrate_supply_workspace: "$1::integer,$2::jsonb",
+      save_supply_workspace: "$1::integer,$2::jsonb",
+      reset_supply_workspace: "$1::integer,$2::jsonb",
       migrate_business_workspace: "$1::integer,$2::jsonb",
       save_business_workspace: "$1::integer,$2::jsonb",
       reset_business_workspace: "$1::integer,$2::jsonb",
@@ -38,7 +43,7 @@ export async function businessDb() {
     try {
       const result = await db.query<{ data: unknown }>(
         `select public.${name}(${signatures[name]}) as data`,
-        name === "get_business_workspace"
+        name.startsWith("get_")
           ? []
           : [args.expected_revision, JSON.stringify(args.payload)],
       );

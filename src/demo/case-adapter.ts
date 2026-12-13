@@ -1,5 +1,6 @@
 import fixtures from "./fixtures.json";
-import type { DemoQuote, DemoState } from "./schema";
+import { type z } from "zod";
+import { supplyProductSchema, type DemoQuote, type DemoState } from "./schema";
 
 const productIds = [
   "larch-decking",
@@ -14,13 +15,26 @@ export const demoProducts = fixtures.catalog.map((product, index) => ({
   id: productIds[index],
   legacyIndex: index,
 }));
-export function productById(id: string) {
-  const product = demoProducts.find((product) => product.id === id);
+export function getProducts(
+  state?: DemoState,
+): (z.infer<typeof supplyProductSchema> & { legacyIndex: number })[] {
+  return (state?.products ?? demoProducts).map((product) => ({
+    ...product,
+    legacyIndex: demoProducts.findIndex((item) => item.id === product.id),
+  }));
+}
+export function productById(id: string, state?: DemoState) {
+  const product = getProducts(state).find((product) => product.id === id);
   if (!product) throw new Error("Položka není v ukázkovém ceníku.");
   return product;
 }
-export function lineProduct(line: DemoQuote["lines"][number]) {
-  return demoProducts[line.pid];
+export function lineProduct(
+  line: DemoQuote["lines"][number],
+  state?: DemoState,
+) {
+  return getProducts(state).find(
+    (product) => product.legacyIndex === line.pid,
+  )!;
 }
 const assignIds = <T extends { id?: string }>(items: T[], prefix: string) => {
   const used = new Set(items.map((item) => item.id).filter(Boolean));

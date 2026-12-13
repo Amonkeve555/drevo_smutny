@@ -1,5 +1,7 @@
 # Supabase login and fictional workspace storage
 
+Current extension: [products, suppliers and purchase persistence](SUPPLY_RECORDS.md) adds the supply repository and tables; earlier snapshot and repository descriptions below document the previous slices.
+
 Record update (2026-12-13): quotations, lines, sealed revisions and orders have a new normalized repository and migration. Other modules retain JSON compatibility; older snapshot-only descriptions below are historical. See [current record architecture and rollout](BUSINESS_RECORDS.md). Vercel protection now applies only to previews, per explicit user instruction; production uses application login.
 
 Implemented 2026-12-12. This is a demo persistence foundation, not clearance for real business records or live integrations.

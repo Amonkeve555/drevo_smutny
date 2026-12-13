@@ -3,7 +3,7 @@ import { z } from "zod";
 import { demoSchema, type DemoState } from "@/demo/schema";
 import {
   caseHref,
-  demoProducts,
+  getProducts,
   lineProduct,
   productById,
 } from "@/demo/case-adapter";
@@ -37,7 +37,7 @@ export function inventoryItems(state: DemoState) {
       { requested: Decimal; shortage: Decimal }
     >();
     quote.lines.forEach((line, index) => {
-      const product = lineProduct(line);
+      const product = lineProduct(line, state);
       if ("service" in product && product.service) return;
       const sum = byProduct.get(product.id) ?? {
         requested: new Exact(0),
@@ -63,7 +63,7 @@ export function inventoryItems(state: DemoState) {
       links.set(productId, existing);
     }
   }
-  return demoProducts
+  return getProducts(state)
     .filter((product) => !("service" in product && product.service))
     .map((product) => {
       // Fixed fixture catalog → legacy stock positions is the compatibility boundary.
@@ -103,7 +103,7 @@ export function applyInventoryCommand(
   input: InventoryCommand,
 ): DemoState {
   const command = inventoryCommandSchema.parse(input);
-  const product = productById(command.productId);
+  const product = productById(command.productId, source);
   if (product.stock === null || ("service" in product && product.service))
     throw new Error("Tato položka nemá evidovanou skladovou zásobu.");
   const state = structuredClone(source);
