@@ -1,0 +1,10 @@
+{
+  "captured": "2026-12-13",
+  "sourceSHA256": "7954cda5b9f15c05c6c47e53f42c00f615018758407d14027509f265b671feb6",
+  "hashes": {
+    "tests/baseline/original-orders/1024.png": "537ad62796280058ee8d2e3c133ca413c01d5db4a0c9c3a95762d01076a4783e",
+    "tests/baseline/original-orders/1440.png": "5efb1238bf1858641bb21f5dbddd4222857d48cf1be77c1777c0872907b853ea",
+    "tests/baseline/original-orders/390.png": "29480b85864e1245972b59326c47e2a826af63321c1f081a6eef441cd3bc0ea5",
+    "tests/baseline/original-orders/768.png": "7ec3a3587ed4ec89738f57cb7fc40158f9bf70ce28f83db5714a140857179408"
+  }
+}

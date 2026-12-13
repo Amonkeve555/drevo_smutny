@@ -52,3 +52,7 @@ Original delivery views and complete workflow passed at four widths before imple
 ## Settings and supplier slice (2026-12-13)
 
 Original settings and complete workflow passed at four widths before implementation. A supplemental original test characterizes seven integration cards, both suppliers and explicit reset cancellation/acceptance. Eight separate React references are in `tests/baseline/settings/`, with settings and a selected supplier at four widths. Dialog/mobile focus and accessibility checks are included; capture policy is in [SETTINGS_MIGRATION.md](SETTINGS_MIGRATION.md). Earlier original and React references are unchanged.
+
+## Standalone-order references (2026-12-13)
+
+Four additional original standalone-order references live in `tests/baseline/original-orders/`, with a separate SHA-256 manifest. The original 48 references and their manifest are unchanged. `ORIGINAL_ORDERS_CAPTURE=1` is an explicit recapture operation for these supplemental originals; normal tests only compare them. Eight migrated list/detail images live separately in `tests/baseline/orders/`; `ORDERS_VISUAL_CAPTURE=1` explicitly captures those React references. Inspect every changed image. Both suites use fictional data and the shared four viewport sizes.

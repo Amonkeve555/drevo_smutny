@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("login gates data, cookie sessions persist drafts across browsers, bridge saves, and logout denies access", async ({
+test("login gates data, cookie sessions persist drafts across browsers, compatibility links redirect, and logout denies access", async ({
   page,
   browser,
 }) => {
@@ -187,6 +187,8 @@ test("account navigation works on mobile and logout is available in legacy scree
     page.getByRole("button", { name: "Průběh zakázek", exact: true }),
   ).toBeVisible();
   await page.goto("/prototype?view=orders");
+  await expect(page).toHaveURL(/\/orders$/);
+  await page.getByRole("button", { name: "Nabídka účtu" }).click();
   await expect(
     page.getByRole("button", { name: "Odhlásit se", exact: true }),
   ).toBeVisible();
@@ -429,4 +431,77 @@ test("settings reset is scoped to the signed-in demo workspace and failures leav
   await expect(
     dialog.getByRole("button", { name: "Ano, obnovit data", exact: true }),
   ).toBeDisabled();
+});
+
+test("order commands persist standalone records and delivery links; conflicts retain edits without browser storage", async ({
+  page,
+}) => {
+  expect((await page.request.post("/api/orders", { data: {} })).status()).toBe(
+    401,
+  );
+  await page.goto("/login");
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill("tester@example.invalid");
+  await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
+  await page.getByRole("button", { name: "Přihlásit se" }).click();
+  await page.goto("/orders");
+  await page.getByRole("button", { name: "Nová zakázka", exact: true }).click();
+  await page
+    .getByLabel("Název zakázky", { exact: true })
+    .fill("Cloudová ukázková zakázka");
+  await page.getByLabel("Zákazník", { exact: true }).fill("Fiktivní firma");
+  await page.getByLabel("Místo dodání", { exact: true }).fill("Fiktivní místo");
+  await page
+    .getByRole("button", { name: "Vytvořit zakázku", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/orders\/manual-order-/);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", {
+      name: "Cloudová ukázková zakázka",
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  await page.getByLabel("Ručně jsem ověřil/a dostupnost materiálu.").check();
+  await page
+    .getByRole("button", { name: "Označit jako připravenou (demo)" })
+    .click();
+  await page
+    .getByRole("button", { name: "Zařadit do plánu", exact: true })
+    .click();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Zahájit rozvoz (demo)", exact: true }),
+  ).toBeEnabled();
+  await page
+    .getByRole("button", { name: "Odebrat z plánu", exact: true })
+    .click();
+  await page.route("**/api/orders", (route) =>
+    route.fulfill({ status: 409, json: { error: "Conflict" } }),
+  );
+  await page
+    .getByLabel("Název zakázky", { exact: true })
+    .fill("Neuložená změna");
+  await page.getByRole("button", { name: "Uložit údaje", exact: true }).click();
+  await expect(page.locator(".order-error")).toBeVisible();
+  await expect(page.getByLabel("Název zakázky", { exact: true })).toHaveValue(
+    "Neuložená změna",
+  );
+  await expect(
+    page.getByRole("button", { name: "Zařadit do plánu", exact: true }),
+  ).toBeDisabled();
+  await expect(page.locator(".order-notice")).toHaveCount(0);
+  const saved = await (await page.request.get("/api/workspace")).json();
+  expect(
+    saved.state.orders.some(
+      (order: { name: string }) => order.name === "Cloudová ukázková zakázka",
+    ),
+  ).toBe(true);
+  expect(
+    saved.state.orders.some(
+      (order: { name: string }) => order.name === "Neuložená změna",
+    ),
+  ).toBe(false);
 });

@@ -1,6 +1,6 @@
 import Decimal from "decimal.js";
 import { caseTotals } from "./cases";
-import { caseHref } from "@/demo/case-adapter";
+import { caseHref, normalizeCaseState, orderHref } from "@/demo/case-adapter";
 import { inboxHref } from "./inbox";
 import type { DemoQuote, DemoState } from "@/demo/schema";
 export const stages = [
@@ -40,6 +40,7 @@ export const sumNet = (rows: PipelineRow[]) =>
 export const prototypeHref = (view: string, index?: number) =>
   `/prototype?view=${view}${index === undefined ? "" : `&index=${index}`}`;
 export function destinationForTab(tab: number): string {
+  if (tab === 2) return "/orders";
   if (tab === 1) return inboxHref();
   if (tab === 3) return "/inventory";
   if (tab === 4) return "/purchases";
@@ -64,7 +65,8 @@ export function destinationForTab(tab: number): string {
     )[tab] ?? "inbox",
   );
 }
-export function pipelineRows(state: DemoState): PipelineRow[] {
+export function pipelineRows(source: DemoState): PipelineRow[] {
+  const state = normalizeCaseState(source);
   const rows: PipelineRow[] = [];
   const orderStage = (status: DemoState["orders"][number]["status"]): Stage =>
     ({
@@ -106,15 +108,15 @@ export function pipelineRows(state: DemoState): PipelineRow[] {
       meta: quote.place || "Bez místa",
     });
   });
-  state.orders.forEach((order, i) => {
+  state.orders.forEach((order) => {
     if (!order.quoteId || !state.quotes.some((q) => q.id === order.quoteId))
       rows.push({
-        id: `Z-${1042 + i}`,
+        id: order.number ?? order.id!,
         customer: order.customer || "Neznámý zákazník",
         subject: order.name,
         stage: orderStage(order.status),
         net: null,
-        href: prototypeHref("orders", i),
+        href: orderHref(state, order.id!),
         meta: order.place || "Bez místa",
       });
   });

@@ -1,0 +1,652 @@
+"use client";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Button, Card } from "@/components/ui";
+import { useDemoRepository } from "@/demo/repository";
+import {
+  normalizeCaseState,
+  orderHref,
+  orderIsPlanned,
+} from "@/demo/case-adapter";
+import type { DemoState } from "@/demo/schema";
+import {
+  orderSignature,
+  ordersHref,
+  orderStatuses,
+  type OrderCommand,
+} from "@/domain/orders";
+import {
+  deliveriesHref,
+  deliverySignature,
+  type DeliveryCommand,
+} from "@/domain/deliveries";
+
+type Fields = { name: string; customer: string; place: string };
+function FieldsForm({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: Fields;
+  onChange: (value: Fields) => void;
+  disabled: boolean;
+}) {
+  return (
+    <div className="order-fields">
+      {(
+        [
+          ["name", "Název zakázky", 200],
+          ["customer", "Zákazník", 200],
+          ["place", "Místo dodání", 500],
+        ] as const
+      ).map(([field, label, max]) => (
+        <label key={field}>
+          {label}
+          <input
+            required={field === "name"}
+            maxLength={max}
+            value={value[field]}
+            disabled={disabled}
+            onChange={(event) =>
+              onChange({ ...value, [field]: event.target.value })
+            }
+          />
+        </label>
+      ))}
+    </div>
+  );
+}
+function useDraftWarning(dirty: boolean) {
+  useEffect(() => {
+    if (!dirty) return;
+    const leave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", leave);
+    return () => window.removeEventListener("beforeunload", leave);
+  }, [dirty]);
+}
+export function Orders({ orderId }: { orderId?: string }) {
+  const repository = useDemoRepository(),
+    router = useRouter(),
+    params = useSearchParams();
+  const state = normalizeCaseState(repository.state);
+  const legacy = params.get("legacyIndex");
+  const legacyOrder =
+    legacy !== null && /^\d+$/.test(legacy)
+      ? state.orders[Number(legacy)]
+      : undefined;
+  const legacyTarget =
+    !orderId && legacyOrder?.id && repository.ready
+      ? orderHref(state, legacyOrder.id)
+      : null;
+  useEffect(() => {
+    if (legacyTarget) router.replace(legacyTarget);
+  }, [legacyTarget, router]);
+  if (!repository.ready) return <Card role="status">Načítání zakázek…</Card>;
+  if (orderId) return <OrderDetail key={orderId} id={orderId} state={state} />;
+  return (
+    <OrderList state={state} invalidLegacy={legacy !== null && !legacyOrder} />
+  );
+}
+function OrderList({
+  state,
+  invalidLegacy,
+}: {
+  state: DemoState;
+  invalidLegacy: boolean;
+}) {
+  const repository = useDemoRepository(),
+    router = useRouter();
+  const [query, setQuery] = useState(""),
+    [filter, setFilter] = useState("all"),
+    [creating, setCreating] = useState(false);
+  const [draft, setDraft] = useState<Fields>({
+      name: "",
+      customer: "",
+      place: "",
+    }),
+    [requestId, setRequestId] = useState("");
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  useDraftWarning(creating && !!(draft.name || draft.customer || draft.place));
+  const needle = query.trim().toLocaleLowerCase("cs");
+  const rows = state.orders.filter(
+    (order) =>
+      (filter === "all" || order.status === filter) &&
+      [
+        order.number ?? "",
+        order.id!,
+        order.name,
+        order.customer,
+        order.place,
+      ].some((text) => text.toLocaleLowerCase("cs").includes(needle)),
+  );
+  const blocked = busy || !!repository.error;
+  return (
+    <section className="orders-workspace" aria-label="Přehled zakázek">
+      <div className="order-hero">
+        <div>
+          <div className="eyebrow">ZAKÁZKY POD KONTROLOU</div>
+          <h2>Od přípravy k doručení</h2>
+          <p>Samostatné zakázky i potvrzené nabídky na jednom místě.</p>
+        </div>
+        <Button
+          primary
+          disabled={blocked || creating}
+          onClick={() => {
+            setRequestId(crypto.randomUUID());
+            setCreating(true);
+            setError("");
+          }}
+        >
+          Nová zakázka
+        </Button>
+      </div>
+      <div className="order-metrics">
+        {[
+          [
+            "Aktivní zakázky",
+            state.orders.filter((o) => o.status !== "Dokončeno").length,
+          ],
+          [
+            "Čeká na materiál",
+            state.orders.filter((o) => o.status === "Čeká na sklad").length,
+          ],
+          [
+            "Připraveno",
+            state.orders.filter((o) => o.status === "Připraveno").length,
+          ],
+        ].map(([label, count]) => (
+          <Card key={label}>
+            <small>{label}</small>
+            <strong>{count}</strong>
+          </Card>
+        ))}
+      </div>
+      {invalidLegacy && (
+        <p className="order-warning">
+          Vybraná původní zakázka není dostupná. Vyberte ji z přehledu.
+        </p>
+      )}
+      {creating && (
+        <Card className="order-create">
+          <h3>Nová samostatná zakázka</h3>
+          <p className="order-muted">
+            Fiktivní záznam bez kalkulace. Materiál a připravenost ověříte
+            ručně.
+          </p>
+          <form
+            onSubmit={async (event) => {
+              event.preventDefault();
+              if (blocked) return;
+              setBusy(true);
+              setError("");
+              try {
+                const result = await repository.executeOrder({
+                  kind: "order-create",
+                  requestId,
+                  fields: draft,
+                });
+                if (result.error) {
+                  setError(result.error);
+                  return;
+                }
+                setCreating(false);
+                router.push(ordersHref(`manual-order-${requestId}`));
+              } catch {
+                setError(
+                  "Uložení se nepodařilo potvrdit. Rozepsané údaje zůstávají zde.",
+                );
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            <FieldsForm
+              value={draft}
+              disabled={busy}
+              onChange={(value) => {
+                setDraft(value);
+                setRequestId(crypto.randomUUID());
+              }}
+            />
+            {error && (
+              <p role="alert" className="order-error">
+                {error}
+              </p>
+            )}
+            <div className="order-actions">
+              <Button
+                primary
+                type="submit"
+                disabled={blocked || !draft.name.trim()}
+              >
+                Vytvořit zakázku
+              </Button>
+              <Button
+                disabled={busy}
+                onClick={() => {
+                  setCreating(false);
+                  setDraft({ name: "", customer: "", place: "" });
+                  setError("");
+                }}
+              >
+                Zahodit návrh
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+      <Card>
+        <div className="order-section-heading">
+          <h3>Všechny zakázky</h3>
+          <Link href="/?view=pipeline">Zobrazit pipeline ↗</Link>
+        </div>
+        <div className="order-filters">
+          <label>
+            Hledat zakázku
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Číslo, zákazník nebo místo…"
+            />
+          </label>
+          <label>
+            Stav zakázky
+            <select
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+            >
+              <option value="all">Všechny stavy</option>
+              {orderStatuses.map((status) => (
+                <option key={status}>{status}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div
+          className="order-table-scroll"
+          role="region"
+          tabIndex={0}
+          aria-label="Tabulka zakázek, lze posouvat vodorovně"
+        >
+          <table className="table">
+            <thead>
+              <tr>
+                <th>Zakázka</th>
+                <th>Zákazník a místo</th>
+                <th>Stav</th>
+                <th>Rozvoz</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((order) => (
+                <tr key={order.id}>
+                  <td>
+                    <Link href={orderHref(state, order.id!)}>{order.name}</Link>
+                    <small>
+                      {order.number ?? order.id} ·{" "}
+                      {order.quoteId
+                        ? `Nabídka ${order.quoteId}`
+                        : "Samostatná zakázka"}
+                    </small>
+                  </td>
+                  <td>
+                    {order.customer || "Zákazník není zadaný"}
+                    <small>{order.place || "Místo není zadané"}</small>
+                  </td>
+                  <td>
+                    <span
+                      className={`order-badge ${order.status === "Čeká na sklad" ? "attention" : ""}`}
+                    >
+                      {order.status}
+                    </span>
+                  </td>
+                  <td>
+                    {orderIsPlanned(state, order.id!) ? (
+                      <Link href={deliveriesHref(order.id!)}>V plánu ↗</Link>
+                    ) : order.status === "Dokončeno" ? (
+                      "Doručeno"
+                    ) : (
+                      "Bez plánu"
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!rows.length && (
+          <div className="order-empty">
+            <h4>Žádné odpovídající zakázky</h4>
+            <p>Upravte hledání nebo založte novou ukázkovou zakázku.</p>
+            <Button
+              onClick={() => {
+                setQuery("");
+                setFilter("all");
+              }}
+            >
+              Zrušit filtry
+            </Button>
+          </div>
+        )}
+      </Card>
+    </section>
+  );
+}
+function OrderDetail({ id, state }: { id: string; state: DemoState }) {
+  const repository = useDemoRepository();
+  const order = state.orders.find((order) => order.id === id);
+  const [draft, setDraft] = useState<{
+      fields: Fields;
+      expected: string;
+    } | null>(null),
+    [readyReview, setReadyReview] = useState<string | null>(null),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [notice, setNotice] = useState("");
+  useDraftWarning(!!draft);
+  if (!order)
+    return (
+      <Card className="orders-workspace">
+        <h2>Zakázka není dostupná</h2>
+        <p>Záznam v tomto pracovním prostoru neexistuje.</p>
+        <Link href="/orders">Zpět na zakázky</Link>
+      </Card>
+    );
+  if (order.quoteId)
+    return (
+      <Card className="orders-workspace">
+        <h2>Zakázka navázaná na nabídku</h2>
+        <p>Údaje a přípravu spravujte společně s kalkulací.</p>
+        {state.quotes.some((q) => q.id === order.quoteId) ? (
+          <Link href={orderHref(state, id)}>Otevřít detail kalkulace</Link>
+        ) : (
+          <p role="alert">
+            Zdrojová nabídka není dostupná. Změny jsou pozastavené.
+          </p>
+        )}
+        <p>
+          <Link href="/orders">Zpět na zakázky</Link>
+        </p>
+      </Card>
+    );
+  const planned = orderIsPlanned(state, id),
+    locked = order.status === "V rozvozu" || order.status === "Dokončeno";
+  const blocked = busy || !!repository.error;
+  const run = async (command: OrderCommand | DeliveryCommand) => {
+    if (blocked) return;
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = command.kind.startsWith("order-")
+        ? await repository.executeOrder(command as OrderCommand)
+        : await repository.executeDelivery(command as DeliveryCommand);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      setDraft(null);
+      setReadyReview(null);
+      setNotice("Změna uložena. Pouze fiktivní demo workflow.");
+    } catch {
+      setError(
+        "Uložení se nepodařilo potvrdit. Zkontrolujte připojení; rozepsané údaje zůstávají zde.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  const transition = (kind: "order-ready" | "order-wait") =>
+    void run(
+      kind === "order-ready"
+        ? {
+            kind,
+            orderId: id,
+            expected: readyReview!,
+            acknowledged: true,
+          }
+        : { kind, orderId: id, expected: orderSignature(state, id) },
+    );
+  const delivery = (
+    kind:
+      | "delivery-add"
+      | "delivery-remove"
+      | "delivery-dispatch"
+      | "delivery-complete",
+  ) => void run({ kind, orderId: id, expected: deliverySignature(order) });
+  return (
+    <section className="orders-workspace" aria-label="Samostatná zakázka">
+      <Link
+        href="/orders"
+        onClick={(event) => {
+          if (draft || busy) {
+            event.preventDefault();
+            setError("Nejprve uložte nebo zahoďte rozepsané změny.");
+          }
+        }}
+      >
+        ← Všechny zakázky
+      </Link>
+      <div className="order-hero">
+        <div>
+          <div className="eyebrow">
+            {order.number ?? order.id} · SAMOSTATNÁ ZAKÁZKA
+          </div>
+          <h2>{order.name}</h2>
+          <p>
+            {order.customer || "Zákazník není zadaný"} ·{" "}
+            {order.place || "Místo není zadané"}
+          </p>
+        </div>
+        <span
+          className={`order-badge ${order.status === "Čeká na sklad" ? "attention" : ""}`}
+        >
+          {order.status}
+        </span>
+      </div>
+      {error && (
+        <p className="order-error" role="alert">
+          {error}
+        </p>
+      )}
+      {notice && (
+        <p className="order-notice" role="status">
+          {notice}
+        </p>
+      )}
+      <div className="order-detail-grid">
+        <Card>
+          <h3>Údaje zakázky</h3>
+          <p className="order-muted">
+            Samostatná zakázka bez kalkulace. Cena zatím není evidovaná.
+            Dostupnost materiálu ověřte ručně.
+          </p>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (draft)
+                void run({ kind: "order-edit", orderId: id, ...draft });
+            }}
+          >
+            <FieldsForm
+              value={
+                draft?.fields ?? {
+                  name: order.name,
+                  customer: order.customer,
+                  place: order.place,
+                }
+              }
+              disabled={busy || locked || planned}
+              onChange={(fields) => {
+                setDraft({
+                  fields,
+                  expected: draft?.expected ?? orderSignature(state, id),
+                });
+                setNotice("");
+              }}
+            />
+            {planned && !locked && (
+              <p className="order-warning">
+                Před úpravou údajů odeberte zakázku z plánu rozvozu.
+              </p>
+            )}
+            {draft && (
+              <div className="order-actions">
+                <Button
+                  primary
+                  type="submit"
+                  disabled={blocked || !draft.fields.name.trim()}
+                >
+                  Uložit údaje
+                </Button>
+                <Button
+                  disabled={busy}
+                  onClick={() => {
+                    setDraft(null);
+                    setError("");
+                  }}
+                >
+                  Zahodit změny
+                </Button>
+              </div>
+            )}
+          </form>
+          <div className="order-stage">
+            <h4>Příprava materiálu</h4>
+            {locked ? (
+              <p className="order-muted">
+                {order.status === "Dokončeno"
+                  ? "Zakázka je dokončená."
+                  : "Probíhá rozvoz. Údaje a příprava jsou uzamčené."}
+              </p>
+            ) : (
+              <>
+                <p>
+                  Materiál ověřte ručně. Tato zakázka nevytváří skladové
+                  rezervace ani návrhy nákupu.
+                </p>
+                {order.status !== "Připraveno" && (
+                  <>
+                    <label className="order-confirm">
+                      <input
+                        type="checkbox"
+                        checked={readyReview === orderSignature(state, id)}
+                        disabled={blocked || !!draft}
+                        onChange={(event) =>
+                          setReadyReview(
+                            event.target.checked
+                              ? orderSignature(state, id)
+                              : null,
+                          )
+                        }
+                      />
+                      Ručně jsem ověřil/a dostupnost materiálu.
+                    </label>
+                    <Button
+                      primary
+                      disabled={
+                        blocked ||
+                        !!draft ||
+                        readyReview !== orderSignature(state, id)
+                      }
+                      onClick={() => transition("order-ready")}
+                    >
+                      Označit jako připravenou (demo)
+                    </Button>
+                  </>
+                )}
+                {order.status !== "Čeká na sklad" && (
+                  <Button
+                    disabled={blocked || !!draft}
+                    onClick={() => transition("order-wait")}
+                  >
+                    Čeká na materiál{planned ? " · odebrat z plánu" : ""}
+                  </Button>
+                )}
+              </>
+            )}
+          </div>
+        </Card>
+        <div className="order-detail-side">
+          <Card>
+            <div className="eyebrow">DALŠÍ KROK</div>
+            <h3>Rozvoz a doručení</h3>
+            <p>
+              {planned
+                ? `V plánu · zastávka ${state.routeOrderIds!.indexOf(id) + 1}`
+                : "Zakázka není v rozvozovém plánu."}
+            </p>
+            {!order.place.trim() && (
+              <p className="order-warning">
+                Pro plánování doplňte místo dodání.
+              </p>
+            )}
+            <div className="order-actions vertical">
+              {!planned && order.status === "Připraveno" && (
+                <Button
+                  primary
+                  disabled={blocked || !!draft || !order.place.trim()}
+                  onClick={() => delivery("delivery-add")}
+                >
+                  Zařadit do plánu
+                </Button>
+              )}
+              {planned && order.status !== "V rozvozu" && (
+                <Button
+                  disabled={blocked || !!draft}
+                  onClick={() => delivery("delivery-remove")}
+                >
+                  Odebrat z plánu
+                </Button>
+              )}
+              {planned && order.status === "Připraveno" && (
+                <Button
+                  primary
+                  disabled={blocked || !!draft}
+                  onClick={() => delivery("delivery-dispatch")}
+                >
+                  Zahájit rozvoz (demo)
+                </Button>
+              )}
+              {order.status === "V rozvozu" && (
+                <Button
+                  primary
+                  disabled={blocked || !!draft}
+                  onClick={() => delivery("delivery-complete")}
+                >
+                  Potvrdit doručení (demo)
+                </Button>
+              )}
+              <Link href={deliveriesHref(id)}>Otevřít plán rozvozů ↗</Link>
+              <Link href="/?view=pipeline">Zobrazit pipeline ↗</Link>
+            </div>
+          </Card>
+          <Card>
+            <h3>Historie zakázky</h3>
+            {order.deliveryEvents?.length ? (
+              <ol className="order-history">
+                {order.deliveryEvents.map((event, index) => (
+                  <li key={index}>
+                    <p>{event.text}</p>
+                    <small>{event.date}</small>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="order-muted">Zatím bez zaznamenaných změn.</p>
+            )}
+            <small className="order-muted">
+              Změny jsou evidované pouze pro tuto ukázku.
+            </small>
+          </Card>
+        </div>
+      </div>
+    </section>
+  );
+}

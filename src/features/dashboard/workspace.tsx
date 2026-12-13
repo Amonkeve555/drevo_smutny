@@ -4,6 +4,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { AppShell, type WorkspaceSection } from "@/components/app-shell";
 import { Button } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
+import { Orders } from "@/features/orders/orders";
 import { Today } from "./today";
 import { Pipeline } from "./pipeline";
 import { Inbox } from "@/features/inbox/inbox";
@@ -18,9 +19,11 @@ import { CaseWorkspace } from "@/features/cases/case-workspace";
 export function Workspace({
   section = "overview",
   quoteId,
+  orderId,
 }: {
   section?: WorkspaceSection;
   quoteId?: string;
+  orderId?: string;
 }) {
   const repository = useDemoRepository();
   const params = useSearchParams(),
@@ -84,6 +87,8 @@ export function Workspace({
                   ? "Cloudová data nejsou dostupná. Obnovte stránku."
                   : "Načítání pracovního prostoru…"}
               </div>
+            ) : section === "orders" ? (
+              <Orders orderId={orderId} />
             ) : section === "settings" ? (
               <Settings />
             ) : section === "suppliers" ? (

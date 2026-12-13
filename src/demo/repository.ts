@@ -14,6 +14,7 @@ import {
   applyDeliveryCommand,
   type DeliveryCommand,
 } from "@/domain/deliveries";
+import { applyOrderCommand, type OrderCommand } from "@/domain/orders";
 import { applySettingsCommand, type SettingsCommand } from "@/domain/settings";
 import { applyCaseCommand, type CaseCommand } from "@/domain/cases";
 export const DEMO_STORAGE_KEY = "businessHubV08Demo";
@@ -80,6 +81,10 @@ export function useDemoRepository() {
       cloud
         ? cloud.executeDelivery(command)
         : updateDemoSnapshot((state) => applyDeliveryCommand(state, command)),
+    executeOrder: async (command: OrderCommand) =>
+      cloud
+        ? cloud.executeOrder(command)
+        : updateDemoSnapshot((state) => applyOrderCommand(state, command)),
     executeSettings: async (command: SettingsCommand) =>
       cloud ? cloud.executeSettings(command) : updateSettingsSnapshot(command),
     executeCase: async (command: CaseCommand) =>

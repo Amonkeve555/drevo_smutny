@@ -36,6 +36,11 @@ const order = z
     place: z.string(),
     status: orderStatus,
     quoteId: z.string().optional(),
+    number: z
+      .string()
+      .regex(/^Z-[0-9]+$/)
+      .optional(),
+    creationPayload: z.string().max(8000).optional(),
     deliveryEvents: z
       .array(z.object({ text: z.string(), date: z.string() }))
       .optional(),

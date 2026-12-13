@@ -1,0 +1,230 @@
+.orders-workspace {
+  display: grid;
+  gap: 20px;
+}
+.orders-workspace h2 {
+  font-size: clamp(24px, 2.5vw, 32px);
+  letter-spacing: -0.7px;
+  overflow-wrap: anywhere;
+  margin: 6px 0 10px;
+}
+.orders-workspace h3 {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+.orders-workspace p {
+  line-height: 1.65;
+}
+.order-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 24px;
+  border: 1px solid #dedbf3;
+  border-radius: 18px;
+  background: linear-gradient(115deg, #f0eefb, #fbfbff);
+}
+.order-hero p {
+  color: #555d72;
+  margin: 0;
+}
+.order-hero .button {
+  flex-shrink: 0;
+}
+.order-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.order-metrics .card {
+  display: grid;
+  gap: 12px;
+}
+.order-metrics small,
+.order-muted {
+  color: #596174;
+}
+.order-metrics strong {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+.order-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.orders-workspace a {
+  color: #4c3fba;
+  text-underline-offset: 3px;
+}
+.order-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  margin: 16px 0;
+}
+.order-fields {
+  display: grid;
+  gap: 14px;
+}
+.orders-workspace label {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.orders-workspace input,
+.orders-workspace select {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+.order-table-scroll {
+  overflow-x: auto;
+}
+.order-table-scroll table {
+  min-width: 640px;
+}
+.order-table-scroll small {
+  display: block;
+  margin-top: 7px;
+  color: #596174;
+}
+.order-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  white-space: nowrap;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #eeecfa;
+  color: #4c3fba;
+  font-size: 12px;
+  font-weight: 700;
+}
+.order-badge.attention {
+  background: #fff0d9;
+  color: #80500d;
+}
+.order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 16px;
+}
+.order-actions.vertical {
+  align-items: stretch;
+  flex-direction: column;
+}
+.order-empty {
+  text-align: center;
+  padding: 24px;
+}
+.order-error,
+.order-warning,
+.order-notice {
+  padding: 14px 16px;
+  border-radius: 12px;
+  margin: 0;
+}
+.order-error {
+  background: #fff0f1;
+  color: #922536;
+  border: 1px solid #edc3cb;
+}
+.order-warning {
+  background: #fff5e3;
+  color: #80500d;
+}
+.order-notice {
+  background: #edf7f0;
+  color: #276443;
+}
+.order-detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.order-detail-side {
+  display: grid;
+  gap: 20px;
+}
+.order-stage {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.order-stage h4,
+.order-stage p {
+  margin: 0;
+}
+.orders-workspace .order-confirm {
+  display: flex;
+  align-items: flex-start;
+  line-height: 1.6;
+  gap: 10px;
+}
+.order-confirm input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.order-history {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  max-height: 380px;
+  overflow: auto;
+}
+.order-history li {
+  padding: 10px 0 10px 16px;
+  border-left: 2px solid #e4dff8;
+}
+.order-history p {
+  margin: 0;
+}
+.order-history small {
+  color: #596174;
+}
+@media (max-width: 1000px) {
+  .order-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 600px) {
+  .order-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 20px;
+  }
+  .order-metrics {
+    gap: 8px;
+  }
+  .order-metrics .card {
+    padding: 12px;
+  }
+  .order-metrics small {
+    font-size: 11px;
+  }
+  .order-metrics strong {
+    font-size: 25px;
+  }
+  .order-filters {
+    grid-template-columns: 1fr;
+  }
+  .order-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .order-actions:not(.vertical) .button {
+    flex: 1;
+  }
+}

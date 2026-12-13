@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { inboxHref } from "@/domain/inbox";
-import { prototypeHref } from "@/domain/dashboard";
 import { useCloudStore } from "@/demo/cloud-provider";
 import { Icon } from "./icon";
 import { Button } from "./ui";
@@ -26,6 +25,11 @@ const pageCopy = {
     "OD POPTÁVKY PO DORUČENÍ",
     "Detail zakázky",
     "Kalkulace, materiál a doručení v souvislostech.",
+  ],
+  orders: [
+    "OD PŘIJETÍ PO DORUČENÍ",
+    "Zakázky",
+    "Zákazníci, stav přípravy a rozvoz v souvislostech.",
   ],
   inventory: [
     "SKLAD A MATERIÁL",
@@ -57,7 +61,7 @@ export type WorkspaceSection = keyof typeof pageCopy;
 const navigation = [
   ["Přehled", "/"],
   ["E-maily", inboxHref()],
-  ["Zakázky", prototypeHref("orders")],
+  ["Zakázky", "/orders"],
   ["Sklad", "/inventory"],
   ["Nákup", "/purchases"],
   ["Rozvozy", "/deliveries"],
@@ -84,7 +88,7 @@ export function AppShell({
         ? 4
         : section === "inventory"
           ? 3
-          : section === "case"
+          : section === "case" || section === "orders"
             ? 2
             : section === "inbox"
               ? 1

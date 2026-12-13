@@ -69,7 +69,14 @@ export function normalizeCaseState(source: DemoState): DemoState {
       version: quote.version ?? 1,
     };
   });
-  state.orders = assignIds(state.orders, "demo-order");
+  state.orders = assignIds(state.orders, "demo-order").map((order) => ({
+    ...order,
+    number:
+      order.number ??
+      (/^demo-order-[0-9]+$/.test(order.id!)
+        ? `Z-${1041 + Number(order.id!.slice(11))}`
+        : undefined),
+  }));
   state.purchases = assignIds(state.purchases, "demo-purchase");
   setRouteOrderIds(
     state,
@@ -119,10 +126,9 @@ export function setRouteOrderIds(state: DemoState, ids: string[]) {
   state.route = indexes;
 }
 export function orderHref(state: DemoState, id: string) {
-  const index = state.orders.findIndex((order) => order.id === id);
-  const order = state.orders[index];
+  const order = state.orders.find((order) => order.id === id);
   return order?.quoteId &&
     state.quotes.some((quote) => quote.id === order.quoteId)
     ? caseHref(order.quoteId, "delivery")
-    : `/prototype?view=orders&index=${Math.max(index, 0)}`;
+    : `/orders/${encodeURIComponent(id)}`;
 }

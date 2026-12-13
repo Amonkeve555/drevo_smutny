@@ -7,6 +7,7 @@ import "./inventory.css";
 import "./purchases.css";
 import "./deliveries.css";
 import "./settings.css";
+import "./orders.css";
 import "./auth.css";
 import "./landing.css";
 import { CloudProvider } from "@/demo/cloud-provider";

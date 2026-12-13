@@ -23,6 +23,21 @@ export async function GET(request: NextRequest) {
   const candidate = Number(params.get("index") ?? 0);
   const index =
     Number.isSafeInteger(candidate) && candidate >= 0 ? candidate : 0;
+  if (tab === 2) {
+    const rawIndex = params.get("index");
+    const legacyIndex =
+      rawIndex !== null &&
+      /^\d+$/.test(rawIndex) &&
+      Number.isSafeInteger(Number(rawIndex))
+        ? String(Number(rawIndex))
+        : "invalid";
+    const target = new URL(
+      `/orders${params.has("index") ? `?legacyIndex=${legacyIndex}` : ""}`,
+      request.url,
+    );
+    target.host = request.headers.get("host") ?? target.host;
+    return Response.redirect(target, 307);
+  }
   if (tab === 6 || tab === 8) {
     const target = new URL(
       tab === 6 ? "/settings/suppliers" : "/settings",
