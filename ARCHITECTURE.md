@@ -1,5 +1,10 @@
 # Business Hub — Architecture and audit
 
+## Purchasing update — 2026-12-13
+
+The main purchasing overview now runs in React at `/purchases`, linking inventory replenishment, case proposals and manual drafts. It includes source/status filters, possible-overlap warnings, separate simulated approval/receipt and authenticated server commands with revision CAS. Overlaps use explicit material/unit IDs; nothing is automatically merged or ordered. Receipt leaves stock unchanged. See [purchasing migration and limits](docs/PURCHASING_MIGRATION.md). Global logistics, general settings/suppliers and standalone-order management remain on the prototype bridge. `index.html` is unchanged; fictional data only.
+
+
 ## Inventory update — 2026-12-13
 
 The stock screen now runs in React at `/inventory`, with search/filters, minimum-stock warnings, explicit material-to-case links and unapproved fictional replenishment proposals. Per-case shortages share calculation rules; no shared reservation, stock movement or source-system sync is implied. Cloud proposals use authenticated server commands and revision CAS. Global purchasing/logistics and standalone orders still use the prototype bridge. See [inventory migration and limits](docs/INVENTORY_MIGRATION.md). The next v0.8 slice is global purchasing, then logistics/settings. `index.html` remains unchanged.

@@ -23,6 +23,11 @@ export async function GET(request: NextRequest) {
   const candidate = Number(params.get("index") ?? 0);
   const index =
     Number.isSafeInteger(candidate) && candidate >= 0 ? candidate : 0;
+  if (tab === 4) {
+    const target = new URL("/purchases", request.url);
+    target.host = request.headers.get("host") ?? target.host;
+    return Response.redirect(target, 307);
+  }
   if (tab === 3) {
     const target = new URL("/inventory", request.url);
     target.host = request.headers.get("host") ?? target.host;
@@ -66,6 +71,9 @@ export async function GET(request: NextRequest) {
     });
     document.addEventListener('click',function(e){
       const a=e.target.closest('[data-action]')?.dataset.action;
+      if(a==='tab:4'){
+        e.preventDefault();e.stopImmediatePropagation();navigate('/purchases');return;
+      }
       if(a==='tab:3'){
         e.preventDefault();e.stopImmediatePropagation();navigate('/inventory');return;
       }

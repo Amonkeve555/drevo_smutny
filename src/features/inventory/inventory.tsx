@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Card } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
 import { inventoryHref, inventoryItems, quantity } from "@/domain/inventory";
-import { prototypeHref } from "@/domain/dashboard";
+import { purchaseHref } from "@/domain/purchasing";
 const filters = [
   ["all", "Vše"],
   ["low", "Pod minimem"],
@@ -339,7 +339,10 @@ export function Inventory() {
                       {pending ? "Ukládání…" : "Připravit doplnění (demo)"}
                     </Button>
                   )}
-                  <a className="button" href={prototypeHref("purchases")}>
+                  <a
+                    className="button"
+                    href={purchaseHref(selected.replenishment?.id)}
+                  >
                     Otevřít nákup ↗
                   </a>
                 </div>

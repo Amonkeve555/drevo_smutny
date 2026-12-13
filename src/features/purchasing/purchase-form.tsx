@@ -1,0 +1,176 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { Button, Card } from "@/components/ui";
+import { demoProducts } from "@/demo/case-adapter";
+import { demoSuppliers, type ManualPurchaseCommand } from "@/domain/purchasing";
+export function PurchaseForm({
+  open,
+  blocked,
+  onClose,
+  onCreate,
+}: {
+  open: boolean;
+  blocked: boolean;
+  onClose(): void;
+  onCreate(command: ManualPurchaseCommand): Promise<boolean>;
+}) {
+  const [productId, setProductId] = useState("larch-decking");
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState("");
+  const [unit, setUnit] = useState<"ks" | "m²" | "bal">("ks");
+  const [supplier, setSupplier] = useState<string>(demoSuppliers[0]);
+  const requestId = useRef<string | null>(null);
+  const first = useRef<HTMLSelectElement>(null);
+  const product = demoProducts.find((product) => product.id === productId);
+  const dirty = !!name || !!amount;
+  const change = () => {
+    requestId.current = null;
+  };
+  useEffect(() => {
+    if (open) first.current?.focus();
+  }, [open]);
+  useEffect(() => {
+    if (!dirty) return;
+    const leave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", leave);
+    return () => window.removeEventListener("beforeunload", leave);
+  }, [dirty]);
+  return (
+    <Card className="purchase-form" hidden={!open}>
+      <div className="purchase-heading">
+        <div>
+          <div className="eyebrow">RUČNÍ NÁVRH</div>
+          <h3>Nový nákup</h3>
+        </div>
+        <Button onClick={onClose}>Zavřít formulář</Button>
+      </div>
+      <p className="purchase-muted">
+        Připravíte pouze návrh. Schválení je samostatný krok a odeslání se jen
+        simuluje.
+      </p>
+      <form
+        onSubmit={async (event) => {
+          event.preventDefault();
+          if (blocked) return;
+          requestId.current ??= crypto.randomUUID();
+          const ok = await onCreate({
+            kind: "purchase-create",
+            requestId: requestId.current,
+            productId: product?.id ?? null,
+            name: product?.name ?? name,
+            quantity: amount,
+            unit: (product?.unit ?? unit) as "ks" | "m²" | "bal",
+            supplier: supplier as (typeof demoSuppliers)[number],
+          });
+          if (ok) {
+            setAmount("");
+            setName("");
+            requestId.current = null;
+          }
+        }}
+      >
+        <fieldset disabled={blocked}>
+          <label>
+            Materiál
+            <select
+              ref={first}
+              value={productId}
+              onChange={(event) => {
+                change();
+                setProductId(event.target.value);
+                const next = demoProducts.find(
+                  (product) => product.id === event.target.value,
+                );
+                if (next?.supplier) setSupplier(next.supplier);
+              }}
+            >
+              {demoProducts
+                .filter((product) => !("service" in product && product.service))
+                .map((product) => (
+                  <option key={product.id} value={product.id}>
+                    {product.name}
+                  </option>
+                ))}
+              <option value="custom">Jiný materiál</option>
+            </select>
+          </label>
+          {!product && (
+            <label>
+              Název materiálu
+              <input
+                maxLength={200}
+                required
+                value={name}
+                onChange={(event) => {
+                  change();
+                  setName(event.target.value);
+                }}
+              />
+            </label>
+          )}
+          <label>
+            Množství
+            <input
+              inputMode="decimal"
+              maxLength={30}
+              required
+              value={amount}
+              onChange={(event) => {
+                change();
+                setAmount(event.target.value);
+              }}
+              placeholder="Například 12,5"
+            />
+          </label>
+          <label>
+            Jednotka
+            <select
+              value={product?.unit ?? unit}
+              disabled={!!product}
+              onChange={(event) => {
+                change();
+                setUnit(event.target.value as typeof unit);
+              }}
+            >
+              <option value="ks">ks</option>
+              <option value="m²">m²</option>
+              <option value="bal">bal</option>
+            </select>
+          </label>
+          <label>
+            Dodavatel
+            <select
+              value={supplier}
+              onChange={(event) => {
+                change();
+                setSupplier(event.target.value);
+              }}
+            >
+              {demoSuppliers.map((supplier) => (
+                <option key={supplier}>{supplier}</option>
+              ))}
+            </select>
+          </label>
+          <div className="purchase-form-action">
+            <Button
+              primary
+              type="submit"
+              disabled={blocked || !amount.trim() || (!product && !name.trim())}
+            >
+              Připravit návrh (demo)
+            </Button>
+          </div>
+        </fieldset>
+      </form>
+      {!product && (
+        <p className="purchase-muted">
+          Volný název se automaticky nepáruje s ceníkem. Případné překryvy
+          ověřte ručně.
+        </p>
+      )}
+    </Card>
+  );
+}

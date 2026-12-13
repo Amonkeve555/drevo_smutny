@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { purchaseHref } from "@/domain/purchasing";
 import { inventoryHref } from "@/domain/inventory";
 import type { CaseViewProps } from "./types";
 import { Button, Card } from "@/components/ui";
@@ -73,7 +74,9 @@ export function CasePurchasing({
         {purchases.map((purchase) => (
           <div className="case-row" key={purchase.id}>
             <div>
-              <strong>{purchase.name}</strong>
+              <strong>
+                <Link href={purchaseHref(purchase.id)}>{purchase.name}</Link>
+              </strong>
               <small>
                 {purchase.qty} / {purchase.supplier}
               </small>

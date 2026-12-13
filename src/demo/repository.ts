@@ -6,6 +6,10 @@ import {
   applyInventoryCommand,
   type InventoryCommand,
 } from "@/domain/inventory";
+import {
+  applyPurchaseCommand,
+  type PurchaseCommand,
+} from "@/domain/purchasing";
 import { applyCaseCommand, type CaseCommand } from "@/domain/cases";
 export const DEMO_STORAGE_KEY = "businessHubV08Demo";
 const EVENT = "business-hub-demo-change";
@@ -63,6 +67,10 @@ export function useDemoRepository() {
       cloud
         ? cloud.executeInventory(command)
         : updateDemoSnapshot((state) => applyInventoryCommand(state, command)),
+    executePurchase: async (command: PurchaseCommand) =>
+      cloud
+        ? cloud.executePurchase(command)
+        : updateDemoSnapshot((state) => applyPurchaseCommand(state, command)),
     executeCase: async (command: CaseCommand) =>
       cloud
         ? cloud.executeCase(command)

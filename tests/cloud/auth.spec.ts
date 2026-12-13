@@ -186,7 +186,7 @@ test("account navigation works on mobile and logout is available in legacy scree
   await expect(
     page.getByRole("button", { name: "Průběh zakázek", exact: true }),
   ).toBeVisible();
-  await page.goto("/prototype?view=purchases");
+  await page.goto("/prototype?view=deliveries");
   await expect(
     page.getByRole("button", { name: "Odhlásit se", exact: true }),
   ).toBeVisible();
@@ -268,4 +268,54 @@ test("inventory proposals use authenticated commands, persist once and reject st
     page.getByRole("button", { name: "Připravit doplnění (demo)" }),
   ).toBeDisabled();
   await expect(page.locator(".inventory-notice")).toBeEmpty();
+});
+
+test("purchasing commands persist manual proposals and simulation states while failed saves retain drafts", async ({
+  page,
+}) => {
+  expect(
+    (await page.request.post("/api/purchases", { data: {} })).status(),
+  ).toBe(401);
+  await page.goto("/login");
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill("tester@example.invalid");
+  await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
+  await page.getByRole("button", { name: "Přihlásit se" }).click();
+  await page.goto("/purchases");
+  await page.getByRole("button", { name: "+ Nový návrh" }).click();
+  await page.getByLabel("Množství", { exact: true }).fill("1,5");
+  await page.getByRole("button", { name: "Připravit návrh (demo)" }).click();
+  await expect(page.locator(".purchase-notice")).toContainText("Návrh uložen");
+  await expect(page).toHaveURL(/purchase=manual-/);
+  await expect(
+    page.getByRole("heading", { name: "Možný překryv nákupů" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Schválit nákup (demo)", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Potvrdit příjem (demo)", exact: true })
+    .click();
+  await page.reload();
+  await expect(
+    page.locator(".purchase-detail .purchase-badge").first(),
+  ).toHaveText("Přijato (demo)");
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  const saved = await (await page.request.get("/api/workspace")).json();
+  expect(saved.state.stock[0].qty).toBe(12);
+  await page.getByRole("button", { name: "+ Nový návrh" }).click();
+  await page.getByLabel("Množství", { exact: true }).fill("6");
+  await page.route("**/api/purchases", (route) =>
+    route.fulfill({ status: 409, json: { error: "Conflict" } }),
+  );
+  const before = page.url();
+  await page.getByRole("button", { name: "Připravit návrh (demo)" }).click();
+  await expect(page.locator(".purchase-error")).toBeVisible();
+  await expect(page.getByLabel("Množství", { exact: true })).toHaveValue("6");
+  await expect(page.locator(".purchase-notice")).toBeEmpty();
+  expect(page.url()).toBe(before);
+  await expect(
+    page.getByRole("button", { name: "Připravit návrh (demo)" }),
+  ).toBeDisabled();
 });

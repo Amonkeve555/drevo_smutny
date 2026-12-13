@@ -136,7 +136,7 @@ test("replenishment persists once, stays unapproved and hands off to the existin
   expect(state.stock[0].qty).toBe(12);
   await page.getByRole("link", { name: "Otevřít nákup ↗" }).click();
   await expect(page.locator("#view")).toContainText("48 m²");
-  await page.locator('[data-action="tab:3"]').first().click();
+  await page.getByRole("link", { name: "Sklad", exact: true }).click();
   await expect(page).toHaveURL(/\/inventory$/);
   await page.goto("/prototype?view=stock");
   await expect(page).toHaveURL(/\/inventory$/);

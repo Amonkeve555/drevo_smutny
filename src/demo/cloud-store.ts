@@ -1,5 +1,6 @@
 import { demoSchema, type DemoState } from "./schema";
 import type { InventoryCommand } from "@/domain/inventory";
+import type { PurchaseCommand } from "@/domain/purchasing";
 import type { CaseCommand } from "@/domain/cases";
 export type CloudSnapshot = {
   tenantId: string;
@@ -62,9 +63,12 @@ export class CloudStore {
   executeInventory(command: InventoryCommand) {
     return this.update((state) => state, command);
   }
+  executePurchase(command: PurchaseCommand) {
+    return this.update((state) => state, command);
+  }
   update(
     command: (state: DemoState) => DemoState,
-    caseCommand?: CaseCommand | InventoryCommand,
+    demoCommand?: CaseCommand | InventoryCommand | PurchaseCommand,
   ): Promise<SaveResult> {
     this.pending++;
     this.notify();
@@ -79,31 +83,33 @@ export class CloudStore {
           command(structuredClone(this.snapshot.state)),
         );
         const response = await this.fetcher(
-          caseCommand
-            ? caseCommand.kind === "replenish"
+          demoCommand
+            ? demoCommand.kind === "replenish"
               ? "/api/inventory"
-              : "/api/cases"
+              : demoCommand.kind.startsWith("purchase-")
+                ? "/api/purchases"
+                : "/api/cases"
             : "/api/workspace",
           {
-            method: caseCommand ? "POST" : "PUT",
+            method: demoCommand ? "POST" : "PUT",
             signal: AbortSignal.timeout(15000),
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(
-              caseCommand
-                ? { revision: this.snapshot.revision, command: caseCommand }
+              demoCommand
+                ? { revision: this.snapshot.revision, command: demoCommand }
                 : { revision: this.snapshot.revision, state },
             ),
           },
         );
         if (!response.ok) {
-          if (caseCommand && [400, 404].includes(response.status)) {
+          if (demoCommand && [400, 404].includes(response.status)) {
             const data = await response.json();
             return {
               state: null,
               error:
                 typeof data.error === "string"
                   ? data.error
-                  : "Zkontrolujte údaje zakázky.",
+                  : "Zkontrolujte zadané údaje.",
             };
           }
           this.failedWrite = true;
@@ -120,7 +126,7 @@ export class CloudStore {
         this.snapshot = {
           ...this.snapshot,
           revision: result.revision,
-          state: caseCommand ? demoSchema.parse(result.state) : state,
+          state: demoCommand ? demoSchema.parse(result.state) : state,
         };
         this.notify();
         return { state: this.snapshot.state, error: null };

@@ -40,3 +40,7 @@ Before the React port, twelve supplemental original screenshots captured all six
 ## Inventory slice (2026-12-13)
 
 The original stock views and complete workflow were checked at four widths before implementation. A supplemental original interaction test asserts the 48 m² low-stock replenishment proposal and unchanged inventory. Four separate React stock references are in `tests/baseline/inventory/`. Capture policy and the corrected supplier/idempotency behavior are recorded in [INVENTORY_MIGRATION.md](INVENTORY_MIGRATION.md); original references remain unchanged.
+
+## Purchasing slice (2026-12-13)
+
+Original purchase views and the complete workflow passed at four widths before implementation. A supplemental original interaction test characterizes manual draft creation and simulated approval. Four React purchasing screenshots are stored separately under `tests/baseline/purchasing/`; existing original/dashboard/inbox/case/inventory references are unchanged. Capture policy, links and possible-overlap semantics are documented in [PURCHASING_MIGRATION.md](PURCHASING_MIGRATION.md).
