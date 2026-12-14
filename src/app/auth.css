@@ -108,6 +108,7 @@
   border: 1px solid #e8e9f1;
   font-weight: 600;
 }
+.account-panel > a + a,
 .account-panel form {
   margin-top: 8px;
 }
