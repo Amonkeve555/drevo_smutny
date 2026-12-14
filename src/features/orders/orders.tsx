@@ -102,7 +102,7 @@ function OrderList({ state }: { state: DemoState }) {
         order.place,
       ].some((text) => text.toLocaleLowerCase("cs").includes(needle)),
   );
-  const blocked = busy || !!repository.error;
+  const blocked = busy || !!repository.error || repository.readOnly;
   return (
     <section className="orders-workspace" aria-label="Přehled zakázek">
       <div className="order-hero">
@@ -350,7 +350,7 @@ function OrderDetail({ id, state }: { id: string; state: DemoState }) {
     );
   const planned = orderIsPlanned(state, id),
     locked = order.status === "V rozvozu" || order.status === "Dokončeno";
-  const blocked = busy || !!repository.error;
+  const blocked = busy || !!repository.error || repository.readOnly;
   const run = async (command: OrderCommand | DeliveryCommand) => {
     if (blocked) return;
     setBusy(true);

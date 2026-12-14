@@ -26,7 +26,8 @@ export function Deliveries() {
     route = state.routeOrderIds!;
   const stops = route.map((id) => rows.find((row) => row.id === id)!);
   const movingLocked = stops.some((row) => row.order.status === "V rozvozu");
-  const blocked = busy || !!repository.error || distance !== null;
+  const blocked =
+    busy || !!repository.error || repository.readOnly || distance !== null;
   useEffect(() => {
     if (distance === null) return;
     const leave = (event: BeforeUnloadEvent) => {
@@ -181,7 +182,7 @@ export function Deliveries() {
           km={state.km}
           draft={distance}
           busy={busy}
-          error={!!repository.error}
+          error={!!repository.error || repository.readOnly}
           onChange={setDistance}
           onSave={() =>
             run({

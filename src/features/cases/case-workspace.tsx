@@ -121,7 +121,8 @@ function CaseDetail({ quoteId }: { quoteId: string }) {
   const section =
     sections.find(([key]) => key === params.get("section"))?.[0] ?? "overview";
   const locked = quote.state !== "Koncept";
-  const blocked = !!repository.error || pending > 0 || dirty;
+  const blocked =
+    !!repository.error || repository.readOnly || pending > 0 || dirty;
   const ready =
     !!order && ["Připraveno", "V rozvozu", "Dokončeno"].includes(order.status);
   const planned = !!order && orderIsPlanned(state, order.id!);

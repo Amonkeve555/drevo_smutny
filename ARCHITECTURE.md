@@ -1,5 +1,10 @@
 # Business Hub — Architecture and audit
 
+## Shared workspaces and role management — 2026-12-14
+
+The next v0.11 slice adds owner/operator/viewer permissions, manually shared invitations bound to verified recipient email, revocation, team metadata audit and explicit multi-company selection. Cloud commands, full saves, resets and history reads carry a server-checked selection scope; old unscoped RPCs fail after account enrollment. Personal fictional data stays separate. The team schema is installed in the existing Supabase project before application publication; hosted signed-in acceptance remains separate. Consequential approvals/outbox, private storage and the real-data security gate remain planned. See [implementation and rollout limits](docs/TEAM_ACCESS.md). Earlier entries below describe preceding slices.
+
+
 ## First release and v0.11 audit foundation — 2026-12-14
 
 The delivery/mail/assistant schemas are installed in the existing Supabase project and application commit `71bc463` is deployed to production. Anonymous checks confirmed public landing/login and protected workspace/API access; no hosted account was bulk converted/reset. The next implemented slice adds database-enforced workspace-save metadata and a Settings history page, with tenant-scoped read-only access and transactional rollback. This is an audit foundation, not action-specific approval/outbox or completion of v0.11. See [scope and rollout](docs/WORKSPACE_AUDIT.md). Earlier local-only deployment descriptions below are historical.

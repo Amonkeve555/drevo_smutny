@@ -1,6 +1,6 @@
 # v0.8 inbox and optional AI adapter — Validation record
 
-Current release/audit verification is recorded in [the final section](#two-stage-release-and-workspace-audit-foundation-2026-12-14); earlier sections are historical.
+Current team-access verification is recorded in [the final section](#shared-workspaces-and-role-management-2026-12-14); earlier sections are historical.
 
 Completed 2026-12-12 on macOS, Node 24, local Google Chrome, fictional data only. This supersedes the dashboard polish's 27-browser-check record; original parity evidence remains in the unchanged v0.7 references.
 
@@ -215,3 +215,20 @@ All business workflows use fictional isolated fixtures; no real mailbox, externa
 
 
 Final second-release checks: TypeScript, ESLint, Prettier, production build and all 65 archive hashes passed. The full 85-test production React regression suite passed in one final run without updating existing references. An earlier run exposed a transient missing document title during supplier navigation at 768px; explicit title readiness assertions were added before the accessibility audits. The targeted scenario then passed and the entire 85-test suite passed again. No accessibility rule, contrast requirement or screenshot threshold was relaxed. Both new audit reference images were inspected separately. The second release is published through the existing main-branch Vercel connection after schema installation; human hosted signed-in acceptance remains distinct from these checks.
+
+## Shared workspaces and role management (2026-12-14)
+
+Implemented locally; no hosted team migration, production deployment, real invitation or account membership change was performed. Current cloud code uses TeamRepository and selection-scoped RPCs. See [scope, enrollment and rollout](TEAM_ACCESS.md).
+
+Strict TypeScript, ESLint, Prettier, the production build and all 100 unit/domain/API/PostgreSQL tests passed. Five new team tests run the actual eight-migration chain and cover shared operator/viewer access, owner-only reset/management, verified exact invitation recipients, wrong/unverified/expired/revoked codes, request/payload binding and retry, accepted-code replay after removal, existing-member role preservation, co-owner promotion/demotion and last-owner protection. They also cover team revision CAS, selection A→B→A stale saves, forged scopes, legacy entry-point denial after enrollment, direct/private/anonymous access denial, scoped history and missing/stale/foreign scopes at the command boundary. These are isolated embedded PostgreSQL tests, not concurrent multi-connection load testing.
+
+All 18 cloud browser scenarios passed in production runtime with isolated fake Supabase Auth/Data APIs backed by actual SQL. The added two-account workflow verifies separate initial firms, manual invitation creation/acceptance, explicit selection without data movement, viewer write denial, hidden roster, removal, denied workspace reads and recovery to the recipient's original firm. Separate 1440/390px tests verify Axe including contrast, keyboard focus, reduced motion and screenshots. New team references were intentionally captured and visually inspected. Existing history references were intentionally updated and inspected for verified workspace identity/role in the shell. A subsequent normal cloud run compared references without updating them and passed. Original archives retain all 65 unchanged hashes.
+
+The full 85-test production React regression suite passed without updating existing local-demo references. Shared-access UI uses the verified selected company name while local mode retains its original fictional identity and workflows. No real mailbox, external email/order, paid model call or real business record was used. Hosted login/invitation acceptance with human accounts, private storage, consequential approvals/outbox and the real-data release gate remain separate.
+
+
+## Team-access production rollout (2026-12-14)
+
+The user authorized deployment. Team access was installed as `20261214092228`; the unchanged tested SQL was aligned to hosted history. RLS and authenticated mutation denial were verified for selections/invitations/team audit; invitation hashes have no authenticated SELECT grant. Public RPCs are invokers with anonymous execution denied, and private generic/renamed implementations deny authenticated execution. The security advisor returned only the pre-existing disabled leaked-password-protection Auth warning. The performance advisor identified a missing selection tenant-FK index; follow-up migration `20261214092441` adds it and the repeat check reports only unused-index INFO notices. No hosted account was enrolled, invited, converted or reset for validation. The application is published through the existing main-branch Vercel connection after schema installation. Human hosted signed-in acceptance remains separate.
+
+Final release checks: `npm ci` restored clean Node 24 dependencies without changing the lockfile (0 audit vulnerabilities), after duplicated local type directories interrupted an earlier build. The clean production build, ESLint, Prettier and all five team database/API tests passed again with the nine-migration chain. Existing full-suite evidence remains 100 unit/database/API tests, 85 local-production browser tests and 18 fake-cloud production scenarios. No original archive or existing local-demo reference changed in this deployment step.

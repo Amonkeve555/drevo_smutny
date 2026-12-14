@@ -1,3 +1,5 @@
+> Current cloud code uses scoped `list_team_audit` and `TeamRepository`; the original unscoped audit RPC fails after actor enrollment. Shared viewers may read their selected firm history. See [team access](TEAM_ACCESS.md). The description below records the original audit slice.
+
 # Workspace save audit — v0.11 foundation, 2026-12-14
 
 Hosted schema status (2026-12-14): installed in the existing authorized project `iqhuazzpyooqiyoqecbo`. Hosted metadata confirms RLS, SELECT-only authenticated grants, no anonymous RPC execution, no application execution of the trigger implementation and an enabled revision trigger. The local filename is aligned with the hosted migration version; the tested SQL body is unchanged. No account was bulk converted/reset or historical event backfilled.

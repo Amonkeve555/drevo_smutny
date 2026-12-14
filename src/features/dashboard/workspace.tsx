@@ -16,6 +16,8 @@ import { Deliveries } from "@/features/deliveries/deliveries";
 import { Purchasing } from "@/features/purchasing/purchasing";
 import { Inventory } from "@/features/inventory/inventory";
 import { CaseWorkspace } from "@/features/cases/case-workspace";
+import { TeamSettings } from "@/features/settings/team";
+import { roleLabels } from "@/domain/workspace-access";
 import { WorkspaceHistory } from "@/features/settings/history";
 export function Workspace({
   section = "overview",
@@ -58,7 +60,12 @@ export function Workspace({
         >
           {repository.cloud && (
             <div className="cloud-session">
-              <small>Soukromá ukázková firma · cloudové ukládání</small>
+              <small>
+                {repository.workspaceName ?? "Soukromá ukázková firma"} ·{" "}
+                {repository.role
+                  ? roleLabels[repository.role]
+                  : "cloudové ukládání"}
+              </small>
             </div>
           )}
           <div id="notice" role="status">
@@ -82,7 +89,9 @@ export function Workspace({
                 : section
             }
           >
-            {!repository.ready && repository.cloud ? (
+            {section === "team" ? (
+              <TeamSettings />
+            ) : !repository.ready && repository.cloud ? (
               <div className="card" role="status">
                 {repository.error
                   ? "Cloudová data nejsou dostupná. Obnovte stránku."

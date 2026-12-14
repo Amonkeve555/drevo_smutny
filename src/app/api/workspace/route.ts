@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { workspaceScopeSchema } from "@/domain/workspace-access";
 import { demoSchema } from "@/demo/schema";
 import { cloudEnabled, sameOrigin } from "@/server/supabase/config";
 import { serverSupabase } from "@/server/supabase/client";
@@ -12,7 +13,11 @@ const headers = { "Cache-Control": "private, no-store" };
 const reply = (data: unknown, status = 200) =>
   Response.json(data, { status, headers });
 const input = z
-  .object({ revision: z.number().int().nonnegative(), state: demoSchema })
+  .object({
+    revision: z.number().int().nonnegative(),
+    state: demoSchema,
+    scope: workspaceScopeSchema,
+  })
   .strict();
 export async function GET() {
   if (!cloudEnabled())
@@ -67,6 +72,7 @@ export async function PUT(request: Request) {
     const saved = await saveCloudWorkspace(
       parsed.data.revision,
       parsed.data.state,
+      parsed.data.scope,
     );
     const { error } = saved;
     if (error)

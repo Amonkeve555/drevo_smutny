@@ -30,6 +30,10 @@ export function WorkspaceHistory() {
           `/api/audit${before === null ? "" : `?before=${before}`}`,
           {
             cache: "no-store",
+            headers: {
+              "x-workspace-id": repository.tenantId ?? "",
+              "x-workspace-selection": String(repository.selectionVersion ?? 0),
+            },
             signal: AbortSignal.any([
               controller.signal,
               AbortSignal.timeout(15000),
@@ -51,7 +55,14 @@ export function WorkspaceHistory() {
       }
     })();
     return () => controller.abort();
-  }, [repository.cloud, repository.ready, before, requestKey]);
+  }, [
+    repository.cloud,
+    repository.ready,
+    repository.tenantId,
+    repository.selectionVersion,
+    before,
+    requestKey,
+  ]);
   return (
     <section
       className="settings-workspace history-workspace"

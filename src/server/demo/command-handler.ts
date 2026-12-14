@@ -1,9 +1,15 @@
 import { z } from "zod";
+import {
+  workspaceScopeSchema,
+  type WorkspaceScope,
+} from "@/domain/workspace-access";
 import type { DemoState } from "@/demo/schema";
 import { sameOrigin } from "@/server/supabase/config";
 
 export type DemoCommandSnapshot = {
   tenantId: string;
+  selectionVersion?: number;
+  role?: "owner" | "operator" | "viewer";
   revision: number;
   state: DemoState;
 };
@@ -12,6 +18,7 @@ export interface DemoCommandPersistence {
   save(
     revision: number,
     state: DemoState,
+    scope?: WorkspaceScope,
   ): Promise<{ revision: number | null; error: boolean; state?: DemoState }>;
 }
 export async function handleDemoCommand<Command>(
@@ -24,6 +31,7 @@ export async function handleDemoCommand<Command>(
     .object({
       revision: z.number().int().nonnegative().max(2147483646),
       command: commandSchema,
+      scope: workspaceScopeSchema.optional(),
     })
     .strict();
   const reply = (data: unknown, status = 200) =>
@@ -69,6 +77,15 @@ export async function handleDemoCommand<Command>(
   } catch {
     return reply({ error: "Neplatný požadavek." }, 400);
   }
+  if (current.data.role === "viewer")
+    return reply({ error: "Máte přístup pouze pro čtení." }, 403);
+  if (
+    current.data.selectionVersion !== undefined &&
+    (!parsed.scope ||
+      parsed.scope.tenantId !== current.data.tenantId ||
+      parsed.scope.selectionVersion !== current.data.selectionVersion)
+  )
+    return reply({ error: "Firma se změnila. Obnovte stránku." }, 409);
   if (parsed.revision !== current.data.revision)
     return reply({ error: "Data se změnila. Obnovte stránku." }, 409);
   let state: DemoState;
@@ -85,7 +102,7 @@ export async function handleDemoCommand<Command>(
       400,
     );
   }
-  const saved = await persistence.save(parsed.revision, state);
+  const saved = await persistence.save(parsed.revision, state, parsed.scope);
   if (saved.error)
     return reply({ error: "Změnu se nepodařilo potvrdit." }, 503);
   if (saved.revision === null)

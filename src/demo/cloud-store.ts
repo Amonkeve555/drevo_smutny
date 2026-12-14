@@ -1,3 +1,4 @@
+import type { TeamContext } from "@/domain/workspace-access";
 import { demoSchema, type DemoState } from "./schema";
 import type { InventoryCommand } from "@/domain/inventory";
 import type { PurchaseCommand } from "@/domain/purchasing";
@@ -7,6 +8,9 @@ import type { SettingsCommand } from "@/domain/settings";
 import type { AssistantCommand } from "@/domain/assistant";
 import type { CaseCommand } from "@/domain/cases";
 export type CloudSnapshot = {
+  selectionVersion?: number;
+  role?: "owner" | "operator" | "viewer";
+  workspaceName?: string;
   tenantId: string;
   revision: number;
   state: DemoState;
@@ -20,6 +24,24 @@ export class CloudStore {
   pending = 0;
   failedWrite = false;
   private loaded = false;
+  acceptAccess(context: TeamContext) {
+    if (
+      !this.snapshot ||
+      this.snapshot.tenantId !== context.scope.tenantId ||
+      this.snapshot.selectionVersion !== context.scope.selectionVersion
+    )
+      return;
+    if (!context.role) {
+      this.snapshot = null;
+      this.error = "Přístup do firmy byl odebrán.";
+    } else
+      this.snapshot = {
+        ...this.snapshot,
+        role: context.role,
+        workspaceName: context.name ?? "Pracovní prostor",
+      };
+    this.notify();
+  }
   async flush() {
     await this.queue;
     return !this.failedWrite;
@@ -101,7 +123,20 @@ export class CloudStore {
           state: null,
           error: this.error ?? "Data ještě nejsou načtena.",
         };
+      if (
+        this.snapshot.role === "viewer" ||
+        (demoCommand?.kind === "demo-reset" &&
+          this.snapshot.role &&
+          this.snapshot.role !== "owner")
+      )
+        return { state: null, error: "Pro tuto změnu nemáte oprávnění." };
       try {
+        const scope = this.snapshot.selectionVersion
+          ? {
+              tenantId: this.snapshot.tenantId,
+              selectionVersion: this.snapshot.selectionVersion,
+            }
+          : undefined;
         const state = demoSchema.parse(
           command(structuredClone(this.snapshot.state)),
         );
@@ -127,8 +162,12 @@ export class CloudStore {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(
               demoCommand
-                ? { revision: this.snapshot.revision, command: demoCommand }
-                : { revision: this.snapshot.revision, state },
+                ? {
+                    revision: this.snapshot.revision,
+                    command: demoCommand,
+                    scope,
+                  }
+                : { revision: this.snapshot.revision, state, scope },
             ),
           },
         );

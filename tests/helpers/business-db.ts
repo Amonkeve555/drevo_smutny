@@ -6,7 +6,7 @@ export const secondActor = "00000000-0000-4000-8000-000000000002";
 export async function businessDb() {
   const db = new PGlite();
   await db.exec(
-    `create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $f$;create function auth.jwt() returns jsonb language sql stable as $f$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $f$;grant usage on schema public,auth to anon,authenticated;grant execute on function auth.uid(),auth.jwt() to anon,authenticated;insert into auth.users values ('${firstActor}'),('${secondActor}');`,
+    `create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);create function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $f$;create function auth.jwt() returns jsonb language sql stable as $f$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $f$;grant usage on schema public,auth to anon,authenticated;grant execute on function auth.uid(),auth.jwt() to anon,authenticated;insert into auth.users values ('${firstActor}','owner@example.test',now()),('${secondActor}','member@example.test',now());`,
   );
   for (const name of [
     "20261212195436_business_hub_demo_workspaces.sql",
@@ -16,6 +16,8 @@ export async function businessDb() {
     "20261214074617_mail_records.sql",
     "20261214074634_assistant_records.sql",
     "20261214082149_workspace_audit.sql",
+    "20261214092228_team_access.sql",
+    "20261214092441_team_selection_index.sql",
   ])
     await db.exec(
       await readFile(
@@ -32,7 +34,59 @@ export async function businessDb() {
     await db.exec(`set role ${role === "anon" ? "anon" : "authenticated"}`);
   };
   const rpc: BusinessRpc = async (name, args = {}) => {
+    if (
+      [
+        "save_team_workspace",
+        "migrate_team_workspace",
+        "reset_team_workspace",
+        "list_team_audit",
+        "switch_team",
+        "manage_team",
+        "accept_team_invite",
+      ].includes(name)
+    ) {
+      const keys =
+        name === "accept_team_invite"
+          ? ["token_hash"]
+          : name === "switch_team"
+            ? ["expected_tenant", "expected_selection", "target_tenant"]
+            : name === "manage_team"
+              ? [
+                  "expected_tenant",
+                  "expected_selection",
+                  "expected_team_revision",
+                  "command",
+                ]
+              : name === "list_team_audit"
+                ? [
+                    "expected_tenant",
+                    "expected_selection",
+                    "before_revision",
+                    "page_size",
+                  ]
+                : [
+                    "expected_tenant",
+                    "expected_selection",
+                    "expected_revision",
+                    "payload",
+                  ];
+      try {
+        const result = await db.query<{ data: unknown }>(
+          `select public.${name}(${keys.map((_, i) => `$${i + 1}`).join(",")}) as data`,
+          keys.map((k) =>
+            ["payload", "command"].includes(k)
+              ? JSON.stringify(args[k])
+              : (args[k] ?? null),
+          ),
+        );
+        return { data: result.rows[0].data, error: null };
+      } catch (error) {
+        return { data: null, error };
+      }
+    }
     const signatures: Record<string, string> = {
+      get_team_workspace: "",
+      team_context: "",
       get_business_workspace: "",
       get_supply_workspace: "",
       get_delivery_workspace: "",
@@ -62,7 +116,7 @@ export async function businessDb() {
         `select public.${name}(${signatures[name]}) as data`,
         name === "list_workspace_audit"
           ? [args.before_revision ?? null, args.page_size ?? 25]
-          : name.startsWith("get_")
+          : name.startsWith("get_") || name === "team_context"
             ? []
             : [args.expected_revision, JSON.stringify(args.payload)],
       );

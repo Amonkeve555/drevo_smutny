@@ -62,7 +62,12 @@ export function ResetDemo() {
       </p>
       <Button
         ref={opener}
-        disabled={busy || !!repository.error || !repository.ready}
+        disabled={
+          busy ||
+          !!repository.error ||
+          !repository.canReset ||
+          !repository.ready
+        }
         onClick={open}
       >
         Obnovit ukázková data
@@ -149,7 +154,9 @@ export function ResetDemo() {
             </Button>
             <Button
               primary
-              disabled={busy || !!repository.error || !review}
+              disabled={
+                busy || !!repository.error || !repository.canReset || !review
+              }
               onClick={async () => {
                 if (!review) return;
                 setBusy(true);

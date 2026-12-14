@@ -5,12 +5,12 @@ import { PGlite } from "@electric-sql/pglite";
 const db = new PGlite();
 await db.exec(`
   create role anon; create role authenticated;
-  create schema auth; create table auth.users(id uuid primary key);
+  create schema auth; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
   create function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $f$;
   create function auth.jwt() returns jsonb language sql stable as $f$ select '{}'::jsonb $f$;
   grant usage on schema public,auth to anon,authenticated;
   grant execute on function auth.uid(),auth.jwt() to anon,authenticated;
-  insert into auth.users values ('00000000-0000-4000-8000-000000000001');
+  insert into auth.users values ('00000000-0000-4000-8000-000000000001','tester@example.invalid',now()),('00000000-0000-4000-8000-000000000002','member@example.invalid',now());
 `);
 for (const name of [
   "20261212195436_business_hub_demo_workspaces.sql",
@@ -20,6 +20,8 @@ for (const name of [
   "20261214074617_mail_records.sql",
   "20261214074634_assistant_records.sql",
   "20261214082149_workspace_audit.sql",
+  "20261214092228_team_access.sql",
+  "20261214092441_team_selection_index.sql",
 ]) {
   await db.exec(
     await readFile(
@@ -41,19 +43,29 @@ const user = {
   identities: [],
   created_at: new Date().toISOString(),
 };
-const jwt = [
-  Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString(
-    "base64url",
-  ),
-  Buffer.from(
-    JSON.stringify({
-      sub: id,
-      exp: Math.floor(Date.now() / 1000) + 3600,
-      role: "authenticated",
-    }),
-  ).toString("base64url"),
-  "fixture-signature",
-].join(".");
+const users = [
+  user,
+  {
+    ...user,
+    id: "00000000-0000-4000-8000-000000000002",
+    email: "member@example.invalid",
+  },
+];
+const tokens = users.map((u) =>
+  [
+    Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString(
+      "base64url",
+    ),
+    Buffer.from(
+      JSON.stringify({
+        sub: u.id,
+        exp: Math.floor(Date.now() / 1000) + 3600,
+        role: "authenticated",
+      }),
+    ).toString("base64url"),
+    "fixture-signature",
+  ].join("."),
+);
 createServer(async (req, res) => {
   let raw = "";
   for await (const chunk of req) raw += chunk;
@@ -65,7 +77,8 @@ createServer(async (req, res) => {
   };
   if (path === "/health") return reply({ ok: true });
   if (path === "/auth/v1/token") {
-    if (body.email !== user.email || body.password !== "fixture-password-only")
+    const index = users.findIndex((u) => u.email === body.email);
+    if (index < 0 || body.password !== "fixture-password-only")
       return reply(
         {
           error: "invalid_grant",
@@ -74,19 +87,23 @@ createServer(async (req, res) => {
         400,
       );
     return reply({
-      access_token: jwt,
+      access_token: tokens[index],
       refresh_token: "fixture-refresh-token",
       expires_in: 3600,
       token_type: "bearer",
-      user,
+      user: users[index],
     });
   }
-  const token = req.headers.authorization === `Bearer ${jwt}`;
-  if (!token) return reply({ message: "Unauthorized" }, 401);
-  if (path === "/auth/v1/user") return reply(user);
+  const index = tokens.findIndex(
+    (t) => req.headers.authorization === `Bearer ${t}`,
+  );
+  if (index < 0) return reply({ message: "Unauthorized" }, 401);
+  if (path === "/auth/v1/user") return reply(users[index]);
   if (path === "/auth/v1/logout") return reply({});
   const name = path.replace("/rest/v1/rpc/", "");
   const signatures = {
+    get_team_workspace: "",
+    team_context: "",
     get_business_workspace: "",
     get_supply_workspace: "",
     get_delivery_workspace: "",
@@ -111,18 +128,59 @@ createServer(async (req, res) => {
     migrate_business_workspace: "$1::integer,$2::jsonb",
     reset_business_workspace: "$1::integer,$2::jsonb",
   };
+  const scopedKeys = {
+    save_team_workspace: [
+      "expected_tenant",
+      "expected_selection",
+      "expected_revision",
+      "payload",
+    ],
+    migrate_team_workspace: [
+      "expected_tenant",
+      "expected_selection",
+      "expected_revision",
+      "payload",
+    ],
+    reset_team_workspace: [
+      "expected_tenant",
+      "expected_selection",
+      "expected_revision",
+      "payload",
+    ],
+    list_team_audit: [
+      "expected_tenant",
+      "expected_selection",
+      "before_revision",
+      "page_size",
+    ],
+    manage_team: [
+      "expected_tenant",
+      "expected_selection",
+      "expected_team_revision",
+      "command",
+    ],
+    switch_team: ["expected_tenant", "expected_selection", "target_tenant"],
+    accept_team_invite: ["token_hash"],
+  };
+  if (scopedKeys[name])
+    signatures[name] = scopedKeys[name].map((_, i) => `$${i + 1}`).join(",");
   if (!path.startsWith("/rest/v1/rpc/") || !Object.hasOwn(signatures, name))
     return reply({ error: "Not found" }, 404);
   const run = queue.then(() =>
     db.transaction(async (tx) => {
       await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [
-        id,
+        users[index].id,
       ]);
       await tx.exec("set local role authenticated");
-      const args =
-        name === "list_workspace_audit"
+      const args = scopedKeys[name]
+        ? scopedKeys[name].map((k) =>
+            ["payload", "command"].includes(k)
+              ? JSON.stringify(body[k])
+              : (body[k] ?? null),
+          )
+        : name === "list_workspace_audit"
           ? [body.before_revision ?? null, body.page_size ?? 25]
-          : name.startsWith("get_")
+          : name.startsWith("get_") || name === "team_context"
             ? []
             : [
                 body.expected_revision,

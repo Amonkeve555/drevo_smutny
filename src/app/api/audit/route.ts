@@ -1,3 +1,4 @@
+import { workspaceScopeSchema } from "@/domain/workspace-access";
 import { cloudEnabled } from "@/server/supabase/config";
 import { serverSupabase } from "@/server/supabase/client";
 import { handleAuditRead } from "@/server/audit/handler";
@@ -18,7 +19,14 @@ export async function GET(request: Request) {
       } = await client.auth.getUser();
       if (!user || error || user.is_anonymous)
         return { status: 401, data: null };
-      const result = await client.rpc("list_workspace_audit", {
+      const scope = workspaceScopeSchema.safeParse({
+        tenantId: request.headers.get("x-workspace-id"),
+        selectionVersion: Number(request.headers.get("x-workspace-selection")),
+      });
+      if (!scope.success) return { status: 409, data: null };
+      const result = await client.rpc("list_team_audit", {
+        expected_tenant: scope.data.tenantId,
+        expected_selection: scope.data.selectionVersion,
         before_revision: before,
         page_size: pageSize,
       });

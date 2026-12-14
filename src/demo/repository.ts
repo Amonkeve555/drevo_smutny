@@ -68,6 +68,12 @@ export function useDemoRepository() {
       ? { state: cloud.snapshot?.state ?? snapshot.state, error: cloud.error }
       : {}),
     cloud: !!cloud,
+    readOnly: cloud?.snapshot?.role === "viewer",
+    canReset: !cloud || cloud.snapshot?.role === "owner",
+    workspaceName: cloud?.snapshot?.workspaceName,
+    role: cloud?.snapshot?.role,
+    tenantId: cloud?.snapshot?.tenantId,
+    selectionVersion: cloud?.snapshot?.selectionVersion,
     ready: cloud ? ready && !!cloud.snapshot : ready,
     save: async (state: DemoState) =>
       cloud ? (await cloud.update(() => state)).error : saveDemoSnapshot(state),

@@ -33,9 +33,7 @@ test("login gates data, cookie sessions persist drafts across browsers, stable R
   await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
   await page.getByRole("button", { name: "Přihlásit se" }).click();
   await expect(page).toHaveURL("http://127.0.0.1:3000/");
-  await expect(
-    page.getByText("Soukromá ukázková firma · cloudové ukládání"),
-  ).toBeVisible();
+  await expect(page.getByText("Ukázková firma · Vlastník")).toBeVisible();
   const cookies = await page.context().cookies();
   expect(
     cookies
@@ -642,14 +640,28 @@ test("normalized cloud quotation workflow persists revisions, purchasing, delive
   tamperedPurchase.state.purchases[0].quantity = 999;
   const deniedPurchase = await page.request.put("/api/workspace", {
     headers: { origin: "http://127.0.0.1:3000" },
-    data: { revision: saved.revision, state: tamperedPurchase.state },
+    data: {
+      revision: saved.revision,
+      scope: {
+        tenantId: saved.tenantId,
+        selectionVersion: saved.selectionVersion,
+      },
+      state: tamperedPurchase.state,
+    },
   });
   expect(deniedPurchase.status()).toBe(503);
   // The older compatibility PUT cannot rewrite a sealed historical version.
   saved.state.quotes[0].approvedRevisions[0].lines[0].price = 1;
   const denied = await page.request.put("/api/workspace", {
     headers: { origin: "http://127.0.0.1:3000" },
-    data: { revision: saved.revision, state: saved.state },
+    data: {
+      revision: saved.revision,
+      scope: {
+        tenantId: saved.tenantId,
+        selectionVersion: saved.selectionVersion,
+      },
+      state: saved.state,
+    },
   });
   expect(denied.status()).toBe(503);
   const retained = await (await page.request.get("/api/workspace")).json();
@@ -704,7 +716,14 @@ test("cloud inbox stores multiple accounts and filters by recipient address inde
   });
   const saved = await page.request.put("/api/workspace", {
     headers: { origin: "http://127.0.0.1:3000" },
-    data: { revision: before.revision, state },
+    data: {
+      revision: before.revision,
+      scope: {
+        tenantId: before.tenantId,
+        selectionVersion: before.selectionVersion,
+      },
+      state,
+    },
   });
   expect(saved.status()).toBe(200);
   await page.goto("/inbox");
@@ -769,6 +788,10 @@ test("assistant commands persist stable turns, reject forged answers, retain fai
         headers: { origin: "http://127.0.0.1:3000" },
         data: {
           revision: saved.revision,
+          scope: {
+            tenantId: saved.tenantId,
+            selectionVersion: saved.selectionVersion,
+          },
           command: {
             kind: "assistant-ask",
             requestId: "forged",
@@ -783,6 +806,10 @@ test("assistant commands persist stable turns, reject forged answers, retain fai
     headers: { origin: "http://127.0.0.1:3000" },
     data: {
       revision: saved.revision,
+      scope: {
+        tenantId: saved.tenantId,
+        selectionVersion: saved.selectionVersion,
+      },
       command: { kind: "assistant-ask", requestId: turn.id, question: turn.q },
     },
   });
@@ -827,11 +854,22 @@ test("audit API exposes only committed metadata and keeps history after a review
     headers: { origin: "http://127.0.0.1:3000" },
     data: {
       revision: before.revision,
+      scope: {
+        tenantId: before.tenantId,
+        selectionVersion: before.selectionVersion,
+      },
       state: { ...before.state, km: before.state.km + 1 },
     },
   });
   expect(saved.status()).toBe(200);
-  const audit = await (await page.request.get("/api/audit?limit=2")).json();
+  const audit = await (
+    await page.request.get("/api/audit?limit=2", {
+      headers: {
+        "x-workspace-id": before.tenantId,
+        "x-workspace-selection": String(before.selectionVersion),
+      },
+    })
+  ).json();
   expect(audit.items[0].revision).toBe(before.revision + 1);
   expect(Object.keys(audit.items[0]).sort()).toEqual([
     "actor_id",
@@ -859,7 +897,14 @@ test("audit API exposes only committed metadata and keeps history after a review
     .getByRole("button", { name: "Ano, obnovit data", exact: true })
     .click();
   await expect(page.getByRole("dialog")).not.toBeVisible();
-  const after = await (await page.request.get("/api/audit?limit=100")).json();
+  const after = await (
+    await page.request.get("/api/audit?limit=100", {
+      headers: {
+        "x-workspace-id": before.tenantId,
+        "x-workspace-selection": String(before.selectionVersion),
+      },
+    })
+  ).json();
   expect(
     after.items.some(
       (item: { revision: number }) => item.revision === before.revision + 1,

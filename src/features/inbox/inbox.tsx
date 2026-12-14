@@ -282,6 +282,7 @@ export function Inbox() {
                   Návrh odpovědi
                 </label>
                 <textarea
+                  readOnly={repository.readOnly}
                   id="draft"
                   aria-describedby="draft-help"
                   rows={7}
@@ -316,7 +317,11 @@ export function Inbox() {
                   <Button
                     primary
                     disabled={
-                      pending || !draft.trim() || approved || !!repository.error
+                      pending ||
+                      !draft.trim() ||
+                      approved ||
+                      !!repository.error ||
+                      repository.readOnly
                     }
                     onClick={approve}
                   >
@@ -325,7 +330,9 @@ export function Inbox() {
                       : "Schválit odpověď (demo)"}
                   </Button>
                   <Button
-                    disabled={pending || !!repository.error}
+                    disabled={
+                      pending || !!repository.error || repository.readOnly
+                    }
                     onClick={openQuote}
                   >
                     {existing ? "Otevřít kalkulaci" : "Vytvořit kalkulaci"}{" "}

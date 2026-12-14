@@ -13,6 +13,7 @@ export async function POST(request: Request) {
     );
   return handleSettingsCommand(request, {
     read: readCloudWorkspace,
-    save: (revision, state) => saveCloudWorkspace(revision, state, true),
+    save: (revision, state, scope) =>
+      saveCloudWorkspace(revision, state, scope, true),
   });
 }

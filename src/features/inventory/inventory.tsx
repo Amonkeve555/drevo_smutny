@@ -333,7 +333,9 @@ export function Inventory() {
                   ) : (
                     <Button
                       primary
-                      disabled={pending || !!repository.error}
+                      disabled={
+                        pending || !!repository.error || repository.readOnly
+                      }
                       onClick={prepare}
                     >
                       {pending ? "Ukládání…" : "Připravit doplnění (demo)"}

@@ -74,6 +74,7 @@ export function AccountMenu() {
         >
           <small>PŘIHLÁŠENÝ ÚČET</small>
           <strong>{account.email}</strong>
+          <a href="/settings/team">Firma a tým</a>
           <a href="/welcome">
             Úvodní stránka <span aria-hidden="true">↗</span>
           </a>

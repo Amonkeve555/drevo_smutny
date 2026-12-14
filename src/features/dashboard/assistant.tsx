@@ -185,7 +185,7 @@ export function Assistant({
           {chatPrompts.map((prompt) => (
             <Button
               key={prompt}
-              disabled={ai.pending || saving}
+              disabled={ai.pending || saving || repository.readOnly}
               onClick={() => void ask(prompt)}
             >
               {prompt}
@@ -215,7 +215,7 @@ export function Assistant({
         {ai.status?.enabled && (
           <Button
             className="ai-mode-toggle"
-            disabled={ai.pending || saving}
+            disabled={ai.pending || saving || repository.readOnly}
             aria-pressed={apiMode}
             onClick={() => setApiMode(!apiMode)}
           >
@@ -243,7 +243,7 @@ export function Assistant({
             className="primary"
             aria-label="Odeslat dotaz"
             type="submit"
-            disabled={ai.pending || saving}
+            disabled={ai.pending || saving || repository.readOnly}
           >
             ↑
           </button>
@@ -255,7 +255,7 @@ export function Assistant({
         </small>
         <div className="assistant-connection">
           <Button
-            disabled={ai.pending || saving}
+            disabled={ai.pending || saving || repository.readOnly}
             onClick={async () => {
               if (working.current) return;
               working.current = true;

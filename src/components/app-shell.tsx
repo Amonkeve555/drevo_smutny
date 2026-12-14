@@ -6,6 +6,11 @@ import { Icon } from "./icon";
 import { Button } from "./ui";
 import { AccountMenu } from "./account-menu";
 const pageCopy = {
+  team: [
+    "NASTAVENÍ / PŘÍSTUP",
+    "Firma a tým",
+    "Pracovní prostory, členové a oprávnění.",
+  ],
   history: [
     "NASTAVENÍ / PRACOVNÍ PROSTOR",
     "Historie změn",
@@ -83,11 +88,15 @@ export function AppShell({
   onChatToggle: () => void;
 }) {
   const cloud = useCloudStore();
+  const companyName = cloud
+    ? (cloud.snapshot?.workspaceName ?? "Pracovní prostor")
+    : "Dřevo Smutný";
   const settingsSection = [
     "settings",
     "suppliers",
     "ai-settings",
     "history",
+    "team",
   ].includes(section);
   const activeNav =
     section === "deliveries"
@@ -220,9 +229,9 @@ export function AppShell({
           </div>
         </nav>
         <div className="workspace">
-          <div className="avatar">DS</div>
+          <div className="avatar">{cloud ? "BH" : "DS"}</div>
           <div>
-            <b>Dřevo Smutný</b>
+            <b>{companyName}</b>
             <small>Ukázková firma</small>
           </div>
           <span className="workspace-dot" aria-hidden="true" />
@@ -232,7 +241,7 @@ export function AppShell({
         <div className="topbar">
           <div>
             <span className="breadcrumb-prefix">Pracovní prostor / </span>
-            <b>Dřevo Smutný</b>
+            <b>{companyName}</b>
           </div>
           <div className="top-actions">
             <span className="demo">Demo prostředí</span>

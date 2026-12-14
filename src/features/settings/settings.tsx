@@ -38,6 +38,11 @@ export function Settings() {
             Úvodní stránka a účet ↗
           </Link>
           {repository.cloud && (
+            <Link className="button" href="/settings/team">
+              Firma a tým ↗
+            </Link>
+          )}
+          {repository.cloud && (
             <Link className="button" href="/settings/history">
               Historie změn ↗
             </Link>

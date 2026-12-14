@@ -168,7 +168,7 @@ export function Purchasing() {
         <PurchaseForm
           state={repository.state}
           open={formOpen}
-          blocked={busy || !!repository.error}
+          blocked={busy || !!repository.error || repository.readOnly}
           onClose={() => {
             setFormOpen(false);
             document
@@ -333,7 +333,7 @@ export function Purchasing() {
           {selected ? (
             <PurchaseDetail
               row={selected}
-              blocked={busy || !!repository.error}
+              blocked={busy || !!repository.error || repository.readOnly}
               onRun={run}
               onSelect={select}
               feedback={feedbackTarget === "detail" ? feedback : undefined}
