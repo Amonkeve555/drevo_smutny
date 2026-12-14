@@ -15,6 +15,7 @@ import {
   type DeliveryCommand,
 } from "@/domain/deliveries";
 import { applyOrderCommand, type OrderCommand } from "@/domain/orders";
+import { applyCatalogCommand, type CatalogCommand } from "@/domain/catalog";
 import { applySettingsCommand, type SettingsCommand } from "@/domain/settings";
 import { applyCaseCommand, type CaseCommand } from "@/domain/cases";
 import {
@@ -100,6 +101,10 @@ export function useDemoRepository() {
       cloud
         ? cloud.executeOrder(command)
         : updateDemoSnapshot((state) => applyOrderCommand(state, command)),
+    executeCatalog: async (command: CatalogCommand) =>
+      cloud
+        ? cloud.executeCatalog(command)
+        : updateDemoSnapshot((state) => applyCatalogCommand(state, command)),
     executeSettings: async (command: SettingsCommand) =>
       cloud ? cloud.executeSettings(command) : updateSettingsSnapshot(command),
     executeCase: async (command: CaseCommand) =>

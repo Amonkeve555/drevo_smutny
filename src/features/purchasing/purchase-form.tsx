@@ -3,7 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import type { DemoState } from "@/demo/schema";
 import { Button, Card } from "@/components/ui";
 import { getProducts } from "@/demo/case-adapter";
-import { demoSuppliers, type ManualPurchaseCommand } from "@/domain/purchasing";
+import {
+  materialUnits,
+  supplierNames,
+  type ManualPurchaseCommand,
+  type MaterialUnit,
+} from "@/domain/purchasing";
 export function PurchaseForm({
   state,
   open,
@@ -21,8 +26,12 @@ export function PurchaseForm({
   const [productId, setProductId] = useState("larch-decking");
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
-  const [unit, setUnit] = useState<"ks" | "m²" | "bal">("ks");
-  const [supplier, setSupplier] = useState<string>(demoSuppliers[0]);
+  const [unit, setUnit] = useState<MaterialUnit>("ks");
+  const suppliers = supplierNames(state);
+  const [chosenSupplier, setSupplier] = useState<string>("");
+  const supplier = suppliers.includes(chosenSupplier)
+    ? chosenSupplier
+    : (suppliers[0] ?? "");
   const requestId = useRef<string | null>(null);
   const first = useRef<HTMLSelectElement>(null);
   const product = demoProducts.find((product) => product.id === productId);
@@ -66,8 +75,8 @@ export function PurchaseForm({
             productId: product?.id ?? null,
             name: product?.name ?? name,
             quantity: amount,
-            unit: (product?.unit ?? unit) as "ks" | "m²" | "bal",
-            supplier: supplier as (typeof demoSuppliers)[number],
+            unit: (product?.unit ?? unit) as MaterialUnit,
+            supplier,
           });
           if (ok) {
             setAmount("");
@@ -139,9 +148,11 @@ export function PurchaseForm({
                 setUnit(event.target.value as typeof unit);
               }}
             >
-              <option value="ks">ks</option>
-              <option value="m²">m²</option>
-              <option value="bal">bal</option>
+              {materialUnits.map((item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ))}
             </select>
           </label>
           <label>
@@ -153,8 +164,8 @@ export function PurchaseForm({
                 setSupplier(event.target.value);
               }}
             >
-              {demoSuppliers.map((supplier) => (
-                <option key={supplier}>{supplier}</option>
+              {suppliers.map((name) => (
+                <option key={name}>{name}</option>
               ))}
             </select>
           </label>
@@ -162,7 +173,12 @@ export function PurchaseForm({
             <Button
               primary
               type="submit"
-              disabled={blocked || !amount.trim() || (!product && !name.trim())}
+              disabled={
+                blocked ||
+                !supplier ||
+                !amount.trim() ||
+                (!product && !name.trim())
+              }
             >
               Připravit návrh (demo)
             </Button>

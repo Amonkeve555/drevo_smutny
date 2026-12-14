@@ -201,6 +201,10 @@ export function applyCaseCommand(
       const line = quote.lines.find((line) => line.id === command.lineId);
       if (!line) throw new Error("Položka už není dostupná.");
       const product = productById(command.productId, state);
+      if (product.legacyIndex < 0)
+        throw new Error(
+          "Nově přidanou skladovou položku zatím nelze použít v kalkulaci.",
+        );
       Object.assign(line, {
         pid: product.legacyIndex,
         price: product.price,
@@ -210,6 +214,10 @@ export function applyCaseCommand(
     }
     case "add-line": {
       const product = productById(command.productId, state);
+      if (product.legacyIndex < 0)
+        throw new Error(
+          "Nově přidanou skladovou položku zatím nelze použít v kalkulaci.",
+        );
       let number = quote.lineSequence ?? 1;
       while (
         quote.lines.some((line) => line.id === `${quote.id}-line-${number}`)

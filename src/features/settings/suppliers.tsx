@@ -2,13 +2,16 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
-import { Card } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
 import { supplierHref, supplierRows } from "@/domain/suppliers";
+import { AddSupplierForm } from "@/features/catalog/add-forms";
 export function Suppliers() {
   const repository = useDemoRepository(),
     params = useSearchParams();
   const [query, setQuery] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [notice, setNotice] = useState("");
   const rows = supplierRows(repository.state),
     selected = rows.find((supplier) => supplier.id === params.get("supplier"));
   const navigating = useRef(false);
@@ -43,16 +46,43 @@ export function Suppliers() {
         <div>
           <div className="eyebrow">FIREMNÍ ZNALOSTI</div>
           <h2>Dodavatelé v souvislostech</h2>
-          <p>Sortiment a nákupní návrhy z fiktivního adresáře.</p>
+          <p>Sortiment a nákupní návrhy z adresáře firmy.</p>
         </div>
-        <Link className="button" href="/settings">
-          ← Nastavení
-        </Link>
+        <div className="catalog-hero-actions">
+          {!repository.readOnly && (
+            <Button
+              primary
+              aria-expanded={adding}
+              onClick={() => {
+                setNotice("");
+                setAdding(!adding);
+              }}
+            >
+              + Přidat dodavatele
+            </Button>
+          )}
+          <Link className="button" href="/settings">
+            ← Nastavení
+          </Link>
+        </div>
       </div>
       <p className="settings-muted settings-directory-note">
-        Pouze ukázkový adresář. Neobsahuje skutečné kontakty a s dodavateli
-        nekomunikuje.
+        Adresář neobsahuje kontakty a s dodavateli nekomunikuje. Používejte
+        zatím jen smyšlená data.
       </p>
+      <AddSupplierForm
+        open={adding}
+        onClose={() => setAdding(false)}
+        onAdded={(name) => {
+          setAdding(false);
+          setNotice(`Dodavatel ${name} je uložen.`);
+        }}
+      />
+      {notice && (
+        <p className="inventory-notice" role="status">
+          {notice}
+        </p>
+      )}
       <label className="settings-search">
         Hledat dodavatele nebo materiál
         <input
@@ -71,7 +101,11 @@ export function Suppliers() {
             >
               <div className="settings-card-heading">
                 <span className="settings-category">{supplier.focus}</span>
-                <span className="settings-badge">Fiktivní</span>
+                <span className="settings-badge">
+                  {supplier.id === "supplier-a" || supplier.id === "supplier-b"
+                    ? "Ukázka"
+                    : "Přidáno"}
+                </span>
               </div>
               <h3>{supplier.name}</h3>
               <p className="settings-muted">{supplier.description}</p>

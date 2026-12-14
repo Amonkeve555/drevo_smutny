@@ -14,6 +14,12 @@ export const demoSuppliers = [
   "Dodavatel A – dřevo",
   "Dodavatel B – stavebniny",
 ] as const;
+/** Units for manual proposals and user-added stock items. */
+export const materialUnits = ["ks", "m", "m²", "m³", "bal", "kg"] as const;
+export type MaterialUnit = (typeof materialUnits)[number];
+/** Current directory names; legacy snapshots fall back to the fixed fixture labels. */
+export const supplierNames = (state: DemoState) =>
+  state.suppliers?.map((supplier) => supplier.name) ?? [...demoSuppliers];
 export type PurchaseStatus = "proposed" | "approved" | "received";
 export type Purchase = DemoState["purchases"][number];
 /** Optimistic payload comparison for local edits as well as cloud revision CAS. Not an external approval token. */
@@ -118,8 +124,8 @@ const manual = z
       .nullable(),
     name: z.string().trim().min(1).max(200),
     quantity: z.string().max(30),
-    unit: z.enum(["ks", "m²", "bal"]),
-    supplier: z.enum(demoSuppliers),
+    unit: z.enum(materialUnits),
+    supplier: z.string().trim().min(1).max(200),
   })
   .strict();
 export const purchaseCommandSchema = z.discriminatedUnion("kind", [
@@ -155,6 +161,11 @@ export function applyPurchaseCommand(
       throw new Error("Nákup služby není v této ukázce dostupný.");
     if (product && product.unit !== command.unit)
       throw new Error("Jednotka neodpovídá materiálu.");
+    const supplier = state.suppliers?.find(
+      (item) => item.name === command.supplier,
+    );
+    if (!supplierNames(state).includes(command.supplier))
+      throw new Error("Vybraný dodavatel není v adresáři.");
     const amount = parseCaseNumber(command.quantity, true);
     const creationKey = JSON.stringify([
       product?.id ?? null,
@@ -184,6 +195,7 @@ export function applyPurchaseCommand(
       unit: command.unit,
       qty: `${amount} ${command.unit}`,
       supplier: command.supplier,
+      ...(supplier ? { supplierId: supplier.id } : {}),
       approved: false,
     });
     return demoSchema.parse(state);
