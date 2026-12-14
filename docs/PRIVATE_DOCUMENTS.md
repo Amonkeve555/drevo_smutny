@@ -1,6 +1,6 @@
 # Private company documents and order attachments
 
-Implemented 2026-12-14 as the next v0.11 slice. Not yet installed in the hosted project: install migration `20261214160000_private_documents.sql` before publishing the application. Use only fictional files until the real-data security gate is accepted.
+Implemented 2026-12-14 as the next v0.11 slice. Migration `20261214152952_private_documents.sql` is installed in the existing hosted project (2026-12-14) before application publication. Use only fictional files until the real-data security gate is accepted.
 
 ## Behavior
 

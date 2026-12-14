@@ -26,7 +26,7 @@ for (const name of [
   "20261214125800_empty_workspaces.sql",
   "20261214125923_approval_fk_indexes.sql",
   "20261214142114_outbox_processing.sql",
-  "20261214160000_private_documents.sql",
+  "20261214152952_private_documents.sql",
 ]) {
   await db.exec(
     await readFile(
