@@ -27,6 +27,7 @@ for (const name of [
   "20261214125923_approval_fk_indexes.sql",
   "20261214142114_outbox_processing.sql",
   "20261214152952_private_documents.sql",
+  "20261214161739_access_review_retention.sql",
   "20261214163000_catalog_additions.sql",
 ]) {
   await db.exec(
@@ -175,6 +176,8 @@ createServer(async (req, res) => {
     ],
     download_document: ["expected_tenant", "expected_selection", "document"],
     mutate_document: ["expected_tenant", "expected_selection", "command"],
+    get_access_review: ["expected_tenant", "expected_selection"],
+    manage_access_review: ["expected_tenant", "expected_selection", "command"],
     list_action_proposals: [
       "expected_tenant",
       "expected_selection",

@@ -33,7 +33,9 @@ for (const [width, height] of [
     await page.getByRole("button", { name: "+ Přidat dodavatele" }).click();
     await page.getByLabel("Název dodavatele").fill("pila novák (fiktivní)");
     await page.getByRole("button", { name: "Uložit dodavatele" }).click();
-    await expect(page.locator(".catalog-form [role=alert]")).toContainText("už existuje");
+    await expect(page.locator(".catalog-form [role=alert]")).toContainText(
+      "už existuje",
+    );
     await expect(page.getByLabel("Název dodavatele")).toHaveValue(
       "pila novák (fiktivní)",
     );

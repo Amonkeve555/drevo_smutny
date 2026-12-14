@@ -21,6 +21,7 @@ import { roleLabels } from "@/domain/workspace-access";
 import { ActionSettings } from "@/features/settings/actions";
 import { WorkspaceHistory } from "@/features/settings/history";
 import { CompanyDocuments } from "@/features/settings/documents";
+import { AccessReviewSettings } from "@/features/settings/access-review";
 export function Workspace({
   section = "overview",
   quoteId,
@@ -109,6 +110,8 @@ export function Workspace({
               <Settings />
             ) : section === "actions" ? (
               <ActionSettings />
+            ) : section === "access" ? (
+              <AccessReviewSettings />
             ) : section === "documents" ? (
               <CompanyDocuments />
             ) : section === "history" ? (
