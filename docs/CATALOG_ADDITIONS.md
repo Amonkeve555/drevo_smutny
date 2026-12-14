@@ -14,7 +14,7 @@ Requested by the user: "add suppliers" and "add goods to stock". This slice lets
 - Commands `catalog-add-supplier` / `catalog-add-product` go through `/api/catalog` (cloud) or the local demo snapshot. IDs are `supplier-<requestId>` / `product-<requestId>`; an exact retry is a no-op, a reused request ID with other content fails.
 - Migration `20261214164940_catalog_additions.sql` patches `write_supply_records`: payload rows with existing IDs must equal stored rows, missing rows still fail, and only new IDs are inserted. It validates new names/units, rejects services and duplicate supplier names, widens `stock_slot` to 0–999, and on fictional reset removes added entries after clearing purchases.
 - The opening balance is a snapshot (like existing balances), not a receipt, stock movement or reservation.
-- Quote lines still reference the six fixture products by legacy position, so added goods cannot be used in calculations yet (UI hides them, the domain rejects them).
+- Quote lines may use any good of the company. Lines for the six fixture products keep their legacy position (`pid`); lines for added goods carry `productId` instead (exactly one of the two). The database stores `product_id` for both and keeps each line's unit equal to the product unit through a composite FK `(tenant_id, product_id, unit)` (migration `20261214200116_quote_catalog_goods`).
 - Editing and deleting: see the section below. Real data remains future work.
 
 ## Validation
@@ -37,6 +37,7 @@ Requested by the user: edit and delete suppliers and goods.
 - Supplier detail → **Upravit údaje** (name, focus, description) and **Smazat dodavatele** (two-step confirm). Inventory detail → **Upravit položku** (name, unit, supplier, stock quantity/minimum, prices) and **Smazat položku**.
 - Approved (simulated) purchases are immutable, so a supplier linked to one cannot be renamed or deleted, and goods in one cannot be deleted. Unapproved proposals follow a rename; after a delete they keep the old name as unresolved text. Goods of a deleted supplier stay without supplier; its contacts are removed.
 - The six fixture products are referenced by quotation lines through legacy positions and fixed DB checks: their price, cost, supplier and stock remain editable, but name, unit and service flag are locked and they cannot be deleted (UI, domain and DB).
+- Added goods become fixed the same way once any current quote line or approved revision uses them: name and unit are locked and they cannot be deleted (UI and domain). The database refuses deletion (FK), a unit that differs from the lines (composite FK; approved revisions are immutable) and renaming goods used by an approved revision, because quote documents show the live product name.
 - Stock values entered in the edit form overwrite the snapshot; this is not a receipt or stock movement. Deleting a stocked item renumbers the remaining stock slots (`unique(tenant_id,stock_slot)` is now deferrable).
 - Every edit/delete is bound to the reviewed version (`expected` signature); stale edits fail, exact retries are no-ops.
 - Migration `20261214183616_catalog_editing.sql` replaces the read-only directory/catalog checks in `write_supply_records` with the fixture rules above, updates edited rows and deletes removed ones after purchases are re-linked (FKs reject anything still referenced).

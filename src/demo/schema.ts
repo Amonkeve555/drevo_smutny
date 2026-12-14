@@ -67,12 +67,23 @@ const line = z
       .string()
       .regex(/^[a-zA-Z0-9_-]{1,120}$/)
       .optional(),
-    pid: integer.max(fixtures.catalog.length - 1),
+    // Fixture goods keep their legacy position; goods added later are referenced by id.
+    pid: integer.max(fixtures.catalog.length - 1).optional(),
+    productId: z
+      .string()
+      .regex(/^[a-zA-Z0-9_-]{1,120}$/)
+      .optional(),
     qty: nonnegative,
     cost: nonnegative,
     price: nonnegative,
   })
-  .passthrough();
+  .passthrough()
+  .refine(
+    (line) => (line.pid === undefined) !== (line.productId === undefined),
+    {
+      message: "Položka nabídky musí odkazovat na jedno zboží.",
+    },
+  );
 const quote = z
   .object({
     id: z.string(),

@@ -5,6 +5,7 @@ import {
   caseRecord,
   changeRoute,
   lineProduct,
+  lineReference,
   orderIsPlanned,
   productById,
 } from "@/demo/case-adapter";
@@ -201,12 +202,10 @@ export function applyCaseCommand(
       const line = quote.lines.find((line) => line.id === command.lineId);
       if (!line) throw new Error("Položka už není dostupná.");
       const product = productById(command.productId, state);
-      if (product.legacyIndex < 0)
-        throw new Error(
-          "Nově přidanou skladovou položku zatím nelze použít v kalkulaci.",
-        );
+      delete line.pid;
+      delete line.productId;
       Object.assign(line, {
-        pid: product.legacyIndex,
+        ...lineReference(product),
         price: product.price,
         cost: product.cost,
       });
@@ -214,10 +213,6 @@ export function applyCaseCommand(
     }
     case "add-line": {
       const product = productById(command.productId, state);
-      if (product.legacyIndex < 0)
-        throw new Error(
-          "Nově přidanou skladovou položku zatím nelze použít v kalkulaci.",
-        );
       let number = quote.lineSequence ?? 1;
       while (
         quote.lines.some((line) => line.id === `${quote.id}-line-${number}`)
@@ -225,7 +220,7 @@ export function applyCaseCommand(
         number++;
       quote.lines.push({
         id: `${quote.id}-line-${number}`,
-        pid: product.legacyIndex,
+        ...lineReference(product),
         qty: 1,
         price: product.price,
         cost: product.cost,
@@ -406,11 +401,11 @@ const escapeHtml = (value: string) =>
         char
       ]!,
   );
-export function quoteDocument(quote: DemoQuote) {
+export function quoteDocument(quote: DemoQuote, state?: DemoState) {
   const totals = caseTotals(quote);
   const rows = quote.lines
     .map((line, index) => {
-      const product = lineProduct(line);
+      const product = lineProduct(line, state);
       return `<tr><td>${escapeHtml(product.name)}</td><td>${line.qty} ${escapeHtml(product.unit)}</td><td>${totals.lineNet[index]} Kč</td></tr>`;
     })
     .join("");

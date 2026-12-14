@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { createDemoState } from "../../src/demo/schema";
+import { ensureDemoQuote } from "../../src/domain/inbox";
 const key = "businessHubV08Demo";
 
 for (const [width, height] of [
@@ -14,7 +15,10 @@ for (const [width, height] of [
     await page.goto("/");
     await page.evaluate(
       ({ key, state }) => localStorage.setItem(key, JSON.stringify(state)),
-      { key, state: createDemoState() },
+      {
+        key,
+        state: ensureDemoQuote(createDemoState(), "demo-mail-1").state,
+      },
     );
     await page.goto("/settings/suppliers");
     await page.getByRole("button", { name: "+ Přidat dodavatele" }).click();
@@ -109,6 +113,38 @@ for (const [width, height] of [
       itemDetail.locator(".catalog-actions > .inventory-notice"),
     ).toContainText("Změny jsou uložené.");
     await expect(row).toContainText("50");
+    // The new good goes into a quote calculation and is then locked.
+    await page.goto("/cases/N-1001?section=calculation");
+    await page
+      .getByRole("button", { name: "+ Přidat položku", exact: true })
+      .click();
+    await page
+      .locator("[data-line-id]")
+      .last()
+      .getByRole("combobox")
+      .selectOption({ label: "Hranol smrk 100 × 100" });
+    const line = page
+      .locator("[data-line-id]")
+      .filter({ hasText: "Hranol smrk 100 × 100" });
+    await expect(line.locator("td").first()).toContainText("m");
+    await expect(page.locator(".case-save-state")).toContainText("Uloženo");
+    await page.reload();
+    await expect(
+      page.getByRole("combobox", { name: "Položka Hranol smrk 100 × 100" }),
+    ).toBeVisible();
+    await page.goto("/inventory");
+    await row.getByRole("link", { name: "Detail" }).click();
+    await expect(
+      itemDetail.getByRole("button", { name: "Smazat položku" }),
+    ).toHaveCount(0);
+    await expect(itemDetail).toContainText("Položku používají nabídky");
+    await page.goto("/cases/N-1001?section=calculation");
+    await page
+      .getByRole("button", { name: "Odebrat položku Hranol smrk 100 × 100" })
+      .click();
+    await expect(page.locator(".case-save-state")).toContainText("Uloženo");
+    await page.goto("/inventory");
+    await row.getByRole("link", { name: "Detail" }).click();
     await itemDetail.getByRole("button", { name: "Smazat položku" }).click();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await itemDetail.getByRole("button", { name: "Opravdu smazat" }).click();

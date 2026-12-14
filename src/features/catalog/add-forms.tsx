@@ -5,6 +5,7 @@ import { useDemoRepository } from "@/demo/repository";
 import {
   catalogUnits,
   contactsSignature,
+  isQuotationProduct,
   productBlockers,
   productSignature,
   supplierBlockers,
@@ -334,7 +335,8 @@ export function AddProductForm({
     existing && existing.stock !== null
       ? repository.state.stock[existing.stock]
       : null;
-  const locked = !!existing && existing.legacyIndex >= 0;
+  const locked =
+    !!existing && isQuotationProduct(repository.state, existing.id);
   const untracked = !!existing && !stock;
   const [expected] = useState(() =>
     existing ? productSignature(repository.state, existing) : "",
@@ -830,7 +832,7 @@ export function ProductActions({
   const [notice, setNotice] = useState("");
   const product = getProducts(repository.state).find((p) => p.id === productId);
   if (repository.readOnly || !product || product.service) return null;
-  const quoted = product.legacyIndex >= 0;
+  const quoted = isQuotationProduct(repository.state, productId);
   const approved = productBlockers(repository.state, productId).length;
   const proposals = repository.state.purchases.filter(
     (p) => p.productId === productId,
@@ -891,7 +893,7 @@ export function ProductActions({
       )}
       {quoted && !editing && (
         <p className="settings-muted">
-          Ukázkovou položku používají nabídky, proto ji nelze smazat.
+          Položku používají nabídky, proto ji nelze smazat.
         </p>
       )}
       {action.error && (

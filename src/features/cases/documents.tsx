@@ -6,6 +6,7 @@ import { caseTotals, quoteDocument } from "@/domain/cases";
 export function CaseDocuments({
   quoteId,
   quote,
+  state,
   totals,
   blocked,
   documentName,
@@ -27,7 +28,7 @@ export function CaseDocuments({
           disabled={blocked}
           onClick={() => {
             const url = URL.createObjectURL(
-              new Blob([quoteDocument(quote)], {
+              new Blob([quoteDocument(quote, state)], {
                 type: "text/html;charset=utf-8",
               }),
             );
