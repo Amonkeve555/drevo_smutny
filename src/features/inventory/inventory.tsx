@@ -6,6 +6,7 @@ import { Button, Card } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
 import { inventoryHref, inventoryItems, quantity } from "@/domain/inventory";
 import { purchaseHref } from "@/domain/purchasing";
+import { AddProductForm } from "@/features/catalog/add-forms";
 const filters = [
   ["all", "Vše"],
   ["low", "Pod minimem"],
@@ -21,6 +22,8 @@ export function Inventory() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [addedNotice, setAddedNotice] = useState("");
   const items = inventoryItems(repository.state);
   const selectedId = params.get("product");
   const detailNavigation = useRef(false);
@@ -95,8 +98,36 @@ export function Inventory() {
           <h2>Zásoby v souvislostech</h2>
           <p>Co je skladem, co chybí a které zakázky na materiál čekají.</p>
         </div>
-        <span className="inventory-demo">Fiktivní sklad · bez rezervací</span>
+        <div className="catalog-hero-actions">
+          <span className="inventory-demo">Fiktivní sklad · bez rezervací</span>
+          {!repository.readOnly && (
+            <Button
+              primary
+              aria-expanded={adding}
+              onClick={() => {
+                setAddedNotice("");
+                setAdding(!adding);
+              }}
+            >
+              + Přidat zboží
+            </Button>
+          )}
+        </div>
       </div>
+      <AddProductForm
+        open={adding}
+        onClose={() => setAdding(false)}
+        onAdded={(name) => {
+          setAdding(false);
+          setFilter("all");
+          setAddedNotice(`Zboží ${name} je uloženo na skladě.`);
+        }}
+      />
+      {addedNotice && (
+        <p className="inventory-notice" role="status">
+          {addedNotice}
+        </p>
+      )}
       <div className="inventory-metrics">
         {[
           [

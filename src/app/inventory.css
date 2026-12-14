@@ -318,3 +318,25 @@
 #inventory-detail-heading {
   scroll-margin-top: 24px;
 }
+.catalog-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.catalog-form {
+  margin: 20px 0;
+}
+.catalog-form .catalog-wide {
+  grid-column: span 2;
+}
+@media (max-width: 600px) {
+  .catalog-hero-actions {
+    justify-content: flex-start;
+    margin-top: 14px;
+  }
+  .catalog-form .catalog-wide {
+    grid-column: auto;
+  }
+}

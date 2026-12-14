@@ -113,7 +113,7 @@ export const supplyProductSchema = z.object({
   unit: z.string(),
   price: nonnegative,
   cost: nonnegative,
-  stock: integer.max(3).nullable(),
+  stock: integer.max(999).nullable(),
   service: z.boolean().optional(),
   supplier: z.string(),
   supplierId: z.string().optional(),
@@ -149,9 +149,14 @@ export const demoSchema = z
     mailboxes: z.array(mailboxSchema).optional(),
     products: z
       .array(supplyProductSchema)
-      .refine((v) => v.length === 0 || v.length === 6)
+      .max(500)
+      .refine((v) => new Set(v.map((p) => p.id)).size === v.length)
       .optional(),
-    suppliers: z.array(supplySupplierSchema).optional(),
+    suppliers: z
+      .array(supplySupplierSchema)
+      .max(200)
+      .refine((v) => new Set(v.map((s) => s.id)).size === v.length)
+      .optional(),
     mails: z.array(mail),
     orders: z.array(order),
     stock: z
@@ -165,7 +170,7 @@ export const demoSchema = z
           })
           .passthrough(),
       )
-      .refine((v) => v.length === 0 || v.length === 4),
+      .max(500),
     purchases: z.array(
       z
         .object({
@@ -201,7 +206,6 @@ export const demoSchema = z
       if (
         state.stock.length !== 0 ||
         state.products?.length !== 0 ||
-        state.suppliers?.length !== 0 ||
         state.quotes.some(
           (q) =>
             q.lines.length || q.approvedRevisions?.some((r) => r.lines.length),
@@ -212,6 +216,18 @@ export const demoSchema = z
           message: "Explicit empty catalog required",
         });
     }
+    // Legacy snapshots without products use the fixed four-slot fixture catalog.
+    const slots = state.products
+      ? state.products.flatMap((p) => (p.stock === null ? [] : [p.stock]))
+      : state.stock.length
+        ? [0, 1, 2, 3]
+        : [];
+    if (
+      new Set(slots).size !== slots.length ||
+      slots.length !== state.stock.length ||
+      slots.some((slot) => slot >= state.stock.length)
+    )
+      ctx.addIssue({ code: "custom", message: "Invalid stock relationship" });
     const mailboxIds = (state.mailboxes ?? []).map((box) => box.id);
     if (
       new Set(mailboxIds).size !== mailboxIds.length ||
