@@ -24,6 +24,7 @@ export async function businessDb(
     "20261214125800_empty_workspaces.sql",
     "20261214125923_approval_fk_indexes.sql",
     "20261214142114_outbox_processing.sql",
+    "20261214160000_private_documents.sql",
   ]) {
     if (
       options.outboxProcessing === false &&
@@ -62,6 +63,33 @@ export async function businessDb(
             args.workspace_name,
             args.confirmed,
           ],
+        );
+        return { data: r.rows[0].data, error: null };
+      } catch (error) {
+        return { data: null, error };
+      }
+    }
+    if (
+      ["list_documents", "download_document", "mutate_document"].includes(name)
+    ) {
+      const keys =
+        name === "list_documents"
+          ? [
+              "expected_tenant",
+              "expected_selection",
+              "order_filter",
+              "before_id",
+              "page_size",
+            ]
+          : name === "download_document"
+            ? ["expected_tenant", "expected_selection", "document"]
+            : ["expected_tenant", "expected_selection", "command"];
+      try {
+        const r = await db.query<{ data: unknown }>(
+          `select public.${name}(${keys.map((_, i) => `$${i + 1}`).join(",")}) as data`,
+          keys.map((k) =>
+            k === "command" ? JSON.stringify(args[k]) : (args[k] ?? null),
+          ),
         );
         return { data: r.rows[0].data, error: null };
       } catch (error) {

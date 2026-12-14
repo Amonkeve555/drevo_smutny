@@ -26,6 +26,7 @@ for (const name of [
   "20261214125800_empty_workspaces.sql",
   "20261214125923_approval_fk_indexes.sql",
   "20261214142114_outbox_processing.sql",
+  "20261214160000_private_documents.sql",
 ]) {
   await db.exec(
     await readFile(
@@ -164,6 +165,15 @@ createServer(async (req, res) => {
       "confirmed",
     ],
     get_action_proposal: ["expected_tenant", "expected_selection", "proposal"],
+    list_documents: [
+      "expected_tenant",
+      "expected_selection",
+      "order_filter",
+      "before_id",
+      "page_size",
+    ],
+    download_document: ["expected_tenant", "expected_selection", "document"],
+    mutate_document: ["expected_tenant", "expected_selection", "command"],
     list_action_proposals: [
       "expected_tenant",
       "expected_selection",

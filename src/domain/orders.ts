@@ -74,9 +74,11 @@ export function applyOrderCommand(
         throw new Error("Požadavek na vytvoření už byl použit s jinými údaji.");
       return state;
     }
+    // Demo companies continue after the fictional Z-1041..; a company with no orders starts at Z-1.
+    const floor = state.orders.length ? 1041 : 0;
     const max = state.orders.reduce(
-      (max, order) => Math.max(max, Number(order.number?.slice(2)) || 1041),
-      1041,
+      (max, order) => Math.max(max, Number(order.number?.slice(2)) || floor),
+      floor,
     );
     state.orders.push({
       id: orderId,

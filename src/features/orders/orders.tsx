@@ -1,4 +1,5 @@
 "use client";
+import { CompanyDocuments } from "@/features/settings/documents";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -600,6 +601,7 @@ function OrderDetail({ id, state }: { id: string; state: DemoState }) {
               <Link href="/?view=pipeline">Zobrazit pipeline ↗</Link>
             </div>
           </Card>
+          <CompanyDocuments orderId={id} />
           <Card>
             <h3>Historie zakázky</h3>
             {order.deliveryEvents?.length ? (

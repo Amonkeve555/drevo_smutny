@@ -6,6 +6,11 @@ import { Icon } from "./icon";
 import { Button } from "./ui";
 import { AccountMenu } from "./account-menu";
 const pageCopy = {
+  documents: [
+    "NASTAVENÍ / DOKUMENTY",
+    "Dokumenty firmy",
+    "Soukromé soubory a přílohy zakázek.",
+  ],
   actions: [
     "NASTAVENÍ / KONTROLA AKCÍ",
     "Schvalování a fronta",
@@ -102,6 +107,7 @@ export function AppShell({
     "ai-settings",
     "history",
     "actions",
+    "documents",
     "team",
   ].includes(section);
   const activeNav =
@@ -310,7 +316,9 @@ export function AppShell({
         <footer>
           <span className="footer-dot" aria-hidden="true" />
           {cloud
-            ? "Pouze fiktivní obchodní data · Ukládání v soukromé ukázkové firmě · E-maily a nákup jsou simulované."
+            ? cloud.snapshot?.workspaceKind === "empty"
+              ? "Zatím jen fiktivní obchodní data · Vlastní firma · E-maily a nákup jsou simulované."
+              : "Pouze fiktivní obchodní data · Ukládání v soukromé ukázkové firmě · E-maily a nákup jsou simulované."
             : "Pouze ukázková data · Žádné skutečné e-maily, objednávky ani API požadavky nejsou odesílány."}
         </footer>
       </main>

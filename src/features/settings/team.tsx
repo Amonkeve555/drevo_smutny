@@ -12,7 +12,7 @@ import {
 type Review = { text: string; body: Record<string, unknown> };
 export function TeamSettings() {
   const store = useCloudStore();
-  const [workspaceName, setWorkspaceName] = useState("Moje firma"),
+  const [workspaceName, setWorkspaceName] = useState(""),
     [creation, setCreation] = useState<{ id: string; name: string } | null>(
       null,
     );
@@ -268,7 +268,7 @@ export function TeamSettings() {
                   setAck(false);
                   setDiscard(false);
                   setCreation(null);
-                  setWorkspaceName("Moje firma");
+                  setWorkspaceName("");
                   setStatus(
                     `Firma ${request.name} byla vytvořena. Přepněte ji v přehledu výše.`,
                   );
@@ -279,6 +279,7 @@ export function TeamSettings() {
                 Název nové firmy
                 <input
                   value={workspaceName}
+                  placeholder="Např. Truhlářství Novák"
                   maxLength={120}
                   required
                   disabled={busy || !!creation}
