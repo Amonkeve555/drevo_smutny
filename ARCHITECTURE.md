@@ -1,5 +1,10 @@
 # Business Hub — Architecture and audit
 
+## First release and v0.11 audit foundation — 2026-12-14
+
+The delivery/mail/assistant schemas are installed in the existing Supabase project and application commit `71bc463` is deployed to production. Anonymous checks confirmed public landing/login and protected workspace/API access; no hosted account was bulk converted/reset. The next implemented slice adds database-enforced workspace-save metadata and a Settings history page, with tenant-scoped read-only access and transactional rollback. This is an audit foundation, not action-specific approval/outbox or completion of v0.11. See [scope and rollout](docs/WORKSPACE_AUDIT.md). Earlier local-only deployment descriptions below are historical.
+
+
 ## Assistant record persistence and server commands — 2026-12-13
 
 Implemented locally: `AssistantRepository` stores the fictional assistant conversation/ordered turns outside residual JSON, with stable IDs and migration from all five preceding formats. `/api/assistant` generates rule-based responses from the current authenticated workspace, binds retries to request IDs and guards reviewed history clears with revision CAS. Live hosted AI remains disabled. The delivery/mail/assistant migrations must be installed before application rollout; none was applied to hosted Supabase in these local slices. This advances v0.10; inventory policy work, hosted acceptance and the v0.11 permissions/audit/approval gates remain. See [scope, rollout and limits](docs/ASSISTANT_RECORDS.md). Earlier updates below describe preceding slices.

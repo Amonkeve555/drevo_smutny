@@ -278,3 +278,17 @@
     padding: 20px;
   }
 }
+.history-workspace .table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-bottom: 20px;
+}
+.history-workspace .table {
+  min-width: 450px;
+}
+.history-workspace .settings-section-heading {
+  flex-wrap: wrap;
+}
+.history-workspace .actions {
+  flex-wrap: wrap;
+}

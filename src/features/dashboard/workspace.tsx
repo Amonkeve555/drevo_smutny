@@ -16,6 +16,7 @@ import { Deliveries } from "@/features/deliveries/deliveries";
 import { Purchasing } from "@/features/purchasing/purchasing";
 import { Inventory } from "@/features/inventory/inventory";
 import { CaseWorkspace } from "@/features/cases/case-workspace";
+import { WorkspaceHistory } from "@/features/settings/history";
 export function Workspace({
   section = "overview",
   quoteId,
@@ -91,6 +92,8 @@ export function Workspace({
               <Orders orderId={orderId} />
             ) : section === "settings" ? (
               <Settings />
+            ) : section === "history" ? (
+              <WorkspaceHistory />
             ) : section === "suppliers" ? (
               <Suppliers />
             ) : section === "deliveries" ? (

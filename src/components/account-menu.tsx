@@ -49,7 +49,7 @@ export function AccountMenu() {
         ref={trigger}
         disabled={pending}
         className="account-trigger"
-        aria-label="Nabídka účtu"
+        aria-label="Účet – nabídka"
         aria-expanded={open}
         aria-controls="account-panel"
         onClick={() => setOpen(!open)}

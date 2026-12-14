@@ -1,5 +1,10 @@
 # Business Hub — Incremental migration and testing
 
+## First release and v0.11 audit foundation — 2026-12-14
+
+The delivery/mail/assistant schemas are installed in the existing Supabase project and application commit `71bc463` is deployed to production. Anonymous checks confirmed public landing/login and protected workspace/API access; no hosted account was bulk converted/reset. The next implemented slice adds database-enforced workspace-save metadata and a Settings history page, with tenant-scoped read-only access and transactional rollback. This is an audit foundation, not action-specific approval/outbox or completion of v0.11. See [scope and rollout](docs/WORKSPACE_AUDIT.md). Earlier local-only deployment descriptions below are historical.
+
+
 ## Assistant record persistence and server commands — 2026-12-13
 
 Implemented locally: `AssistantRepository` stores the fictional assistant conversation/ordered turns outside residual JSON, with stable IDs and migration from all five preceding formats. `/api/assistant` generates rule-based responses from the current authenticated workspace, binds retries to request IDs and guards reviewed history clears with revision CAS. Live hosted AI remains disabled. The delivery/mail/assistant migrations must be installed before application rollout; none was applied to hosted Supabase in these local slices. This advances v0.10; inventory policy work, hosted acceptance and the v0.11 permissions/audit/approval gates remain. See [scope, rollout and limits](docs/ASSISTANT_RECORDS.md). Earlier updates below describe preceding slices.
@@ -176,9 +181,9 @@ Before v1.0, complete partner acceptance of inquiry → reviewed quotation → a
 
 ## Current next steps
 
-1. Install the prepared delivery-record, mail-record and assistant-record migrations in order before application rollout, then complete hosted fictional-account acceptance. These schemas are local until separately applied; no bulk account conversion/reset.
+1. Delivery/mail/assistant schemas and the first application release are deployed. The additive workspace-audit schema is installed and this release adds its Settings history; complete hosted fictional-account acceptance; no bulk account conversion/reset.
 2. Continue v0.10 in bounded slices: assistant conversation persistence and server commands are now implemented locally alongside messages/drafts/accounts and explicit quotation source links. Define inventory source-of-truth and allocation/receipt rules before implementing transactional stock movements/reservations; current receipt still leaves stock unchanged.
-3. Complete v0.11 permissions, private storage, audit and payload-bound approvals/outbox before real records or integrations.
+3. Continue v0.11: workspace-save audit metadata is implemented in this slice; multi-company permissions, private storage and action-specific audit/payload-bound approvals/outbox remain before real records or integrations.
 4. Add scoped live AI, one read-only mailbox provider first, then mapping integration and controlled pilot acceptance under the gates above.
 
 The v0.8 React screen migration and prototype retirement are complete. Milestone numbers are workstreams, not proof that all exit gates have passed; full hosted/security acceptance remains distinct from local/fake-provider tests.

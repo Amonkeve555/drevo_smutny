@@ -15,6 +15,7 @@ export async function businessDb() {
     "20261213204118_delivery_records.sql",
     "20261214074617_mail_records.sql",
     "20261214074634_assistant_records.sql",
+    "20261214082149_workspace_audit.sql",
   ])
     await db.exec(
       await readFile(
@@ -37,6 +38,7 @@ export async function businessDb() {
       get_delivery_workspace: "",
       get_mail_workspace: "",
       get_assistant_workspace: "",
+      list_workspace_audit: "$1::integer,$2::integer",
       migrate_assistant_workspace: "$1::integer,$2::jsonb",
       save_assistant_workspace: "$1::integer,$2::jsonb",
       reset_assistant_workspace: "$1::integer,$2::jsonb",
@@ -58,9 +60,11 @@ export async function businessDb() {
     try {
       const result = await db.query<{ data: unknown }>(
         `select public.${name}(${signatures[name]}) as data`,
-        name.startsWith("get_")
-          ? []
-          : [args.expected_revision, JSON.stringify(args.payload)],
+        name === "list_workspace_audit"
+          ? [args.before_revision ?? null, args.page_size ?? 25]
+          : name.startsWith("get_")
+            ? []
+            : [args.expected_revision, JSON.stringify(args.payload)],
       );
       return { data: result.rows[0].data, error: null };
     } catch (error) {

@@ -6,6 +6,11 @@ import { Icon } from "./icon";
 import { Button } from "./ui";
 import { AccountMenu } from "./account-menu";
 const pageCopy = {
+  history: [
+    "NASTAVENÍ / PRACOVNÍ PROSTOR",
+    "Historie změn",
+    "Potvrzená uložení pracovního prostoru.",
+  ],
   overview: [
     "VÁŠ PRACOVNÍ DEN",
     "Přehled",
@@ -78,9 +83,12 @@ export function AppShell({
   onChatToggle: () => void;
 }) {
   const cloud = useCloudStore();
-  const settingsSection = ["settings", "suppliers", "ai-settings"].includes(
-    section,
-  );
+  const settingsSection = [
+    "settings",
+    "suppliers",
+    "ai-settings",
+    "history",
+  ].includes(section);
   const activeNav =
     section === "deliveries"
       ? 5

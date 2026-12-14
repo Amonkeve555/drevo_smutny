@@ -37,6 +37,11 @@ export function Settings() {
           <Link className="button" href="/welcome">
             Úvodní stránka a účet ↗
           </Link>
+          {repository.cloud && (
+            <Link className="button" href="/settings/history">
+              Historie změn ↗
+            </Link>
+          )}
         </Card>
         <Card>
           <div className="eyebrow">FIREMNÍ ZNALOSTI</div>

@@ -1,5 +1,14 @@
 # Business Hub — Cloud deployment plan
 
+## Current releases — 2026-12-14
+
+The user explicitly authorized publishing the completed delivery/inbox/assistant slice, continuing implementation and publishing a second release. Commit `71bc463` is deployed READY as `dpl_5rKkg5hSjp4Azu8jSanXk1vYv3Vq` at [the production application](https://business-hub-aib-iz.vercel.app). Delivery/mail/assistant migrations were installed before its application rollout and local filenames aligned to hosted versions. Anonymous checks confirmed landing/login 200, inbox redirect to login and workspace/assistant API 401. Preview Vercel Authentication and Supabase application authorization are retained.
+
+The second release adds the v0.11 workspace-save audit foundation; its additive schema is installed before application publication. See [audit behavior and limits](WORKSPACE_AUDIT.md). Rollback of the audit UI can use `71bc463` while retaining the audit trigger/schema; do not remove logs. Once tenants have converted to assistant records, older pre-assistant writers must not be used for rollback. Recovery from older persistence cutovers requires a compatible forward fix.
+
+No hosted account was bulk converted/reset, no real business record/provider connection/message/order was used as a deployment test, and no new project, paid plan or environment credential was provisioned. Hosted schema/permission checks and anonymous HTTP checks are separate from human signed-in acceptance. Automated signed-in workflows use fake Supabase Auth/Data APIs backed by actual SQL. Earlier sections below are historical planning records; they do not override these releases.
+
+
 Access update (2026-12-13): the user authorized removing the extra Vercel Authentication gate from production. The project is set to `preview` protection; production app authentication remains enforced by Supabase. Unauthenticated production landing/login access and protected page/API denial were verified without bypass tokens.
 
 Retirement update (2026-12-13): the HTML and `/prototype` runtime are removed after React-only workflow verification. Any earlier bridge/original capture instructions below describe historical migration behavior. See [current retirement scope and recovery](PROTOTYPE_RETIREMENT.md) and [active regression policy](BASELINE.md).

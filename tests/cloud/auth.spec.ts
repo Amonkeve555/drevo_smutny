@@ -82,7 +82,7 @@ test("login gates data, cookie sessions persist drafts across browsers, stable R
   await expect(page.locator("#qplace")).toHaveValue("Fiktivní místo");
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
   await page.goto("/");
-  await page.getByRole("button", { name: "Nabídka účtu" }).click();
+  await page.getByRole("button", { name: "Účet – nabídka" }).click();
   await expect(
     page.getByText("tester@example.invalid", { exact: true }),
   ).toBeVisible();
@@ -132,7 +132,7 @@ test("failed cloud saves retain the draft and cannot approve or open a quote", a
   await expect(
     page.getByRole("button", { name: /Vytvořit kalkulaci|Otevřít kalkulaci/ }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "Nabídka účtu" }).click();
+  await page.getByRole("button", { name: "Účet – nabídka" }).click();
   await page.getByRole("button", { name: "Odhlásit se", exact: true }).click();
   await expect(
     page.getByText(
@@ -154,7 +154,7 @@ test("account navigation works on mobile and logout is available on React orders
     .fill("tester@example.invalid");
   await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
   await page.getByRole("button", { name: "Přihlásit se" }).click();
-  const account = page.getByRole("button", { name: "Nabídka účtu" });
+  const account = page.getByRole("button", { name: "Účet – nabídka" });
   await account.click();
   await expect(
     page.getByText("tester@example.invalid", { exact: true }),
@@ -187,7 +187,7 @@ test("account navigation works on mobile and logout is available on React orders
   ).toBeVisible();
   await page.goto("/orders");
   await expect(page).toHaveURL(/\/orders$/);
-  await page.getByRole("button", { name: "Nabídka účtu" }).click();
+  await page.getByRole("button", { name: "Účet – nabídka" }).click();
   await expect(
     page.getByRole("button", { name: "Odhlásit se", exact: true }),
   ).toBeVisible();
@@ -410,7 +410,7 @@ test("settings reset is scoped to the signed-in demo workspace and failures leav
   expect(after.state.quotes).toHaveLength(0);
   expect(after.state.km).toBe(42);
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
-  await page.getByRole("button", { name: "Nabídka účtu" }).click();
+  await page.getByRole("button", { name: "Účet – nabídka" }).click();
   await expect(
     page.getByText("tester@example.invalid", { exact: true }),
   ).toBeVisible();
@@ -811,3 +811,151 @@ test("assistant commands persist stable turns, reject forged answers, retain fai
   await expect(page.locator(".chat-user")).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
 });
+
+test("audit API exposes only committed metadata and keeps history after a reviewed reset", async ({
+  page,
+}) => {
+  expect((await page.request.get("/api/audit")).status()).toBe(401);
+  await page.goto("/login");
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill("tester@example.invalid");
+  await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
+  await page.getByRole("button", { name: "Přihlásit se", exact: true }).click();
+  const before = await (await page.request.get("/api/workspace")).json();
+  const saved = await page.request.put("/api/workspace", {
+    headers: { origin: "http://127.0.0.1:3000" },
+    data: {
+      revision: before.revision,
+      state: { ...before.state, km: before.state.km + 1 },
+    },
+  });
+  expect(saved.status()).toBe(200);
+  const audit = await (await page.request.get("/api/audit?limit=2")).json();
+  expect(audit.items[0].revision).toBe(before.revision + 1);
+  expect(Object.keys(audit.items[0]).sort()).toEqual([
+    "actor_id",
+    "previous_revision",
+    "recorded_at",
+    "revision",
+  ]);
+  expect((await page.request.get("/api/audit?tenantId=foreign")).status()).toBe(
+    400,
+  );
+  expect((await page.request.get("/api/audit?limit=101")).status()).toBe(400);
+  await page.goto("/settings");
+  await page
+    .getByRole("link", { name: "Historie změn ↗", exact: true })
+    .click();
+  await expect(
+    page.getByRole("region", { name: "Potvrzená uložení", exact: true }),
+  ).toContainText(`Uložení č. ${before.revision + 1}`);
+  await page.goto("/settings");
+  await page
+    .getByRole("button", { name: "Obnovit ukázková data", exact: true })
+    .click();
+  await page
+    .getByRole("dialog", { name: "Obnovit tuto ukázku?" })
+    .getByRole("button", { name: "Ano, obnovit data", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  const after = await (await page.request.get("/api/audit?limit=100")).json();
+  expect(
+    after.items.some(
+      (item: { revision: number }) => item.revision === before.revision + 1,
+    ),
+  ).toBe(true);
+  expect(after.items[0].revision).toBe(before.revision + 2);
+});
+
+for (const width of [1440, 390])
+  test(`audit history visual accessibility keyboard and failed reads ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/login");
+    await page
+      .getByLabel("E-mail", { exact: true })
+      .fill("tester@example.invalid");
+    await page
+      .getByLabel("Heslo", { exact: true })
+      .fill("fixture-password-only");
+    await page
+      .getByRole("button", { name: "Přihlásit se", exact: true })
+      .click();
+    const data = {
+      items: [
+        {
+          revision: 42,
+          previous_revision: 41,
+          actor_id: "00000000-0000-4000-8000-000000000001",
+          recorded_at: "2026-12-14T08:00:00Z",
+        },
+        {
+          revision: 41,
+          previous_revision: 40,
+          actor_id: null,
+          recorded_at: "2026-12-14T07:00:00Z",
+        },
+      ],
+      nextBeforeRevision: 41,
+    };
+    await page.route("**/api/audit**", (route) =>
+      route.fulfill({ status: 200, json: data }),
+    );
+    await page.goto("/settings/history");
+    const region = page.getByRole("region", {
+      name: "Potvrzená uložení",
+      exact: true,
+    });
+    await expect(region).toContainText("Uložení č. 42");
+    await expect(
+      page.getByText("Načítání historie…", { exact: true }),
+    ).not.toBeVisible();
+    await page.mouse.move(0, 0);
+    if (process.env.AUDIT_VISUAL_CAPTURE)
+      await page.screenshot({
+        path: `tests/baseline/history/${width}.png`,
+        fullPage: true,
+      });
+    else
+      await expect(page).toHaveScreenshot(["history", `${width}.png`], {
+        fullPage: true,
+      });
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await region.focus();
+    await expect(region).toBeFocused();
+    if (width === 390) {
+      await page.keyboard.press("ArrowRight");
+      await expect
+        .poll(() => region.evaluate((el) => el.scrollLeft))
+        .toBeGreaterThan(0);
+    }
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: "Načíst znovu", exact: true }),
+    ).toBeFocused();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    expect(
+      await page.evaluate(
+        () => getComputedStyle(document.documentElement).scrollBehavior,
+      ),
+    ).not.toBe("smooth");
+    await page.route("**/api/audit**", (route) =>
+      route.fulfill({ status: 503, json: { error: "Unavailable" } }),
+    );
+    await page
+      .getByRole("button", { name: "Načíst znovu", exact: true })
+      .click();
+    await expect(
+      page.locator(".history-workspace").getByRole("alert"),
+    ).toHaveText("Historii nelze načíst. Zkuste to znovu.");
+    await expect(region).toContainText("Uložení č. 42");
+    await expect(
+      page.getByRole("button", { name: "Starší změny", exact: true }),
+    ).toBeDisabled();
+  });

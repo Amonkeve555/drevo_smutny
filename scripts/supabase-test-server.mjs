@@ -19,6 +19,7 @@ for (const name of [
   "20261213204118_delivery_records.sql",
   "20261214074617_mail_records.sql",
   "20261214074634_assistant_records.sql",
+  "20261214082149_workspace_audit.sql",
 ]) {
   await db.exec(
     await readFile(
@@ -91,6 +92,7 @@ createServer(async (req, res) => {
     get_delivery_workspace: "",
     get_mail_workspace: "",
     get_assistant_workspace: "",
+    list_workspace_audit: "$1::integer,$2::integer",
     migrate_assistant_workspace: "$1::integer,$2::jsonb",
     save_assistant_workspace: "$1::integer,$2::jsonb",
     reset_assistant_workspace: "$1::integer,$2::jsonb",
@@ -117,12 +119,15 @@ createServer(async (req, res) => {
         id,
       ]);
       await tx.exec("set local role authenticated");
-      const args = name.startsWith("get_")
-        ? []
-        : [
-            body.expected_revision,
-            JSON.stringify(body.payload ?? body.next_state),
-          ];
+      const args =
+        name === "list_workspace_audit"
+          ? [body.before_revision ?? null, body.page_size ?? 25]
+          : name.startsWith("get_")
+            ? []
+            : [
+                body.expected_revision,
+                JSON.stringify(body.payload ?? body.next_state),
+              ];
       const result = await tx.query(
         `select public.${name}(${signatures[name]}) as result`,
         args,
