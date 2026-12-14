@@ -14,7 +14,7 @@ Requested by the user: "add suppliers" and "add goods to stock". This slice lets
 - Commands `catalog-add-supplier` / `catalog-add-product` go through `/api/catalog` (cloud) or the local demo snapshot. IDs are `supplier-<requestId>` / `product-<requestId>`; an exact retry is a no-op, a reused request ID with other content fails.
 - Migration `20261214164940_catalog_additions.sql` patches `write_supply_records`: payload rows with existing IDs must equal stored rows, missing rows still fail, and only new IDs are inserted. It validates new names/units, rejects services and duplicate supplier names, widens `stock_slot` to 0–999, and on fictional reset removes added entries after clearing purchases.
 - The opening balance is a snapshot (like existing balances), not a receipt, stock movement or reservation.
-- Quote lines may use any good of the company. Lines for the six fixture products keep their legacy position (`pid`); lines for added goods carry `productId` instead (exactly one of the two). The database stores `product_id` for both and keeps each line's unit equal to the product unit through a composite FK `(tenant_id, product_id, unit)` (migration `20261214200000_quote_catalog_goods`).
+- Quote lines may use any good of the company. Lines for the six fixture products keep their legacy position (`pid`); lines for added goods carry `productId` instead (exactly one of the two). The database stores `product_id` for both and keeps each line's unit equal to the product unit through a composite FK `(tenant_id, product_id, unit)` (migration `20261214200116_quote_catalog_goods`).
 - Editing and deleting: see the section below. Real data remains future work.
 
 ## Validation

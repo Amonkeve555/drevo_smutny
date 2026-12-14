@@ -29,14 +29,14 @@ export async function businessDb(
     "20261214164940_catalog_additions.sql",
     "20261214173030_supplier_contacts.sql",
     "20261214183616_catalog_editing.sql",
-    "20261214200000_quote_catalog_goods.sql",
+    "20261214200116_quote_catalog_goods.sql",
   ]) {
     if (
       options.emptyWorkspaces === false &&
       (name === "20261214164940_catalog_additions.sql" ||
         name === "20261214173030_supplier_contacts.sql" ||
         name === "20261214183616_catalog_editing.sql" ||
-        name === "20261214200000_quote_catalog_goods.sql")
+        name === "20261214200116_quote_catalog_goods.sql")
     )
       continue;
     if (
