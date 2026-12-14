@@ -159,3 +159,8 @@ See docs/OUTBOX_PROCESSING.md. ActionRepository delegates simulate/reconcile to 
 ## Private document boundaries
 
 See docs/PRIVATE_DOCUMENTS.md. /settings/documents, the order attachment panel and /api/documents use DocumentRepository and fixed scoped list/download/mutate RPCs. Keep content in the ungranted contents table, visibility-aware RLS on metadata, owner-only events, composite tenant keys and per-call selection/role checks. Owner-only files must stay invisible to other roles; operators manage only their own team files. Preserve extension+magic-byte validation in both route and database, name normalization, size/quota caps, request-bound uploads, revision CAS, confirmed deletes with tombstones and order removal that only clears links. Serve downloads only as no-store sandboxed attachments; never add public URLs, inline previews, parsing or AI access to uploaded content without a separate review. Install the additive migration before rollout; use only fictional files.
+
+
+## Access review and retention boundaries
+
+See docs/ACCESS_REVIEW.md. /settings/access and /api/access use AccessReviewRepository with fixed owner-only get/manage RPCs. Keep owner/selection rechecks, team-revision binding for review confirmations, exact preview-count binding and explicit acknowledgement for retention, company row locking, owner-only RLS on review/run tables and counts-only records. Retention must stay within the fixed policy and never delete business records, workspace/team audit or action history without a separately reviewed policy. Do not add a scheduler or automatic deletion without explicit approval. Install the additive migration before rollout.

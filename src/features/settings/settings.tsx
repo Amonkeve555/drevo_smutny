@@ -60,6 +60,11 @@ export function Settings() {
               Dokumenty firmy ↗
             </Link>
           )}
+          {repository.cloud && repository.role === "owner" && (
+            <Link className="button" href="/settings/access">
+              Přístupy a uchovávání dat ↗
+            </Link>
+          )}
           {repository.cloud && (
             <Link className="button" href="/settings/team">
               Firma a tým ↗

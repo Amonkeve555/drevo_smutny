@@ -6,6 +6,11 @@ import { Icon } from "./icon";
 import { Button } from "./ui";
 import { AccountMenu } from "./account-menu";
 const pageCopy = {
+  access: [
+    "NASTAVENÍ / BEZPEČNOST",
+    "Přístupy a uchovávání dat",
+    "Kontrola členů a úklid starých záznamů.",
+  ],
   documents: [
     "NASTAVENÍ / DOKUMENTY",
     "Dokumenty firmy",
@@ -108,6 +113,7 @@ export function AppShell({
     "history",
     "actions",
     "documents",
+    "access",
     "team",
   ].includes(section);
   const activeNav =

@@ -25,6 +25,7 @@ export async function businessDb(
     "20261214125923_approval_fk_indexes.sql",
     "20261214142114_outbox_processing.sql",
     "20261214152952_private_documents.sql",
+    "20261214161739_access_review_retention.sql",
   ]) {
     if (
       options.outboxProcessing === false &&
@@ -63,6 +64,23 @@ export async function businessDb(
             args.workspace_name,
             args.confirmed,
           ],
+        );
+        return { data: r.rows[0].data, error: null };
+      } catch (error) {
+        return { data: null, error };
+      }
+    }
+    if (["get_access_review", "manage_access_review"].includes(name)) {
+      const keys =
+        name === "get_access_review"
+          ? ["expected_tenant", "expected_selection"]
+          : ["expected_tenant", "expected_selection", "command"];
+      try {
+        const r = await db.query<{ data: unknown }>(
+          `select public.${name}(${keys.map((_, i) => `$${i + 1}`).join(",")}) as data`,
+          keys.map((k) =>
+            k === "command" ? JSON.stringify(args[k]) : (args[k] ?? null),
+          ),
         );
         return { data: r.rows[0].data, error: null };
       } catch (error) {
