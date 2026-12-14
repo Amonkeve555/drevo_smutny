@@ -49,9 +49,15 @@ test("owner shares fictional data by reviewed code; viewer isolation, switching 
     .getByRole("button", { name: "Přijmout pozvánku", exact: true })
     .click();
   await expect(member.locator(".team-workspace p[role=status]")).toContainText(
-    "Pozvánka přijata",
+    "Byli jste úspěšně přidáni do firmy",
   );
-  await member.getByLabel("Dostupná firma").selectOption(a.tenantId);
+  await expect(member.locator(".team-joined")).toContainText(
+    "Úspěšně přidáno do firmy",
+  );
+  await expect(member.locator(".team-joined")).toContainText(
+    "Vaše role: Pouze čtení",
+  );
+  await expect(member.getByLabel("Dostupná firma")).toHaveValue(a.tenantId);
   await member.getByRole("checkbox").check();
   await member
     .getByRole("button", { name: "Přepnout firmu", exact: true })

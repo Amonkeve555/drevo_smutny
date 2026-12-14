@@ -136,7 +136,13 @@ export async function POST(request: Request) {
       },
       409,
     );
-  if (action.action === "accept") return reply({ accepted: true });
+  if (action.action === "accept") {
+    const accepted = z.object({ tenantId: z.uuid() }).safeParse(result.data);
+    return reply({
+      accepted: true,
+      tenantId: accepted.success ? accepted.data.tenantId : null,
+    });
+  }
   const context = teamContextSchema.safeParse(result.data);
   return context.success
     ? reply(context.data)
