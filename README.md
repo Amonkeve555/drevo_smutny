@@ -75,3 +75,5 @@ Shared fictional firms, owner/operator/viewer roles and manual verified-email in
 Version-bound fictional email approvals and a simulation queue: [action approvals and release gates](docs/ACTION_APPROVALS.md).
 
 Demo and separately created empty companies: [selection and creation](docs/EMPTY_WORKSPACES.md).
+
+Durable request-driven simulation processing, bounded retry and reconciliation: [outbox processing](docs/OUTBOX_PROCESSING.md).

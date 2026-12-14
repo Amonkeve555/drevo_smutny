@@ -1,3 +1,4 @@
+import { SimulationProcessor } from "./processor";
 import type { BusinessRpc } from "@/server/business/repository";
 import type { WorkspaceScope } from "@/domain/workspace-access";
 import {
@@ -31,6 +32,10 @@ export class ActionRepository {
     return actionProposalSchema.parse(r.data);
   }
   async mutate(scope: WorkspaceScope, command: ActionCommand) {
+    if (command.kind === "simulate" || command.kind === "reconcile") {
+      await new SimulationProcessor(this.rpc).execute(scope, command);
+      return this.get(scope, command.id);
+    }
     const r = await this.rpc("mutate_action_proposal", {
       ...this.args(scope),
       command,

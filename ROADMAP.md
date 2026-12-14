@@ -1,92 +1,78 @@
 # Business Hub — Incremental migration and testing
 
+## Durable simulation processing and recovery — 2026-12-14
+
+Implemented for release: the next v0.11 slice adds exclusive timed claims, durable attempt/receipt history, bounded delayed retries and explicit reconciliation of interrupted/uncertain simulation outcomes. Processing still uses only a fixed database-backed simulation adapter, invoked by authenticated requests; no scheduled worker or live provider is enabled. Exact scope/version/hash, current roles and approval expiry are rechecked before effects. The previous direct simulation mutation is retired, and active/unknown outcomes must resolve before editing. See [processing, recovery and rollout boundaries](docs/OUTBOX_PROCESSING.md). Earlier entries below describe preceding slices.
+
 ## Demo and empty company selection — 2026-12-14
 
 The current company name links to the membership selector, with a choice between the personal demo, joined companies and separately created empty companies. Empty creation is explicit, request-bound and does not switch/copy data. The normalized empty company has no demo catalog, directory, mail or orders; its reviewed reset stays empty. Existing personal demo provisioning, scoped selection and company isolation remain intact. Catalog editing/live-data approval remain separate gates. See [empty-company scope and rollout](docs/EMPTY_WORKSPACES.md). Earlier entries below describe preceding slices.
-
 
 ## Version-bound approvals and simulation outbox — 2026-12-14
 
 The next v0.11 slice adds manually prepared fictional email proposals, immutable versions, explicit human review, 15-minute server-bound approvals and an atomic simulation queue. Edits cancel queued old versions; execution rechecks exact scope/version/hash, current roles and expiry. Metadata history and request replay are durable. Existing inbox/case/quote/purchase demo flags remain separate and grant no new execution authority. No live sender or background worker is enabled. Both schemas are installed in the existing Supabase project before application publication. See [scope, validation and future live-execution gates](docs/ACTION_APPROVALS.md). Earlier entries below describe preceding slices.
 
-
 ## Shared workspaces and role management — 2026-12-14
 
 The next v0.11 slice adds owner/operator/viewer permissions, manually shared invitations bound to verified recipient email, revocation, team metadata audit and explicit multi-company selection. Cloud commands, full saves, resets and history reads carry a server-checked selection scope; old unscoped RPCs fail after account enrollment. Personal fictional data stays separate. The team schema is installed in the existing Supabase project before application publication; hosted signed-in acceptance remains separate. Consequential approvals/outbox, private storage and the real-data security gate remain planned. See [implementation and rollout limits](docs/TEAM_ACCESS.md). Earlier entries below describe preceding slices.
-
 
 ## First release and v0.11 audit foundation — 2026-12-14
 
 The delivery/mail/assistant schemas are installed in the existing Supabase project and application commit `71bc463` is deployed to production. Anonymous checks confirmed public landing/login and protected workspace/API access; no hosted account was bulk converted/reset. The next implemented slice adds database-enforced workspace-save metadata and a Settings history page, with tenant-scoped read-only access and transactional rollback. This is an audit foundation, not action-specific approval/outbox or completion of v0.11. See [scope and rollout](docs/WORKSPACE_AUDIT.md). Earlier local-only deployment descriptions below are historical.
 
-
 ## Assistant record persistence and server commands — 2026-12-13
 
 Implemented locally: `AssistantRepository` stores the fictional assistant conversation/ordered turns outside residual JSON, with stable IDs and migration from all five preceding formats. `/api/assistant` generates rule-based responses from the current authenticated workspace, binds retries to request IDs and guards reviewed history clears with revision CAS. Live hosted AI remains disabled. The delivery/mail/assistant migrations must be installed before application rollout; none was applied to hosted Supabase in these local slices. This advances v0.10; inventory policy work, hosted acceptance and the v0.11 permissions/audit/approval gates remain. See [scope, rollout and limits](docs/ASSISTANT_RECORDS.md). Earlier updates below describe preceding slices.
-
 
 ## Inbox record persistence and recipient addresses — 2026-12-13
 
 Implemented locally: `MailRepository` stores inbox messages, separate reply drafts and optional explicit mailbox accounts in tenant-scoped tables, with a quotation-to-source-message FK. Provider labels are open text; workspaces can have multiple addresses/accounts from the same or different providers. The inbox filters by recipient address, preserving unknown legacy recipients without guessing. Conversion accepts the four preceding formats and removes mails/mailboxes from residual JSON; assistant chat remains. Reply edits require fresh simulated approval. Both delivery and mail migrations remain local and must precede application rollout. No live mailbox is connected. See [scope, rollout and limits](docs/MAIL_RECORDS.md). Earlier updates below describe preceding slices.
 
-
 ## Delivery record persistence — 2026-12-13
 
 The next v0.10 slice is implemented locally: `DeliveryRepository` persists the workspace delivery plan, exact manual distance and ordered stops in tenant-scoped tables linked to orders. Conversion accepts original snapshots, business records and supply records, removes route/distance fields from residual JSON and blocks older writers after cutover. React behavior and simulated actions remain unchanged. The new schema must be installed before application rollout; neither hosted installation nor deployment is included in this task. See [scope, rollout and limits](docs/DELIVERY_RECORDS.md). Earlier updates below describe preceding slices.
-
 
 ## Product/supplier/purchase database update — 2026-12-13
 
 The new cloud repository persists products, suppliers and purchase headers/items in tenant-scoped tables, with explicit links to quotation revisions/lines and orders. Inventory, calculations, purchasing and the supplier directory consume the assembled catalog. Approved simulated purchases are immutable and receipts leave stock balances unchanged. Catalog/directory metadata remain read-only; residual email/route/chat data retains JSON compatibility. See [scope, rollout and security limits](docs/SUPPLY_RECORDS.md). Application publication is a separate step; earlier persistence descriptions below record previous slices.
 
-
 ## Quotation/order database update — 2026-12-13
 
 Cloud persistence now has a normalized repository for quotation headers, current lines, sealed revisions/lines and orders, with tenant-scoped keys/RLS, immutable simulated revisions and transactional conversion from existing fictional snapshots. Residual modules retain JSON compatibility and workspace-level revision CAS. See [scope, rollout and security limits](docs/BUSINESS_RECORDS.md); schema installation and application deployment are separate steps. Production Vercel Authentication is now disabled per user instruction; preview protection and Supabase application authentication remain enabled. Earlier snapshot-only and all-deployment protection descriptions below are historical.
-
 
 ## Prototype retirement — 2026-12-13
 
 React-only desktop/mobile inquiry-to-delivery verification passed before removal. The root HTML, `/prototype` route, public cloud bridge and original-only test server/capture code are retired. All business navigation targets React; original source remains in pushed Git commit `33ca7ec9cc4f8059621a1f528ce52c7a298edaaf`, and immutable screenshot/fixture archives remain. See [retirement evidence and recovery](docs/PROTOTYPE_RETIREMENT.md). The positional fictional snapshot model, Supabase permissions/audit work and live integrations remain separate roadmap items. Older entries below are historical migration records, not current runtime requirements.
 
-
 ## Standalone orders update — 2026-12-13
 
 All business screens now run in React. `/orders` lists fictional orders; `/orders/[orderId]` manages standalone records with request-bound creation, guarded preparation, shared delivery commands and stable dashboard/pipeline/planner links. Quote-linked records open their case detail. See [order migration and limits](docs/ORDERS_MIGRATION.md). The original HTML and compatibility bridge remain in the repository pending separate workflow/visual acceptance and retirement; no real records or integrations are enabled.
-
 
 ## Settings and suppliers update — 2026-12-13
 
 General settings and the fictional supplier directory now run in React at `/settings` and `/settings/suppliers`, with integration information/status, explicit material/purchase links and a reviewed demo reset. Reset requires confirmation of the current snapshot and successful persistence; cloud writes use authentication, SHA comparison and revision CAS. No provider/credentials/contact management is enabled. See [settings migration and limits](docs/SETTINGS_MIGRATION.md). Standalone-order management remains on the prototype bridge. `index.html` is unchanged; fictional data only.
 
-
 ## Delivery planning update — 2026-12-13
 
 The global delivery planner now runs in React at `/deliveries`, with stable ordered stops, manual kilometers/transport estimate and simulated dispatch/completion linked to case, dashboard and pipeline state. Existing positional routes normalize to canonical order IDs; no Mapy.com API, geocoding or real delivery action is enabled. Cloud commands use authenticated server validation and revision CAS. See [delivery migration and limits](docs/DELIVERY_MIGRATION.md). General settings/suppliers and standalone-order management remain on the prototype bridge. `index.html` is unchanged; fictional data only.
-
 
 ## Purchasing update — 2026-12-13
 
 The main purchasing overview now runs in React at `/purchases`, linking inventory replenishment, case proposals and manual drafts. It includes source/status filters, possible-overlap warnings, separate simulated approval/receipt and authenticated server commands with revision CAS. Overlaps use explicit material/unit IDs; nothing is automatically merged or ordered. Receipt leaves stock unchanged. See [purchasing migration and limits](docs/PURCHASING_MIGRATION.md). Global logistics, general settings/suppliers and standalone-order management remain on the prototype bridge. `index.html` is unchanged; fictional data only.
 
-
 ## Inventory update — 2026-12-13
 
 The stock screen now runs in React at `/inventory`, with search/filters, minimum-stock warnings, explicit material-to-case links and unapproved fictional replenishment proposals. Per-case shortages share calculation rules; no shared reservation, stock movement or source-system sync is implied. Cloud proposals use authenticated server commands and revision CAS. Global purchasing/logistics and standalone orders still use the prototype bridge. See [inventory migration and limits](docs/INVENTORY_MIGRATION.md). The next v0.8 slice is global purchasing, then logistics/settings. `index.html` remains unchanged.
-
 
 ## Case and calculation update — 2026-12-13
 
 Quotation-linked calculations and all six case-detail sections now run in React at `/cases/[quoteId]`, with stable command IDs, exact decimal totals, simulated approval revisions and validated workflow transitions. Supabase case writes use a session-scoped command endpoint with optimistic concurrency; the full JSON snapshot remains temporary demo debt, not production approval enforcement. General stock/purchasing/logistics and standalone orders still use the prototype bridge. Fictional data only; `index.html` remains unchanged. See [implementation, corrections and tests](docs/CASE_MIGRATION.md). The next v0.8 slice is global inventory/purchasing, followed by logistics/settings; no milestone commitment is implied.
 
-
 ## Supabase foundation update — 2026-12-12
 
 The repository is pushed and the fictional-data demo is hosted on Vercel. Supabase email/password login, server-only cookie sessions, per-account fictional tenants/memberships, RLS and versioned cloud snapshots are implemented. The original HTML is unchanged. The snapshot schema is temporary prototype compatibility debt; normalized business records, company collaboration, full role management, audited approvals and live integrations remain planned. Production cloud configuration is separate from preview local-demo mode. See [Supabase implementation and security limits](docs/SUPABASE.md). Earlier sections below are historical audit/planning records, not the current deployment status.
 
-
 Proposal after the v0.7 audit, 2026-12-11. No rewrite, deployment, repository creation, or live integration is part of this documentation task. These milestones adapt the user's proposed sequence; they are not estimates or commitments. See [PRODUCT.md](PRODUCT.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
-
 
 ## Update — inbox, AI connection and deployment planning (2026-12-12)
 
@@ -102,17 +88,17 @@ The source audit below describes the original v0.7, not the current scaffold. Se
 
 ## Milestones and release gates
 
-| Milestone | Objective and incremental work | Exit criteria |
-| --- | --- | --- |
-| Baseline / v0.7 audit | Retain original; document behavior/defects; capture browser baseline before implementation | Plan reviewed; screenshots/interaction fixtures recorded; intended behavior distinguished from defects |
-| v0.8 | Next.js/React and TypeScript with fictional data. Extract domain rules and demo repository interface, then shell/tokens and screen slices: overview/inbox → quotation/case → stock/purchases → deliveries/settings/chat | Workflow/visual parity, reduced motion and keyboard review; type/build checks and characterization tests pass; original remains runnable |
-| v0.9 | GitHub repository, CI, hosted fictional-data demo; choose hosting and isolate preview/staging configuration | Reproducible build, HTTPS demo, CI and rollback; no credentials/real data; clear simulation labels |
-| v0.10 | PostgreSQL/Supabase migrations, authentication, sessions, stable IDs, versioned quotes, validated database repositories | Persistence/session tests; server validation and transactions; tenant keys/membership foundations already present; fictional data only |
-| v0.11 | Complete multi-company permissions, RLS, private storage, audit, approvals/outbox and job isolation | Two-tenant negative tests across all paths pass; no browser secrets; restore/access review completed; security gate explicitly accepted before real data |
-| v0.12 | Live AI chat, authorized retrieval and isolated public web research | Source-linked answers and scoped tools; injection/isolation tests; budgets/rate limits; explicit approval enforced; no autonomous sends/purchases |
-| v0.13 | Real email adapters, one at a time; choose the first supported connection with the partner; support multiple accounts and arbitrary providers through verified adapters | Read-only sync verified first; deduplication/revocation/reconciliation; approved sends in controlled accounts; other providers visibly disconnected |
-| v0.14 | Mapy.com geocoding/routing; ordered stops and distance estimates; reconcile delivery pricing | Provider requirements verified; failures/manual fallback tested; route and quotation charges clearly reconciled |
-| v1.0 | First controlled commercial pilot for Dřevo Smutný | Partner acceptance, security/access review, financial-policy validation, monitoring, restore/rollback drill, support ownership, pilot limits and go/no-go approval |
+| Milestone             | Objective and incremental work                                                                                                                                                                                          | Exit criteria                                                                                                                                                      |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Baseline / v0.7 audit | Retain original; document behavior/defects; capture browser baseline before implementation                                                                                                                              | Plan reviewed; screenshots/interaction fixtures recorded; intended behavior distinguished from defects                                                             |
+| v0.8                  | Next.js/React and TypeScript with fictional data. Extract domain rules and demo repository interface, then shell/tokens and screen slices: overview/inbox → quotation/case → stock/purchases → deliveries/settings/chat | Workflow/visual parity, reduced motion and keyboard review; type/build checks and characterization tests pass; original remains runnable                           |
+| v0.9                  | GitHub repository, CI, hosted fictional-data demo; choose hosting and isolate preview/staging configuration                                                                                                             | Reproducible build, HTTPS demo, CI and rollback; no credentials/real data; clear simulation labels                                                                 |
+| v0.10                 | PostgreSQL/Supabase migrations, authentication, sessions, stable IDs, versioned quotes, validated database repositories                                                                                                 | Persistence/session tests; server validation and transactions; tenant keys/membership foundations already present; fictional data only                             |
+| v0.11                 | Complete multi-company permissions, RLS, private storage, audit, approvals/outbox and job isolation                                                                                                                     | Two-tenant negative tests across all paths pass; no browser secrets; restore/access review completed; security gate explicitly accepted before real data           |
+| v0.12                 | Live AI chat, authorized retrieval and isolated public web research                                                                                                                                                     | Source-linked answers and scoped tools; injection/isolation tests; budgets/rate limits; explicit approval enforced; no autonomous sends/purchases                  |
+| v0.13                 | Real email adapters, one at a time; choose the first supported connection with the partner; support multiple accounts and arbitrary providers through verified adapters                                                 | Read-only sync verified first; deduplication/revocation/reconciliation; approved sends in controlled accounts; other providers visibly disconnected                |
+| v0.14                 | Mapy.com geocoding/routing; ordered stops and distance estimates; reconcile delivery pricing                                                                                                                            | Provider requirements verified; failures/manual fallback tested; route and quotation charges clearly reconciled                                                    |
+| v1.0                  | First controlled commercial pilot for Dřevo Smutný                                                                                                                                                                      | Partner acceptance, security/access review, financial-policy validation, monitoring, restore/rollback drill, support ownership, pilot limits and go/no-go approval |
 
 Adjustments: design tenant-aware schema in v0.10 rather than retrofit it in v0.11. Block real data until v0.11 passes. Approvals and durable jobs precede real sends and supplier orders. Logistics can be developed with mocks alongside mailbox work after security foundations. One agreed mailbox connection can serve the first pilot; the account model supports multiple addresses and providers without a fixed three-provider limit.
 
@@ -137,16 +123,16 @@ Static review and a temporary isolated Node VM harness exercised the actual extr
 
 The first email's default quotation provides a deterministic fixture:
 
-| Value | Expected v0.7 result |
-| --- | --- |
-| Lines | 22 m² modřín at 890 Kč; 2 screw packs at 350 Kč; 42 km transport at 20 Kč |
-| Purchase cost | 14,584 Kč |
-| Net sale | 21,120 Kč |
-| Gross difference | 6,536 Kč |
-| VAT at demo 21% | 4,435.20 Kč |
-| Gross sale | 25,555.20 Kč |
-| Margin | 30.9% displayed |
-| Shortages | 10 m² modřín; 2 screw packs; none for transport service |
+| Value            | Expected v0.7 result                                                      |
+| ---------------- | ------------------------------------------------------------------------- |
+| Lines            | 22 m² modřín at 890 Kč; 2 screw packs at 350 Kč; 42 km transport at 20 Kč |
+| Purchase cost    | 14,584 Kč                                                                 |
+| Net sale         | 21,120 Kč                                                                 |
+| Gross difference | 6,536 Kč                                                                  |
+| VAT at demo 21%  | 4,435.20 Kč                                                               |
+| Gross sale       | 25,555.20 Kč                                                              |
+| Margin           | 30.9% displayed                                                           |
+| Shortages        | 10 m² modřín; 2 screw packs; none for transport service                   |
 
 Initial dashboard: 3 pending emails, 6 active pipeline cases (3 emails plus 3 independent orders), 2 low-stock products, 2 route stops. At 42 km, the standalone delivery calculator shows 840 Kč net and 1,016.40 Kč gross. UI output uses Czech separators and spacing.
 
@@ -164,17 +150,17 @@ Use a TypeScript unit runner such as Vitest for pure rules, PostgreSQL/Supabase 
 
 Start with clean fictional fixtures, then authenticated staging after v0.11. Assert durable state as well as visible feedback.
 
-| Scenario | Expected observations |
-| --- | --- |
-| Inbox/replies | Filters select correct message; edits survive navigation/reload; simulated approval updates pending count; no external send |
-| Quotation | Email reuses one quote; edits update totals/shortages; invalid/empty lines block approval; approved version locks and exports without internal costs |
-| Confirmation | One linked order despite repeated clicks; case/dashboard agree; acceptance evidence required in production |
-| Purchasing | Correct shortage proposals once; independent approval; receipt/readiness explicit; no external order without approved payload |
-| Delivery | Stops/distance save and reload; dispatch/delivery update pipeline; completion removes stop; demo quote transport remains independent |
-| Pipeline | Seven phases, search/filter, board/list parity, links and unpriced cases; phase changes follow commands |
-| Case detail | Six sections, notes, history, linked records, filenames, valid HTML download; standalone-order limitations documented |
-| Assistant | Global open, shortcuts, Enter/Escape, clear/persist, module links; demo states lack of AI/web; live mode enforces scoped tools and approvals |
-| Settings/reset | Demo integrations disconnected; suppliers under Settings; reset confirms/restores fixtures without stale selections |
+| Scenario       | Expected observations                                                                                                                                |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inbox/replies  | Filters select correct message; edits survive navigation/reload; simulated approval updates pending count; no external send                          |
+| Quotation      | Email reuses one quote; edits update totals/shortages; invalid/empty lines block approval; approved version locks and exports without internal costs |
+| Confirmation   | One linked order despite repeated clicks; case/dashboard agree; acceptance evidence required in production                                           |
+| Purchasing     | Correct shortage proposals once; independent approval; receipt/readiness explicit; no external order without approved payload                        |
+| Delivery       | Stops/distance save and reload; dispatch/delivery update pipeline; completion removes stop; demo quote transport remains independent                 |
+| Pipeline       | Seven phases, search/filter, board/list parity, links and unpriced cases; phase changes follow commands                                              |
+| Case detail    | Six sections, notes, history, linked records, filenames, valid HTML download; standalone-order limitations documented                                |
+| Assistant      | Global open, shortcuts, Enter/Escape, clear/persist, module links; demo states lack of AI/web; live mode enforces scoped tools and approvals         |
+| Settings/reset | Demo integrations disconnected; suppliers under Settings; reset confirms/restores fixtures without stale selections                                  |
 
 ### Visual and accessibility baseline
 

@@ -38,12 +38,16 @@ export const actionCommandSchema = z.discriminatedUnion("kind", [
     .strict(),
   z.object({ kind: z.literal("approve"), ...reviewed }).strict(),
   z.object({ kind: z.literal("simulate"), ...reviewed }).strict(),
+  z.object({ kind: z.literal("reconcile"), ...reviewed }).strict(),
   z.object({ kind: z.literal("cancel"), ...reviewed }).strict(),
 ]);
 export type ActionCommand = z.infer<typeof actionCommandSchema>;
 export const actionStatusSchema = z.enum([
   "draft",
   "queued",
+  "running",
+  "failed",
+  "uncertain",
   "simulated",
   "cancelled",
   "expired",
@@ -52,6 +56,9 @@ export const actionStatusSchema = z.enum([
 export const actionStatusLabels = {
   draft: "Koncept",
   queued: "Ve frontě",
+  running: "Probíhá simulace",
+  failed: "Pokus selhal",
+  uncertain: "Výsledek je potřeba ověřit",
   simulated: "Simulace dokončena",
   cancelled: "Zrušeno",
   expired: "Schválení vypršelo",
@@ -80,7 +87,9 @@ export const actionProposalSchema = z.object({
           .object({
             status: actionStatusSchema.exclude(["draft"]),
             reason: z.string().nullable(),
-            attempts: z.number().int().min(0).max(1),
+            attempts: z.number().int().min(0).max(3),
+            leaseExpiresAt: z.string().nullable().default(null),
+            nextAttemptAt: z.string().nullable().default(null),
             finishedAt: z.string().nullable(),
           })
           .nullable(),
@@ -88,6 +97,24 @@ export const actionProposalSchema = z.object({
     )
     .min(1)
     .max(100),
+  attemptHistory: z
+    .array(
+      z.object({
+        version: z.number().int(),
+        attempt: z.number().int(),
+        outcome: z.enum([
+          "running",
+          "simulated",
+          "failed",
+          "uncertain",
+          "stopped",
+        ]),
+        reason: z.string().nullable(),
+        startedAt: z.string(),
+        finishedAt: z.string().nullable(),
+      }),
+    )
+    .default([]),
   events: z.array(
     z.object({
       id: z.string(),
@@ -100,6 +127,11 @@ export const actionProposalSchema = z.object({
         "cancelled",
         "expired",
         "blocked",
+        "started",
+        "retry-scheduled",
+        "retry-exhausted",
+        "uncertain",
+        "reconciled",
       ]),
       actorId: z.uuid(),
       recordedAt: z.string(),

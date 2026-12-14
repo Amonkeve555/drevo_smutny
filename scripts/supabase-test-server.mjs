@@ -25,6 +25,7 @@ for (const name of [
   "20261214125241_action_approvals.sql",
   "20261214125800_empty_workspaces.sql",
   "20261214125923_approval_fk_indexes.sql",
+  "20261214142114_outbox_processing.sql",
 ]) {
   await db.exec(
     await readFile(
@@ -34,6 +35,8 @@ for (const name of [
   );
 }
 let queue = Promise.resolve();
+let failCompletionOnce = false;
+let failReceiptOnce = false;
 const id = "00000000-0000-4000-8000-000000000001";
 const user = {
   id,
@@ -79,6 +82,27 @@ createServer(async (req, res) => {
     res.end(JSON.stringify(data));
   };
   if (path === "/health") return reply({ ok: true });
+  // Test-only loopback provider controls. This script is never a production route or a real account provider.
+  if (path === "/__test/outbox" && req.method === "POST") {
+    if (body.failCompletionOnce === true) failCompletionOnce = true;
+    if (body.failReceiptOnce === true) failReceiptOnce = true;
+    if (
+      typeof body.proposalId === "string" &&
+      /^[a-f0-9-]{36}$/.test(body.proposalId) &&
+      body.expireLease === true
+    ) {
+      const task = queue.then(() =>
+        db.query(
+          "update public.bh_outbox_jobs set lease_expires_at=now()-interval '1 second' where proposal_id=$1 and status='running'",
+          [body.proposalId],
+        ),
+      );
+      queue = task.catch(() => {});
+      await task;
+    }
+    return reply({ ok: true });
+  }
+
   if (path === "/auth/v1/token") {
     const index = users.findIndex((u) => u.email === body.email);
     if (index < 0 || body.password !== "fixture-password-only")
@@ -146,6 +170,11 @@ createServer(async (req, res) => {
       "before_id",
       "page_size",
     ],
+    process_simulation_job: [
+      "expected_tenant",
+      "expected_selection",
+      "command",
+    ],
     mutate_action_proposal: [
       "expected_tenant",
       "expected_selection",
@@ -188,6 +217,22 @@ createServer(async (req, res) => {
     signatures[name] = scopedKeys[name].map((_, i) => `$${i + 1}`).join(",");
   if (!path.startsWith("/rest/v1/rpc/") || !Object.hasOwn(signatures, name))
     return reply({ error: "Not found" }, 404);
+  if (
+    name === "process_simulation_job" &&
+    body.command?.operation === "complete" &&
+    failCompletionOnce
+  ) {
+    failCompletionOnce = false;
+    return reply({ message: "fixture interrupted completion" }, 503);
+  }
+  if (
+    name === "process_simulation_job" &&
+    body.command?.operation === "receipt" &&
+    failReceiptOnce
+  ) {
+    failReceiptOnce = false;
+    return reply({ message: "fixture uncertain receipt" }, 503);
+  }
   const run = queue.then(() =>
     db.transaction(async (tx) => {
       await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [

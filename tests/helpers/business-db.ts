@@ -3,7 +3,9 @@ import { readFile } from "node:fs/promises";
 import type { BusinessRpc } from "../../src/server/business/repository";
 export const firstActor = "00000000-0000-4000-8000-000000000001";
 export const secondActor = "00000000-0000-4000-8000-000000000002";
-export async function businessDb(options: { emptyWorkspaces?: boolean } = {}) {
+export async function businessDb(
+  options: { emptyWorkspaces?: boolean; outboxProcessing?: boolean } = {},
+) {
   const db = new PGlite();
   await db.exec(
     `create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);create function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $f$;create function auth.jwt() returns jsonb language sql stable as $f$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $f$;grant usage on schema public,auth to anon,authenticated;grant execute on function auth.uid(),auth.jwt() to anon,authenticated;insert into auth.users values ('${firstActor}','owner@example.test',now()),('${secondActor}','member@example.test',now());`,
@@ -21,7 +23,13 @@ export async function businessDb(options: { emptyWorkspaces?: boolean } = {}) {
     "20261214125241_action_approvals.sql",
     "20261214125800_empty_workspaces.sql",
     "20261214125923_approval_fk_indexes.sql",
+    "20261214142114_outbox_processing.sql",
   ]) {
+    if (
+      options.outboxProcessing === false &&
+      name === "20261214142114_outbox_processing.sql"
+    )
+      continue;
     if (
       options.emptyWorkspaces === false &&
       name === "20261214125800_empty_workspaces.sql"
@@ -65,6 +73,7 @@ export async function businessDb(options: { emptyWorkspaces?: boolean } = {}) {
         "get_action_proposal",
         "list_action_proposals",
         "mutate_action_proposal",
+        "process_simulation_job",
       ].includes(name)
     ) {
       const keys =

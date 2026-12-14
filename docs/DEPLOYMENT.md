@@ -2,12 +2,13 @@
 
 ## Current releases — 2026-12-14
 
+The user authorized the durable simulation-processing release. Migration `20261214142114_outbox_processing.sql` is installed in the existing Supabase project before application publication. Exclusive timed claims, bounded delayed retries and explicit reconciliation remain request-driven simulations with no live sender or scheduled worker. Older direct simulation execution is retired; recovery must preserve job/attempt/receipt/audit rows and use a processing-compatible release or forward fix. See [processing scope and recovery](OUTBOX_PROCESSING.md).
+
 The user explicitly authorized publishing the completed delivery/inbox/assistant slice, continuing implementation and publishing a second release. Commit `71bc463` is deployed READY as `dpl_5rKkg5hSjp4Azu8jSanXk1vYv3Vq` at [the production application](https://business-hub-aib-iz.vercel.app). Delivery/mail/assistant migrations were installed before its application rollout and local filenames aligned to hosted versions. Anonymous checks confirmed landing/login 200, inbox redirect to login and workspace/assistant API 401. Preview Vercel Authentication and Supabase application authorization are retained.
 
 The second release adds the v0.11 workspace-save audit foundation; its additive schema is installed before application publication. See [audit behavior and limits](WORKSPACE_AUDIT.md). Rollback of the audit UI can use `71bc463` while retaining the audit trigger/schema; do not remove logs. Once tenants have converted to assistant records, older pre-assistant writers must not be used for rollback. Recovery from older persistence cutovers requires a compatible forward fix.
 
 No hosted account was bulk converted/reset, no real business record/provider connection/message/order was used as a deployment test, and no new project, paid plan or environment credential was provisioned. Hosted schema/permission checks and anonymous HTTP checks are separate from human signed-in acceptance. Automated signed-in workflows use fake Supabase Auth/Data APIs backed by actual SQL. Earlier sections below are historical planning records; they do not override these releases.
-
 
 Access update (2026-12-13): the user authorized removing the extra Vercel Authentication gate from production. The project is set to `preview` protection; production app authentication remains enforced by Supabase. Unauthenticated production landing/login access and protected page/API denial were verified without bypass tokens.
 
@@ -25,12 +26,12 @@ Deploy the fictional-data demo first **without a database**. Add Supabase during
 
 ## Options
 
-| Option | Fit for Business Hub | Tradeoff / decision |
-| --- | --- | --- |
-| Vercel + Supabase | Recommended: straightforward Next.js deployment plus managed database/auth/storage | Two accounts and separate usage budgets; keep interfaces portable |
-| Railway + Supabase | Alternative if conventional Node services and workers become central | More runtime/capacity ownership; usage-based pricing needs monitoring. [Railway pricing](https://railway.com/pricing) |
-| Render + Supabase | Alternative for a conventional web service and continuous worker | Separate web/worker services to operate. Render explicitly supports continuously running queue consumers. [Render workers](https://render.com/docs/background-workers) |
-| Self-managed VPS | Consider only when operations ownership is available | We would own patching, backups, scaling, incident response and deployment reliability; not the simplest start |
+| Option             | Fit for Business Hub                                                               | Tradeoff / decision                                                                                                                                                    |
+| ------------------ | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Vercel + Supabase  | Recommended: straightforward Next.js deployment plus managed database/auth/storage | Two accounts and separate usage budgets; keep interfaces portable                                                                                                      |
+| Railway + Supabase | Alternative if conventional Node services and workers become central               | More runtime/capacity ownership; usage-based pricing needs monitoring. [Railway pricing](https://railway.com/pricing)                                                  |
+| Render + Supabase  | Alternative for a conventional web service and continuous worker                   | Separate web/worker services to operate. Render explicitly supports continuously running queue consumers. [Render workers](https://render.com/docs/background-workers) |
+| Self-managed VPS   | Consider only when operations ownership is available                               | We would own patching, backups, scaling, incident response and deployment reliability; not the simplest start                                                          |
 
 Do not add another platform merely for hypothetical future requirements. Validate email sync, IMAP connections and queue workload before choosing a worker runtime. Vercel now documents Daemons for continuous workers, so “Vercel cannot run workers” is not a sound blanket assumption; assess its current availability, limits and pricing against Railway/Render at the integration milestone. [Vercel worker guidance](https://vercel.com/i/where-to-host-background-workers).
 
@@ -76,12 +77,12 @@ The original HTML must remain included in Next.js output tracing while the bridg
 
 ## Environment ownership
 
-| Environment | Data | Credentials | Allowed external actions |
-| --- | --- | --- | --- |
-| Local now | Fictional fixtures/local sandbox | Optional developer-owned AI key in ignored `.env.local` | Explicit local AI requests against fixed fictional context; business sends/orders remain simulated |
-| Preview/demo now | Fictional fixtures, browser-local state | No live provider keys | None; live AI endpoint blocked |
-| Staging later | Fictional tenant fixtures | Separate staging accounts/secrets | Controlled sandbox tests with explicit approval |
-| Production later | Authorized company data after security gate | Production credentials in protected server settings | Only authorized and explicitly approved consequential actions |
+| Environment      | Data                                        | Credentials                                             | Allowed external actions                                                                           |
+| ---------------- | ------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Local now        | Fictional fixtures/local sandbox            | Optional developer-owned AI key in ignored `.env.local` | Explicit local AI requests against fixed fictional context; business sends/orders remain simulated |
+| Preview/demo now | Fictional fixtures, browser-local state     | No live provider keys                                   | None; live AI endpoint blocked                                                                     |
+| Staging later    | Fictional tenant fixtures                   | Separate staging accounts/secrets                       | Controlled sandbox tests with explicit approval                                                    |
+| Production later | Authorized company data after security gate | Production credentials in protected server settings     | Only authorized and explicitly approved consequential actions                                      |
 
 Never put AI keys or Supabase privileged credentials in `NEXT_PUBLIC_*`, browser storage, fixtures, logs or repository files. A public Supabase client key, once introduced, does not replace RLS. Keep deployment administration under a company-owned account with recovery ownership.
 

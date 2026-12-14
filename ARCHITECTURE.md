@@ -1,92 +1,78 @@
 # Business Hub — Architecture and audit
 
+## Durable simulation processing and recovery — 2026-12-14
+
+Implemented for release: the next v0.11 slice adds exclusive timed claims, durable attempt/receipt history, bounded delayed retries and explicit reconciliation of interrupted/uncertain simulation outcomes. Processing still uses only a fixed database-backed simulation adapter, invoked by authenticated requests; no scheduled worker or live provider is enabled. Exact scope/version/hash, current roles and approval expiry are rechecked before effects. The previous direct simulation mutation is retired, and active/unknown outcomes must resolve before editing. See [processing, recovery and rollout boundaries](docs/OUTBOX_PROCESSING.md). Earlier entries below describe preceding slices.
+
 ## Demo and empty company selection — 2026-12-14
 
 The current company name links to the membership selector, with a choice between the personal demo, joined companies and separately created empty companies. Empty creation is explicit, request-bound and does not switch/copy data. The normalized empty company has no demo catalog, directory, mail or orders; its reviewed reset stays empty. Existing personal demo provisioning, scoped selection and company isolation remain intact. Catalog editing/live-data approval remain separate gates. See [empty-company scope and rollout](docs/EMPTY_WORKSPACES.md). Earlier entries below describe preceding slices.
-
 
 ## Version-bound approvals and simulation outbox — 2026-12-14
 
 The next v0.11 slice adds manually prepared fictional email proposals, immutable versions, explicit human review, 15-minute server-bound approvals and an atomic simulation queue. Edits cancel queued old versions; execution rechecks exact scope/version/hash, current roles and expiry. Metadata history and request replay are durable. Existing inbox/case/quote/purchase demo flags remain separate and grant no new execution authority. No live sender or background worker is enabled. Both schemas are installed in the existing Supabase project before application publication. See [scope, validation and future live-execution gates](docs/ACTION_APPROVALS.md). Earlier entries below describe preceding slices.
 
-
 ## Shared workspaces and role management — 2026-12-14
 
 The next v0.11 slice adds owner/operator/viewer permissions, manually shared invitations bound to verified recipient email, revocation, team metadata audit and explicit multi-company selection. Cloud commands, full saves, resets and history reads carry a server-checked selection scope; old unscoped RPCs fail after account enrollment. Personal fictional data stays separate. The team schema is installed in the existing Supabase project before application publication; hosted signed-in acceptance remains separate. Consequential approvals/outbox, private storage and the real-data security gate remain planned. See [implementation and rollout limits](docs/TEAM_ACCESS.md). Earlier entries below describe preceding slices.
-
 
 ## First release and v0.11 audit foundation — 2026-12-14
 
 The delivery/mail/assistant schemas are installed in the existing Supabase project and application commit `71bc463` is deployed to production. Anonymous checks confirmed public landing/login and protected workspace/API access; no hosted account was bulk converted/reset. The next implemented slice adds database-enforced workspace-save metadata and a Settings history page, with tenant-scoped read-only access and transactional rollback. This is an audit foundation, not action-specific approval/outbox or completion of v0.11. See [scope and rollout](docs/WORKSPACE_AUDIT.md). Earlier local-only deployment descriptions below are historical.
 
-
 ## Assistant record persistence and server commands — 2026-12-13
 
 Implemented locally: `AssistantRepository` stores the fictional assistant conversation/ordered turns outside residual JSON, with stable IDs and migration from all five preceding formats. `/api/assistant` generates rule-based responses from the current authenticated workspace, binds retries to request IDs and guards reviewed history clears with revision CAS. Live hosted AI remains disabled. The delivery/mail/assistant migrations must be installed before application rollout; none was applied to hosted Supabase in these local slices. This advances v0.10; inventory policy work, hosted acceptance and the v0.11 permissions/audit/approval gates remain. See [scope, rollout and limits](docs/ASSISTANT_RECORDS.md). Earlier updates below describe preceding slices.
-
 
 ## Inbox record persistence and recipient addresses — 2026-12-13
 
 Implemented locally: `MailRepository` stores inbox messages, separate reply drafts and optional explicit mailbox accounts in tenant-scoped tables, with a quotation-to-source-message FK. Provider labels are open text; workspaces can have multiple addresses/accounts from the same or different providers. The inbox filters by recipient address, preserving unknown legacy recipients without guessing. Conversion accepts the four preceding formats and removes mails/mailboxes from residual JSON; assistant chat remains. Reply edits require fresh simulated approval. Both delivery and mail migrations remain local and must precede application rollout. No live mailbox is connected. See [scope, rollout and limits](docs/MAIL_RECORDS.md). Earlier updates below describe preceding slices.
 
-
 ## Delivery record persistence — 2026-12-13
 
 The next v0.10 slice is implemented locally: `DeliveryRepository` persists the workspace delivery plan, exact manual distance and ordered stops in tenant-scoped tables linked to orders. Conversion accepts original snapshots, business records and supply records, removes route/distance fields from residual JSON and blocks older writers after cutover. React behavior and simulated actions remain unchanged. The new schema must be installed before application rollout; neither hosted installation nor deployment is included in this task. See [scope, rollout and limits](docs/DELIVERY_RECORDS.md). Earlier updates below describe preceding slices.
-
 
 ## Product/supplier/purchase database update — 2026-12-13
 
 The new cloud repository persists products, suppliers and purchase headers/items in tenant-scoped tables, with explicit links to quotation revisions/lines and orders. Inventory, calculations, purchasing and the supplier directory consume the assembled catalog. Approved simulated purchases are immutable and receipts leave stock balances unchanged. Catalog/directory metadata remain read-only; residual email/route/chat data retains JSON compatibility. See [scope, rollout and security limits](docs/SUPPLY_RECORDS.md). Application publication is a separate step; earlier persistence descriptions below record previous slices.
 
-
 ## Quotation/order database update — 2026-12-13
 
 Cloud persistence now has a normalized repository for quotation headers, current lines, sealed revisions/lines and orders, with tenant-scoped keys/RLS, immutable simulated revisions and transactional conversion from existing fictional snapshots. Residual modules retain JSON compatibility and workspace-level revision CAS. See [scope, rollout and security limits](docs/BUSINESS_RECORDS.md); schema installation and application deployment are separate steps. Production Vercel Authentication is now disabled per user instruction; preview protection and Supabase application authentication remain enabled. Earlier snapshot-only and all-deployment protection descriptions below are historical.
-
 
 ## Prototype retirement — 2026-12-13
 
 React-only desktop/mobile inquiry-to-delivery verification passed before removal. The root HTML, `/prototype` route, public cloud bridge and original-only test server/capture code are retired. All business navigation targets React; original source remains in pushed Git commit `33ca7ec9cc4f8059621a1f528ce52c7a298edaaf`, and immutable screenshot/fixture archives remain. See [retirement evidence and recovery](docs/PROTOTYPE_RETIREMENT.md). The positional fictional snapshot model, Supabase permissions/audit work and live integrations remain separate roadmap items. Older entries below are historical migration records, not current runtime requirements.
 
-
 ## Standalone orders update — 2026-12-13
 
 All business screens now run in React. `/orders` lists fictional orders; `/orders/[orderId]` manages standalone records with request-bound creation, guarded preparation, shared delivery commands and stable dashboard/pipeline/planner links. Quote-linked records open their case detail. See [order migration and limits](docs/ORDERS_MIGRATION.md). The original HTML and compatibility bridge remain in the repository pending separate workflow/visual acceptance and retirement; no real records or integrations are enabled.
-
 
 ## Settings and suppliers update — 2026-12-13
 
 General settings and the fictional supplier directory now run in React at `/settings` and `/settings/suppliers`, with integration information/status, explicit material/purchase links and a reviewed demo reset. Reset requires confirmation of the current snapshot and successful persistence; cloud writes use authentication, SHA comparison and revision CAS. No provider/credentials/contact management is enabled. See [settings migration and limits](docs/SETTINGS_MIGRATION.md). Standalone-order management remains on the prototype bridge. `index.html` is unchanged; fictional data only.
 
-
 ## Delivery planning update — 2026-12-13
 
 The global delivery planner now runs in React at `/deliveries`, with stable ordered stops, manual kilometers/transport estimate and simulated dispatch/completion linked to case, dashboard and pipeline state. Existing positional routes normalize to canonical order IDs; no Mapy.com API, geocoding or real delivery action is enabled. Cloud commands use authenticated server validation and revision CAS. See [delivery migration and limits](docs/DELIVERY_MIGRATION.md). General settings/suppliers and standalone-order management remain on the prototype bridge. `index.html` is unchanged; fictional data only.
-
 
 ## Purchasing update — 2026-12-13
 
 The main purchasing overview now runs in React at `/purchases`, linking inventory replenishment, case proposals and manual drafts. It includes source/status filters, possible-overlap warnings, separate simulated approval/receipt and authenticated server commands with revision CAS. Overlaps use explicit material/unit IDs; nothing is automatically merged or ordered. Receipt leaves stock unchanged. See [purchasing migration and limits](docs/PURCHASING_MIGRATION.md). Global logistics, general settings/suppliers and standalone-order management remain on the prototype bridge. `index.html` is unchanged; fictional data only.
 
-
 ## Inventory update — 2026-12-13
 
 The stock screen now runs in React at `/inventory`, with search/filters, minimum-stock warnings, explicit material-to-case links and unapproved fictional replenishment proposals. Per-case shortages share calculation rules; no shared reservation, stock movement or source-system sync is implied. Cloud proposals use authenticated server commands and revision CAS. Global purchasing/logistics and standalone orders still use the prototype bridge. See [inventory migration and limits](docs/INVENTORY_MIGRATION.md). The next v0.8 slice is global purchasing, then logistics/settings. `index.html` remains unchanged.
-
 
 ## Case and calculation update — 2026-12-13
 
 Quotation-linked calculations and all six case-detail sections now run in React at `/cases/[quoteId]`, with stable command IDs, exact decimal totals, simulated approval revisions and validated workflow transitions. Supabase case writes use a session-scoped command endpoint with optimistic concurrency; the full JSON snapshot remains temporary demo debt, not production approval enforcement. General stock/purchasing/logistics and standalone orders still use the prototype bridge. Fictional data only; `index.html` remains unchanged. See [implementation, corrections and tests](docs/CASE_MIGRATION.md). The next v0.8 slice is global inventory/purchasing, followed by logistics/settings; no milestone commitment is implied.
 
-
 ## Supabase foundation update — 2026-12-12
 
 The repository is pushed and the fictional-data demo is hosted on Vercel. Supabase email/password login, server-only cookie sessions, per-account fictional tenants/memberships, RLS and versioned cloud snapshots are implemented. The original HTML is unchanged. The snapshot schema is temporary prototype compatibility debt; normalized business records, company collaboration, full role management, audited approvals and live integrations remain planned. Production cloud configuration is separate from preview local-demo mode. See [Supabase implementation and security limits](docs/SUPABASE.md). Earlier sections below are historical audit/planning records, not the current deployment status.
 
-
 Status: source audit and proposed target, 2026-12-11. The backend described below does not yet exist. See [PRODUCT.md](PRODUCT.md) for behavior and [ROADMAP.md](ROADMAP.md) for rollout and tests.
-
 
 ## Update — inbox, AI connection and deployment planning (2026-12-12)
 
@@ -112,36 +98,36 @@ The file contains CSS, static application shell, fixtures, HTML template rendere
 
 Mutable `s` contains mails, orders, stock, purchases, route indexes, distance, chat, and quotations. Navigation and filters are transient globals. Catalog, suppliers, integrations, and statuses are hardcoded. Quotations reference emails by array index; orders/purchases reference locally generated `N-1001`-style quote IDs. Routes reference order indexes. Case notes/events/document names initialize lazily during detail rendering.
 
-| Code | Responsibility |
-| --- | --- |
-| `line`, `needs`, `totals` | Defaults, within-quote shortage allocation, cost/net/VAT/gross |
-| `quoteView`, `caseView` | Calculations and six-section case workspace |
-| `pipeRows`, `pipelineView` | Derived pipeline, filters, aggregate values |
-| `answerChat`, `renderChat` | Keyword rules and global chat |
-| `logCase` | Local Czech-formatted timestamp and event text |
-| `render`, event listeners | Routing, HTML, mutations, simulated actions, persistence |
-| `save` | JSON write to `businessHubV07`; storage failures are swallowed |
+| Code                       | Responsibility                                                 |
+| -------------------------- | -------------------------------------------------------------- |
+| `line`, `needs`, `totals`  | Defaults, within-quote shortage allocation, cost/net/VAT/gross |
+| `quoteView`, `caseView`    | Calculations and six-section case workspace                    |
+| `pipeRows`, `pipelineView` | Derived pipeline, filters, aggregate values                    |
+| `answerChat`, `renderChat` | Keyword rules and global chat                                  |
+| `logCase`                  | Local Czech-formatted timestamp and event text                 |
+| `render`, event listeners  | Routing, HTML, mutations, simulated actions, persistence       |
+| `save`                     | JSON write to `businessHubV07`; storage failures are swallowed |
 
 Financial behavior: net = Σ(quantity × sale price); cost = Σ(quantity × purchase cost); VAT = net × 0.21; gross = net × 1.21; margin = (net − cost) / net, displaying zero for zero net. This is gross margin, not markup. Formatting rounds displayed values; accounting rounding is undefined.
 
 ## Debt and limitations
 
-| Priority | Finding | Response |
-| --- | --- | --- |
-| Before real data | No identity, authorization, tenant keys, backend validation, or trustworthy audit | Server services, tenant schema/RLS, permissions, append-only audit |
-| Before external writes | Client-editable demo approvals; no execution lifecycle | Payload-bound server approvals, outbox, deduplication/reconciliation |
-| High | Monolithic templates, globals, numeric routing | Typed domain commands, module boundaries, incremental React routes/components |
-| High | Float currency, one assumed VAT rate, no quote versions | Exact arithmetic, rounding/tax policy, immutable revisions |
-| High | No reservations or stock consumption; receipt changes only purchase flag; competing quotes see same stock | Transactional movements/reservations; source-system reconciliation |
-| High | Arbitrary status selector; ready can override shortages; dispatch needs no planned stop | Server transitions and permissioned overrides with reasons |
-| High | JSON parsing without schema validation; recovery covers invalid JSON, not malformed valid objects; silent save errors | Versioned validated demo snapshots and visible failures; database for production |
-| Medium | Index relationships and length-derived IDs | Stable IDs, tenant-aware foreign keys and uniqueness |
-| Medium | General status selector saves without refreshing projections or logging history | Central commands, cache invalidation, transition audit |
-| Medium | Order copies delivery place; route and quotation charges independent | Define authoritative addresses and transport-charge ownership |
-| Medium | Replenishment overlaps case purchases; purchase flag blocks recalculation | Demand allocation and incremental shortage reconciliation |
-| Medium | Full HTML replacement risks focus/unsaved form loss; reset leaves transient state | Controlled inputs and tested routing/reset/focus |
-| Medium | Legacy assistant view and unused conversion branch | Characterize active paths; remove dead paths after parity review |
-| Medium | No backups, migrations, observability, concurrent editing, CI, deployment | Introduce with staged release gates |
+| Priority               | Finding                                                                                                               | Response                                                                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Before real data       | No identity, authorization, tenant keys, backend validation, or trustworthy audit                                     | Server services, tenant schema/RLS, permissions, append-only audit               |
+| Before external writes | Client-editable demo approvals; no execution lifecycle                                                                | Payload-bound server approvals, outbox, deduplication/reconciliation             |
+| High                   | Monolithic templates, globals, numeric routing                                                                        | Typed domain commands, module boundaries, incremental React routes/components    |
+| High                   | Float currency, one assumed VAT rate, no quote versions                                                               | Exact arithmetic, rounding/tax policy, immutable revisions                       |
+| High                   | No reservations or stock consumption; receipt changes only purchase flag; competing quotes see same stock             | Transactional movements/reservations; source-system reconciliation               |
+| High                   | Arbitrary status selector; ready can override shortages; dispatch needs no planned stop                               | Server transitions and permissioned overrides with reasons                       |
+| High                   | JSON parsing without schema validation; recovery covers invalid JSON, not malformed valid objects; silent save errors | Versioned validated demo snapshots and visible failures; database for production |
+| Medium                 | Index relationships and length-derived IDs                                                                            | Stable IDs, tenant-aware foreign keys and uniqueness                             |
+| Medium                 | General status selector saves without refreshing projections or logging history                                       | Central commands, cache invalidation, transition audit                           |
+| Medium                 | Order copies delivery place; route and quotation charges independent                                                  | Define authoritative addresses and transport-charge ownership                    |
+| Medium                 | Replenishment overlaps case purchases; purchase flag blocks recalculation                                             | Demand allocation and incremental shortage reconciliation                        |
+| Medium                 | Full HTML replacement risks focus/unsaved form loss; reset leaves transient state                                     | Controlled inputs and tested routing/reset/focus                                 |
+| Medium                 | Legacy assistant view and unused conversion branch                                                                    | Characterize active paths; remove dead paths after parity review                 |
+| Medium                 | No backups, migrations, observability, concurrent editing, CI, deployment                                             | Introduce with staged release gates                                              |
 
 ## Security
 

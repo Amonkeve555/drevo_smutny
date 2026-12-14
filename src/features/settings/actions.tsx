@@ -26,7 +26,7 @@ const initialPayload: ActionPayload = {
 const time = (value: string) =>
   new Date(value).toLocaleString("cs-CZ", { timeZone: "Europe/Prague" });
 type Review = {
-  kind: "approve" | "simulate" | "cancel";
+  kind: "approve" | "simulate" | "cancel" | "reconcile";
   id: string;
   version: number;
   hash: string;
@@ -58,6 +58,26 @@ export function ActionSettings() {
     "x-workspace-selection": String(selection ?? 0),
   };
   const current = detail?.revisions[0];
+  const [clockNow, setClockNow] = useState(0);
+  const deadline =
+    current?.job?.status === "running"
+      ? current.job.leaseExpiresAt
+      : current?.job?.nextAttemptAt;
+  useEffect(() => {
+    if (!deadline) return;
+    const timer = setTimeout(
+      () => setClockNow(Date.now()),
+      Math.max(0, Date.parse(deadline) - Date.now() + 20),
+    );
+    return () => clearTimeout(timer);
+  }, [deadline]);
+  const retryReady =
+    !current?.job?.nextAttemptAt ||
+    clockNow >= Date.parse(current.job.nextAttemptAt);
+  const reconcileReady =
+    current?.job?.status !== "running" ||
+    (!!current.job.leaseExpiresAt &&
+      clockNow >= Date.parse(current.job.leaseExpiresAt));
   const dirty =
     !!draft &&
     (!detail || JSON.stringify(draft) !== JSON.stringify(current?.payload));
@@ -301,8 +321,28 @@ export function ActionSettings() {
           )}
           {status === "simulated" && (
             <p>
-              Simulace byla dokončena. Počet provedení této verze:{" "}
-              {current.job!.attempts}. Skutečné odeslání není zapnuté.
+              Simulace byla dokončena. Počet pokusů: {current.job!.attempts}.
+              Potvrzených simulovaných provedení: 1. Skutečné odeslání není
+              zapnuté.
+            </p>
+          )}
+          {status === "running" && (
+            <p>
+              Probíhá zpracování. Načtěte stav návrhu; po přerušení nejprve
+              ověřte výsledek, než akci zopakujete.
+            </p>
+          )}
+          {status === "uncertain" && (
+            <p>
+              Výsledek není potvrzený. Nejprve ověřte, zda se simulace provedla.
+              Další pokus se sám nespustí.
+            </p>
+          )}
+          {status === "failed" && (
+            <p>
+              {current.job?.nextAttemptAt
+                ? `Další pokus je možný nejdříve ${time(current.job.nextAttemptAt)}. Celkem nejvýše tři pokusy.`
+                : "Byl vyčerpán limit tří pokusů. Pro další zpracování připravte novou verzi k novému schválení."}
             </p>
           )}
           {status === "expired" && (
@@ -319,7 +359,12 @@ export function ActionSettings() {
           )}
           <div className="actions">
             <Button
-              disabled={blocked || !!draft}
+              disabled={
+                blocked ||
+                !!draft ||
+                status === "running" ||
+                status === "uncertain"
+              }
               onClick={() => {
                 setDraft({ ...current.payload });
                 setBaseVersion(detail.version);
@@ -336,14 +381,19 @@ export function ActionSettings() {
                 Zkontrolovat a schválit
               </Button>
             )}
-            {status === "queued" && (
+            {(status === "queued" ||
+              (status === "failed" && !!current.job?.nextAttemptAt)) && (
               <>
                 <Button
                   primary
-                  disabled={blocked || !!draft}
+                  disabled={
+                    blocked || !!draft || (status === "failed" && !retryReady)
+                  }
                   onClick={() => requestReview("simulate")}
                 >
-                  Spustit simulaci
+                  {status === "failed"
+                    ? "Opakovat simulaci"
+                    : "Spustit simulaci"}
                 </Button>
                 <Button
                   disabled={blocked || !!draft}
@@ -352,6 +402,14 @@ export function ActionSettings() {
                   Zrušit čekající akci
                 </Button>
               </>
+            )}
+            {(status === "uncertain" || status === "running") && (
+              <Button
+                disabled={blocked || !!draft || !reconcileReady}
+                onClick={() => requestReview("reconcile")}
+              >
+                Ověřit výsledek
+              </Button>
             )}
             <Button
               disabled={busy || !!draft}
@@ -362,6 +420,25 @@ export function ActionSettings() {
           </div>
           <details>
             <summary>Verze a historie</summary>
+            {!!detail.attemptHistory.length && (
+              <ul aria-label="Pokusy o zpracování">
+                {detail.attemptHistory.map((h) => (
+                  <li key={`${h.version}:${h.attempt}`}>
+                    Verze {h.version} · pokus {h.attempt} ·{" "}
+                    {
+                      {
+                        running: "Probíhá",
+                        simulated: "Simulace potvrzena",
+                        failed: "Neúspěšný pokus",
+                        uncertain: "Nejistý výsledek",
+                        stopped: "Zastaveno",
+                      }[h.outcome]
+                    }{" "}
+                    · {time(h.startedAt)}
+                  </li>
+                ))}
+              </ul>
+            )}
             <ul>
               {detail.revisions.map((v) => (
                 <li key={v.version}>
@@ -384,6 +461,11 @@ export function ActionSettings() {
                       cancelled: "Zrušení čekající verze",
                       expired: "Vypršení schválení",
                       blocked: "Odebrané oprávnění",
+                      started: "Zahájení pokusu",
+                      "retry-scheduled": "Naplánování dalšího pokusu",
+                      "retry-exhausted": "Vyčerpání limitu pokusů",
+                      uncertain: "Nepotvrzený výsledek",
+                      reconciled: "Ověření dřívějšího provedení",
                     }[e.kind]
                   }{" "}
                   · verze {e.version}
@@ -545,9 +627,11 @@ function ActionReview({
   const title =
     review.kind === "approve"
       ? "Schválit přesný obsah"
-      : review.kind === "simulate"
-        ? "Provést simulaci schválené verze"
-        : "Zrušit čekající verzi";
+      : review.kind === "reconcile"
+        ? "Ověřit výsledek této verze"
+        : review.kind === "simulate"
+          ? "Provést simulaci schválené verze"
+          : "Zrušit čekající verzi";
   return (
     <dialog
       ref={dialog}
@@ -612,9 +696,11 @@ function ActionReview({
         <Button primary disabled={busy || !confirmed} onClick={onConfirm}>
           {review.kind === "approve"
             ? "Schválit a zařadit (demo)"
-            : review.kind === "simulate"
-              ? "Potvrdit simulaci"
-              : "Potvrdit zrušení"}
+            : review.kind === "reconcile"
+              ? "Potvrdit ověření výsledku"
+              : review.kind === "simulate"
+                ? "Potvrdit simulaci"
+                : "Potvrdit zrušení"}
         </Button>
         <Button disabled={busy} onClick={onClose}>
           Zpět bez změny

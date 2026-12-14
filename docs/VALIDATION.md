@@ -1,21 +1,21 @@
 # v0.8 inbox and optional AI adapter — Validation record
 
-Current approval/empty-company verification is recorded in [the final section](#approvaloutbox-foundation-and-separate-empty-companies-2026-12-14); earlier sections are historical.
+Current simulation-processing verification is recorded in [the final section](#durable-simulation-processing-and-recovery-2026-12-14); earlier sections are historical.
 
 Completed 2026-12-12 on macOS, Node 24, local Google Chrome, fictional data only. This supersedes the dashboard polish's 27-browser-check record; original parity evidence remains in the unchanged v0.7 references.
 
-| Check | Result |
-| --- | --- |
-| TypeScript strict checking | Passed |
-| ESLint / Prettier | Passed without warnings |
-| Domain and adapter tests | 14 passed |
-| Production build | Passed with `/`, `/inbox`, `/settings/ai`, `/api/ai`, and `/prototype` |
-| Browser suite against production build | 41 passed |
-| Modern visual regression | 17 dashboard/assistant/navigation snapshots and 8 inbox snapshots |
-| Original baseline | All 48 original screenshots and completed-workflow assertions passed |
-| Original integrity | HTML plus 49 original artifact hashes verified unchanged |
-| Browser bundle inspection | No server AI key/base-URL configuration identifiers in browser chunks |
-| Production packaging | Original HTML included in prototype route file tracing |
+| Check                                  | Result                                                                 |
+| -------------------------------------- | ---------------------------------------------------------------------- |
+| TypeScript strict checking             | Passed                                                                 |
+| ESLint / Prettier                      | Passed without warnings                                                |
+| Domain and adapter tests               | 14 passed                                                              |
+| Production build                       | Passed with `/`, `/inbox`, `/settings/ai`, `/api/ai`, and `/prototype` |
+| Browser suite against production build | 41 passed                                                              |
+| Modern visual regression               | 17 dashboard/assistant/navigation snapshots and 8 inbox snapshots      |
+| Original baseline                      | All 48 original screenshots and completed-workflow assertions passed   |
+| Original integrity                     | HTML plus 49 original artifact hashes verified unchanged               |
+| Browser bundle inspection              | No server AI key/base-URL configuration identifiers in browser chunks  |
+| Production packaging                   | Original HTML included in prototype route file tracing                 |
 
 ## Inbox and workflow checks
 
@@ -157,7 +157,6 @@ Security advisor findings are unchanged: the existing Auth leaked-password-prote
 
 The initial sandboxed Turbopack build stalled and was stopped; the production build succeeded outside the sandbox. An added cloud assertion initially assumed both case materials used supplier A; the actual fixtures use A and B. The assertion was corrected to check explicit IDs in the controlled directory, after which all ten cloud scenarios passed. This was a test expectation correction, with no business-data or screenshot changes. See [supply persistence and limits](SUPPLY_RECORDS.md).
 
-
 ## Delivery plan and stop records (2026-12-13)
 
 Strict TypeScript, ESLint, Prettier, 74 unit/domain/API/PostgreSQL tests and the production build passed. The seven new delivery-record tests also passed after the final adapter cleanup and additional private-writer/revoked-membership/stale-reset assertions. The full 84-test production React browser suite passed with no visual reference changes; it includes desktop/mobile, keyboard, reduced motion and Axe contrast checks. All 65 immutable archived baseline hashes verified unchanged.
@@ -169,7 +168,6 @@ The new SQL tests cover conversion directly from original snapshots, business re
 Migration `20261213204118_delivery_records.sql` remains local and has not been installed on hosted Supabase in this task. No hosted account conversion/reset, real record access/import, provider connection, message/order, mapping call or paid AI request was performed. No commit, push or application deployment was performed. Install the schema before application rollout and complete human fictional-account acceptance. Full-state compatibility writes remain demo debt, not production command approval/audit authority; stock movements/reservations and email/chat normalization remain future work. See [scope and rollout](DELIVERY_RECORDS.md).
 
 The sandboxed Turbopack build stalled and was stopped; the production build succeeded outside the sandbox. The sandbox also denied the fake server's localhost bind. Browser tests then ran outside the sandbox after temporarily stopping the existing project development server on port 3000, which was restored after verification. No screenshot reference was updated.
-
 
 ## Mail records and recipient-address navigation (2026-12-13)
 
@@ -183,7 +181,6 @@ Eleven cloud browser scenarios passed in production runtime against isolated fak
 
 Migration `20261214074617_mail_records.sql` and the preceding delivery migration remain local; neither was installed on hosted Supabase in this task. No hosted account conversion/reset, real business data import/access, live mailbox connection, email/order send, paid AI request, commit/push or application deployment was performed. Install both schemas in order before application rollout, then complete human hosted fictional-account acceptance. Whole-state compatibility approvals remain demo debt, not production authority/outbox. Assistant conversation normalization, stock movements/reservations, live protocol adapters, credentials and v0.11 permission/audit work remain separate roadmap gates. See [mail scope and rollout](MAIL_RECORDS.md).
 
-
 ## Assistant conversation records and server commands (2026-12-13)
 
 Strict TypeScript, ESLint, Prettier, 90 unit/domain/API/PostgreSQL tests and the production build passed. The full 85-test production React browser suite passed in one run, including desktop/mobile assistant behavior, keyboard focus, reduced motion, Axe contrast, API-mode fake responses and existing inquiry-to-delivery workflows. No screenshot reference was updated by this slice; previously reviewed inbox address references remain. All 65 immutable archived baseline hashes verified unchanged.
@@ -193,7 +190,6 @@ The seven new assistant tests execute all six actual migrations under embedded P
 Twelve cloud browser scenarios passed in production runtime against isolated fake Supabase Auth/Data APIs backed by the actual six SQL migrations. The added assistant scenario verifies anonymous denial, server-owned rule answers, a stable persisted turn after reload, rejection of a client-injected answer, repeated request ID without duplicate turns, failed question retention, failed clear retaining history, successful clear/reload and no browser business storage. Existing full business workflows, recipient-address filtering, conflicting saves, reviewed reset and logout also pass through AssistantRepository.
 
 Migration `20261214074634_assistant_records.sql`, alongside the preceding delivery/mail migrations, remains local. None was installed on hosted Supabase in these tasks; no hosted account conversion/reset or human hosted acceptance was exercised. No real business record, live mailbox, external message/order, web research or paid model call was used. Hosted AI stays disabled. No commit/push/deployment was performed. Install all three schemas in order before publishing the new application and complete human fictional-account acceptance. Full-state compatibility remains demo debt, not immutable audit or approval/outbox authority; stock-policy/transaction work and the broader v0.11 permissions/storage/audit/approval gates remain. See [scope and rollout](ASSISTANT_RECORDS.md).
-
 
 ## Two-stage release and workspace audit foundation (2026-12-14)
 
@@ -213,7 +209,6 @@ The new desktop accessibility check exposed the existing account trigger's visib
 
 All business workflows use fictional isolated fixtures; no real mailbox, external message/order, web research or paid model call was used as a deployment test. Hosted metadata/anonymous HTTP checks are separate from human signed-in login/conversion/save acceptance, which remains a human step. See [audit scope, administrator limits and rollout](WORKSPACE_AUDIT.md).
 
-
 Final second-release checks: TypeScript, ESLint, Prettier, production build and all 65 archive hashes passed. The full 85-test production React regression suite passed in one final run without updating existing references. An earlier run exposed a transient missing document title during supplier navigation at 768px; explicit title readiness assertions were added before the accessibility audits. The targeted scenario then passed and the entire 85-test suite passed again. No accessibility rule, contrast requirement or screenshot threshold was relaxed. Both new audit reference images were inspected separately. The second release is published through the existing main-branch Vercel connection after schema installation; human hosted signed-in acceptance remains distinct from these checks.
 
 ## Shared workspaces and role management (2026-12-14)
@@ -225,7 +220,6 @@ Strict TypeScript, ESLint, Prettier, the production build and all 100 unit/domai
 All 18 cloud browser scenarios passed in production runtime with isolated fake Supabase Auth/Data APIs backed by actual SQL. The added two-account workflow verifies separate initial firms, manual invitation creation/acceptance, explicit selection without data movement, viewer write denial, hidden roster, removal, denied workspace reads and recovery to the recipient's original firm. Separate 1440/390px tests verify Axe including contrast, keyboard focus, reduced motion and screenshots. New team references were intentionally captured and visually inspected. Existing history references were intentionally updated and inspected for verified workspace identity/role in the shell. A subsequent normal cloud run compared references without updating them and passed. Original archives retain all 65 unchanged hashes.
 
 The full 85-test production React regression suite passed without updating existing local-demo references. Shared-access UI uses the verified selected company name while local mode retains its original fictional identity and workflows. No real mailbox, external email/order, paid model call or real business record was used. Hosted login/invitation acceptance with human accounts, private storage, consequential approvals/outbox and the real-data release gate remain separate.
-
 
 ## Team-access production rollout (2026-12-14)
 
@@ -245,7 +239,20 @@ An earlier local dependency check found duplicated generated package/type direct
 
 The final full 85-test React production regression suite passed without updating any existing local-demo reference. Inquiry-to-delivery, exact calculations, inventory/purchasing, delivery, standalone orders, settings/reset, assistant, keyboard, reduced motion and visual/contrast checks remain passing. Both new slices remain local and uncommitted; hosted installation/publication and human hosted acceptance have not been performed.
 
-
 ## Approval and empty-company production rollout (2026-12-14)
 
 The user authorized deployment. Both tested schemas were installed in order as `20261214125241_action_approvals.sql` and `20261214125800_empty_workspaces.sql` before application publication; local filenames were aligned without changing SQL bodies. Production metadata checks confirmed RLS and no authenticated INSERT/UPDATE/DELETE grants on the five action tables, fixed public invoker/anonymous denial and private helper denial. The security advisor returned only the pre-existing Auth leaked-password-protection warning. The performance advisor identified two complete FK covering indexes; additive follow-up `20261214125923_approval_fk_indexes.sql` adds them, and the repeated check reports only unused-index INFO notices. No hosted business record/account/company was created, converted, switched or reset as a test. App publication follows through the existing main-branch Vercel connection; real signed-in acceptance remains a human step.
+
+## Durable simulation processing and recovery (2026-12-14)
+
+Implemented locally; the outbox-processing migration is not installed on hosted Supabase, and no deployment, real provider call, paid resource or hosted business/account mutation was performed. See [processing and rollout boundaries](OUTBOX_PROCESSING.md).
+
+Strict TypeScript, ESLint, Prettier, production build and all 116 unit/domain/API/PostgreSQL tests passed. Seven new actual-SQL tests cover single active claim, receipt-gated completion, private token/receipt access denial, stale token rejection, known no-effect failures with enforced delays/three-attempt exhaustion, uncertain effect/no-effect reconciliation, guarded edits/cancel, approver revocation before effect, authorized recovery of a previously committed effect, foreign/anonymous/helper denial and migration of pre-existing queued/completed jobs. Earlier terminal simulations stay terminal without fabricated attempt records or replayed effects. Tests use the actual thirteen-migration chain in isolated embedded PostgreSQL, not concurrent multi-connection load testing.
+
+All 25 cloud browser scenarios passed in one final normal production run against fake Auth/Data APIs backed by actual SQL. New interruption tests commit a mock receipt then lose completion, recover its result without another attempt, and separately reconcile authoritative mock absence before a timed retry. The UI disables premature recovery/retry and records two attempts but one effect after the safe retry. Existing scope/role/revocation, empty/demo separation, review failure, keyboard containment/restoration, reduced motion and Axe contrast scenarios also pass. All existing cloud screenshots compare unchanged; no reference was captured or updated in this slice. All 65 immutable archive hashes remain unchanged.
+
+The fake provider's new failure/deadline controls bind to loopback in the test script only and are not production application routes. RPC lease tokens and mock receipt contents stay out of browser proposal responses and readable audit rows. This verifies fixed simulation recovery, not live delivery, autonomous scheduling, hosted signed-in acceptance or the complete v0.11 real-data gate.
+
+The full 85-test local-mode React production regression suite also passed without updating references. The final audit wording distinguishes a scheduled retry from exhausted attempts; its seven targeted SQL tests, strict checks and production build passed again afterward. No unrelated workflow or local-demo screenshot changed. Both new durable-processing implementation and migration remain local/uncommitted; hosted installation and publication have not been performed.
+
+Hosted rollout preparation (2026-12-14): the user subsequently authorized deployment. Migration `20261214142114_outbox_processing.sql` is installed and matches the local thirteen-migration chain. Hosted metadata checks verify private helper denial and anonymous processing denial. The two RLS-without-policy INFO findings are deliberate default-deny tables for private claims/receipts, with no application grants. The existing leaked-password-protection WARN is unchanged; performance reports unused-index INFO only. No hosted account/business mutation was used as a test.

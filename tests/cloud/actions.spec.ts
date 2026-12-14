@@ -81,12 +81,16 @@ test("durable review, cancellation by edit and one simulated execution persist t
     .getByRole("button", { name: "Spustit simulaci", exact: true })
     .click();
   await confirm(page, "Potvrdit simulaci");
-  await expect(page.getByText(/Počet provedení této verze: 1/)).toBeVisible();
+  await expect(
+    page.getByText(/Potvrzených simulovaných provedení: 1/),
+  ).toBeVisible();
   await page.reload();
   await page
     .getByRole("button", { name: "Ukázka fronty", exact: true })
     .click();
-  await expect(page.getByText(/Počet provedení této verze: 1/)).toBeVisible();
+  await expect(
+    page.getByText(/Potvrzených simulovaných provedení: 1/),
+  ).toBeVisible();
   await page.getByText("Verze a historie", { exact: true }).click();
   await expect(page.getByText(/Verze 1 · Zrušeno/)).toBeVisible();
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
@@ -259,3 +263,122 @@ for (const width of [1440, 390])
       }),
     ).toBeFocused();
   });
+
+test("interrupted completion is reconciled from a durable receipt without another simulated effect", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/settings/actions");
+  await saveNew(page, "Přerušené zpracování");
+  await page
+    .getByRole("button", { name: "Zkontrolovat a schválit", exact: true })
+    .click();
+  await confirm(page, "Schválit a zařadit (demo)");
+  const workspace = await (await page.request.get("/api/workspace")).json();
+  const headers = {
+    "x-workspace-id": workspace.tenantId,
+    "x-workspace-selection": String(workspace.selectionVersion),
+  };
+  const list = await (
+    await page.request.get("/api/actions", { headers })
+  ).json();
+  const id = list.items.find(
+    (i: { subject: string }) => i.subject === "Přerušené zpracování",
+  ).id;
+  await page.request.post("http://127.0.0.1:54329/__test/outbox", {
+    data: { failCompletionOnce: true },
+  });
+  await page
+    .getByRole("button", { name: "Spustit simulaci", exact: true })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("checkbox").check();
+  await dialog
+    .getByRole("button", { name: "Potvrdit simulaci", exact: true })
+    .click();
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: "Načíst stav návrhu", exact: true })
+    .click();
+  await expect(
+    page.getByText("Probíhá simulace · verze 1", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Upravit jako novou verzi", exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Ověřit výsledek", exact: true }),
+  ).toBeDisabled();
+  await page.request.post("http://127.0.0.1:54329/__test/outbox", {
+    data: { proposalId: id, expireLease: true },
+  });
+  await page
+    .getByRole("button", { name: "Načíst stav návrhu", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Ověřit výsledek", exact: true }),
+  ).toBeEnabled();
+  await page
+    .getByRole("button", { name: "Ověřit výsledek", exact: true })
+    .click();
+  await confirm(page, "Potvrdit ověření výsledku");
+  await expect(
+    page.getByText(/Potvrzených simulovaných provedení: 1/),
+  ).toBeVisible();
+  const stored = await (
+    await page.request.get(`/api/actions?id=${id}`, { headers })
+  ).json();
+  expect(stored.revisions[0].job.attempts).toBe(1);
+  expect(stored.attemptHistory).toHaveLength(1);
+  expect(stored.attemptHistory[0].outcome).toBe("simulated");
+  expect(JSON.stringify(stored)).not.toContain('"token"');
+});
+
+test("uncertain no-effect result is checked before a timed retry and records two attempts but one effect", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/settings/actions");
+  await saveNew(page, "Kontrolované opakování");
+  await page
+    .getByRole("button", { name: "Zkontrolovat a schválit", exact: true })
+    .click();
+  await confirm(page, "Schválit a zařadit (demo)");
+  await page.request.post("http://127.0.0.1:54329/__test/outbox", {
+    data: { failReceiptOnce: true },
+  });
+  await page
+    .getByRole("button", { name: "Spustit simulaci", exact: true })
+    .click();
+  await confirm(page, "Potvrdit simulaci");
+  await expect(
+    page.getByText("Výsledek je potřeba ověřit · verze 1", { exact: true }),
+  ).toBeVisible();
+  expect(
+    await page
+      .getByRole("button", { name: "Opakovat simulaci", exact: true })
+      .count(),
+  ).toBe(0);
+  await page
+    .getByRole("button", { name: "Ověřit výsledek", exact: true })
+    .click();
+  await confirm(page, "Potvrdit ověření výsledku");
+  const retry = page.getByRole("button", {
+    name: "Opakovat simulaci",
+    exact: true,
+  });
+  await expect(retry).toBeDisabled();
+  await expect(retry).toBeEnabled({ timeout: 8000 });
+  await retry.click();
+  await confirm(page, "Potvrdit simulaci");
+  await expect(page.getByText(/Počet pokusů: 2/)).toBeVisible();
+  await expect(
+    page.getByText(/Potvrzených simulovaných provedení: 1/),
+  ).toBeVisible();
+  await page.getByText("Verze a historie", { exact: true }).click();
+  const history = page.getByRole("list", { name: "Pokusy o zpracování" });
+  await expect(history.getByRole("listitem")).toHaveCount(2);
+  await expect(history).toContainText("Neúspěšný pokus");
+  await expect(history).toContainText("Simulace potvrzena");
+});

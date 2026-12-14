@@ -1,3 +1,5 @@
+> Current local implementation extends this foundation with durable claims, attempts, retry delays and explicit recovery. See [outbox processing](OUTBOX_PROCESSING.md). The original foundation/hosted rollout below is historical.
+
 # Version-bound approvals and simulation outbox
 
 Schema installed in the existing Supabase project, 2026-12-14; application publication follows through the existing Git/Vercel connection. This is the first approval/outbox slice of v0.11. It supports manually prepared fictional emails through a fixed simulation adapter. There is no live sender, background worker, connector credential, supplier order or external provider call. Hosted installation/publication and human hosted acceptance are separate steps.
