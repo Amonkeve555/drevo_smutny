@@ -12,6 +12,9 @@ export async function businessDb() {
     "20261212195436_business_hub_demo_workspaces.sql",
     "20261213125814_business_records.sql",
     "20261213193731_supply_records.sql",
+    "20261213204118_delivery_records.sql",
+    "20261214074617_mail_records.sql",
+    "20261214074634_assistant_records.sql",
   ])
     await db.exec(
       await readFile(
@@ -31,6 +34,18 @@ export async function businessDb() {
     const signatures: Record<string, string> = {
       get_business_workspace: "",
       get_supply_workspace: "",
+      get_delivery_workspace: "",
+      get_mail_workspace: "",
+      get_assistant_workspace: "",
+      migrate_assistant_workspace: "$1::integer,$2::jsonb",
+      save_assistant_workspace: "$1::integer,$2::jsonb",
+      reset_assistant_workspace: "$1::integer,$2::jsonb",
+      migrate_mail_workspace: "$1::integer,$2::jsonb",
+      save_mail_workspace: "$1::integer,$2::jsonb",
+      reset_mail_workspace: "$1::integer,$2::jsonb",
+      migrate_delivery_workspace: "$1::integer,$2::jsonb",
+      save_delivery_workspace: "$1::integer,$2::jsonb",
+      reset_delivery_workspace: "$1::integer,$2::jsonb",
       migrate_supply_workspace: "$1::integer,$2::jsonb",
       save_supply_workspace: "$1::integer,$2::jsonb",
       reset_supply_workspace: "$1::integer,$2::jsonb",

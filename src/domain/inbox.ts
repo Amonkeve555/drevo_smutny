@@ -1,12 +1,17 @@
 import fixtures from "@/demo/fixtures.json";
 import type { DemoState } from "@/demo/schema";
-export const providers = ["Vše", "Gmail", "Seznam", "Outlook"] as const;
-export type InboxProvider = (typeof providers)[number];
+export type InboxProvider = string;
 export const inboxHref = (mailId?: string) =>
   "/inbox" + (mailId ? `?mail=${encodeURIComponent(mailId)}` : "");
-export function filterMails(state: DemoState, provider: InboxProvider) {
+export function filterMails(
+  state: DemoState,
+  provider: InboxProvider,
+  mailboxId?: string,
+) {
   return state.mails.filter(
-    (mail) => provider === "Vše" || mail.provider === provider,
+    (mail) =>
+      (provider === "Vše" || mail.provider === provider) &&
+      (!mailboxId || mail.mailboxId === mailboxId),
   );
 }
 function mailIndex(state: DemoState, id: string) {
@@ -14,6 +19,36 @@ function mailIndex(state: DemoState, id: string) {
   if (index < 0)
     throw new Error("Zpráva už není dostupná. Obnovte seznam e-mailů.");
   return index;
+}
+export function mailRecipient(
+  state: DemoState,
+  mail: DemoState["mails"][number],
+) {
+  return (
+    mail.recipientAddress ??
+    state.mailboxes?.find((box) => box.id === mail.mailboxId)?.address
+  );
+}
+export function inboxRecipients(state: DemoState) {
+  return [
+    ...new Set([
+      ...(state.mailboxes ?? []).map((box) => box.address),
+      ...state.mails
+        .map((mail) => mailRecipient(state, mail))
+        .filter((address): address is string => !!address),
+    ]),
+  ];
+}
+export function filterRecipientMails(
+  state: DemoState,
+  address?: string,
+  unassigned = false,
+) {
+  return state.mails.filter((mail) =>
+    unassigned
+      ? !mailRecipient(state, mail)
+      : !address || mailRecipient(state, mail) === address,
+  );
 }
 export function editDemoReply(
   state: DemoState,

@@ -1,0 +1,57 @@
+import { z } from "zod";
+import type { DemoState } from "@/demo/schema";
+import type { BusinessRpc } from "./repository";
+import { fromBusinessRecords } from "./records";
+import { fromSupplyRecords } from "./supply-records";
+import { toDeliveryRecords, fromDeliveryRecords } from "./delivery-records";
+
+export class DeliveryRepository {
+  constructor(private rpc: BusinessRpc) {}
+  async load() {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const response = await this.rpc("get_delivery_workspace");
+      if (response.error) throw new Error("Delivery workspace unavailable");
+      const meta = z
+        .object({
+          tenantId: z.uuid(),
+          revision: z.number().int().nonnegative(),
+        })
+        .parse(response.data);
+      const data = response.data as Record<string, unknown>;
+      if (data.deliveryRecords)
+        return { ...meta, state: fromDeliveryRecords(data.deliveryRecords) };
+      const state = data.supplyRecords
+        ? fromSupplyRecords(data.supplyRecords)
+        : data.records
+          ? fromBusinessRecords(data.records)
+          : (data.legacyState as DemoState);
+      const migration = await this.rpc("migrate_delivery_workspace", {
+        expected_revision: meta.revision,
+        payload: toDeliveryRecords(state),
+      });
+      if (migration.error) throw new Error("Delivery migration failed");
+    }
+    throw new Error("Delivery workspace changed during migration");
+  }
+  async save(revision: number, state: DemoState, reset = false) {
+    try {
+      const payload = toDeliveryRecords(state),
+        canonical = fromDeliveryRecords(payload);
+      const response = await this.rpc(
+        reset ? "reset_delivery_workspace" : "save_delivery_workspace",
+        { expected_revision: revision, payload },
+      );
+      if (response.error) return { revision: null, error: true };
+      if (response.data === null) return { revision: null, error: false };
+      if (response.data !== revision + 1)
+        return { revision: null, error: true };
+      return {
+        revision: response.data as number,
+        error: false,
+        state: canonical,
+      };
+    } catch {
+      return { revision: null, error: true };
+    }
+  }
+}

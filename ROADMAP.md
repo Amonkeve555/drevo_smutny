@@ -1,5 +1,20 @@
 # Business Hub — Incremental migration and testing
 
+## Assistant record persistence and server commands — 2026-12-13
+
+Implemented locally: `AssistantRepository` stores the fictional assistant conversation/ordered turns outside residual JSON, with stable IDs and migration from all five preceding formats. `/api/assistant` generates rule-based responses from the current authenticated workspace, binds retries to request IDs and guards reviewed history clears with revision CAS. Live hosted AI remains disabled. The delivery/mail/assistant migrations must be installed before application rollout; none was applied to hosted Supabase in these local slices. This advances v0.10; inventory policy work, hosted acceptance and the v0.11 permissions/audit/approval gates remain. See [scope, rollout and limits](docs/ASSISTANT_RECORDS.md). Earlier updates below describe preceding slices.
+
+
+## Inbox record persistence and recipient addresses — 2026-12-13
+
+Implemented locally: `MailRepository` stores inbox messages, separate reply drafts and optional explicit mailbox accounts in tenant-scoped tables, with a quotation-to-source-message FK. Provider labels are open text; workspaces can have multiple addresses/accounts from the same or different providers. The inbox filters by recipient address, preserving unknown legacy recipients without guessing. Conversion accepts the four preceding formats and removes mails/mailboxes from residual JSON; assistant chat remains. Reply edits require fresh simulated approval. Both delivery and mail migrations remain local and must precede application rollout. No live mailbox is connected. See [scope, rollout and limits](docs/MAIL_RECORDS.md). Earlier updates below describe preceding slices.
+
+
+## Delivery record persistence — 2026-12-13
+
+The next v0.10 slice is implemented locally: `DeliveryRepository` persists the workspace delivery plan, exact manual distance and ordered stops in tenant-scoped tables linked to orders. Conversion accepts original snapshots, business records and supply records, removes route/distance fields from residual JSON and blocks older writers after cutover. React behavior and simulated actions remain unchanged. The new schema must be installed before application rollout; neither hosted installation nor deployment is included in this task. See [scope, rollout and limits](docs/DELIVERY_RECORDS.md). Earlier updates below describe preceding slices.
+
+
 ## Product/supplier/purchase database update — 2026-12-13
 
 The new cloud repository persists products, suppliers and purchase headers/items in tenant-scoped tables, with explicit links to quotation revisions/lines and orders. Inventory, calculations, purchasing and the supplier directory consume the assembled catalog. Approved simulated purchases are immutable and receipts leave stock balances unchanged. Catalog/directory metadata remain read-only; residual email/route/chat data retains JSON compatibility. See [scope, rollout and security limits](docs/SUPPLY_RECORDS.md). Application publication is a separate step; earlier persistence descriptions below record previous slices.
@@ -75,11 +90,11 @@ The source audit below describes the original v0.7, not the current scaffold. Se
 | v0.10 | PostgreSQL/Supabase migrations, authentication, sessions, stable IDs, versioned quotes, validated database repositories | Persistence/session tests; server validation and transactions; tenant keys/membership foundations already present; fictional data only |
 | v0.11 | Complete multi-company permissions, RLS, private storage, audit, approvals/outbox and job isolation | Two-tenant negative tests across all paths pass; no browser secrets; restore/access review completed; security gate explicitly accepted before real data |
 | v0.12 | Live AI chat, authorized retrieval and isolated public web research | Source-linked answers and scoped tools; injection/isolation tests; budgets/rate limits; explicit approval enforced; no autonomous sends/purchases |
-| v0.13 | Real email adapters, one at a time; choose first provider with partner; extend Gmail/Outlook/Seznam subsequently | Read-only sync verified first; deduplication/revocation/reconciliation; approved sends in controlled accounts; other providers visibly disconnected |
+| v0.13 | Real email adapters, one at a time; choose the first supported connection with the partner; support multiple accounts and arbitrary providers through verified adapters | Read-only sync verified first; deduplication/revocation/reconciliation; approved sends in controlled accounts; other providers visibly disconnected |
 | v0.14 | Mapy.com geocoding/routing; ordered stops and distance estimates; reconcile delivery pricing | Provider requirements verified; failures/manual fallback tested; route and quotation charges clearly reconciled |
 | v1.0 | First controlled commercial pilot for Dřevo Smutný | Partner acceptance, security/access review, financial-policy validation, monitoring, restore/rollback drill, support ownership, pilot limits and go/no-go approval |
 
-Adjustments: design tenant-aware schema in v0.10 rather than retrofit it in v0.11. Block real data until v0.11 passes. Approvals and durable jobs precede real sends and supplier orders. Logistics can be developed with mocks alongside mailbox work after security foundations. One agreed mailbox provider can serve the first pilot without removing the long-term three-provider goal.
+Adjustments: design tenant-aware schema in v0.10 rather than retrofit it in v0.11. Block real data until v0.11 passes. Approvals and durable jobs precede real sends and supplier orders. Logistics can be developed with mocks alongside mailbox work after security foundations. One agreed mailbox connection can serve the first pilot; the account model supports multiple addresses and providers without a fixed three-provider limit.
 
 Inventory/purchasing is a workstream across milestones: mock parity in v0.8, transactional movements/reservations and approval records in v0.10–v0.11, read-only source-system reconciliation after v0.11, and approved supplier ordering only after vendor interfaces and execution safeguards are verified. SB Complete/Shoptet scope requires discovery, not an implied v1.0 commitment. If no supported inventory interface exists, agree an explicit manual workflow and source of truth before pilot.
 
@@ -159,6 +174,11 @@ From v0.8 run type checking, lint, build, domain tests, and critical browser flo
 
 Before v1.0, complete partner acceptance of inquiry → reviewed quotation → acceptance → material procurement → delivery with both shortage/in-stock cases. Exercise revoked access, failed/uncertain sends, restore, rollback, and degraded providers. Assign ownership for alerts, failed jobs, reconciliation, support, and incidents. Measure synchronization lag, errors, queue age, AI cost, and workflow latency using redacted telemetry; agree pilot thresholds before go-live.
 
-## Next decision
+## Current next steps
 
-Review the plan and open business rules with the design partner, then authorize the v0.8 slice. Keep the prototype intact. GitHub publication, hosting, production onboarding, and real external actions are subsequent scoped steps.
+1. Install the prepared delivery-record, mail-record and assistant-record migrations in order before application rollout, then complete hosted fictional-account acceptance. These schemas are local until separately applied; no bulk account conversion/reset.
+2. Continue v0.10 in bounded slices: assistant conversation persistence and server commands are now implemented locally alongside messages/drafts/accounts and explicit quotation source links. Define inventory source-of-truth and allocation/receipt rules before implementing transactional stock movements/reservations; current receipt still leaves stock unchanged.
+3. Complete v0.11 permissions, private storage, audit and payload-bound approvals/outbox before real records or integrations.
+4. Add scoped live AI, one read-only mailbox provider first, then mapping integration and controlled pilot acceptance under the gates above.
+
+The v0.8 React screen migration and prototype retirement are complete. Milestone numbers are workstreams, not proof that all exit gates have passed; full hosted/security acceptance remains distinct from local/fake-provider tests.

@@ -17,6 +17,10 @@ import {
 import { applyOrderCommand, type OrderCommand } from "@/domain/orders";
 import { applySettingsCommand, type SettingsCommand } from "@/domain/settings";
 import { applyCaseCommand, type CaseCommand } from "@/domain/cases";
+import {
+  applyAssistantCommand,
+  type AssistantCommand,
+} from "@/domain/assistant";
 export const DEMO_STORAGE_KEY = "businessHubV08Demo";
 const EVENT = "business-hub-demo-change";
 function subscribe(notify: () => void) {
@@ -69,6 +73,10 @@ export function useDemoRepository() {
       cloud ? (await cloud.update(() => state)).error : saveDemoSnapshot(state),
     update: async (command: (state: DemoState) => DemoState) =>
       cloud ? cloud.update(command) : updateDemoSnapshot(command),
+    executeAssistant: async (command: AssistantCommand) =>
+      cloud
+        ? cloud.executeAssistant(command)
+        : updateDemoSnapshot((state) => applyAssistantCommand(state, command)),
     executeInventory: async (command: InventoryCommand) =>
       cloud
         ? cloud.executeInventory(command)

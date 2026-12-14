@@ -74,3 +74,32 @@ test("new quote IDs do not collide after gaps, and an empty demo inbox is valid"
     0,
   );
 });
+
+test("recipient filters use explicit delivery addresses and mailbox IDs, independent of provider labels", async () => {
+  const { mailRecipient, filterRecipientMails, inboxRecipients } =
+    await import("../../src/domain/inbox");
+  const state = createDemoState();
+  state.mails[0].recipientAddress = "alias@example.invalid";
+  state.mails[1].provider = "Custom provider";
+  assert.equal(mailRecipient(state, state.mails[0]), "alias@example.invalid");
+  assert.equal(
+    filterRecipientMails(state, "alias@example.invalid")[0].id,
+    state.mails[0].id,
+  );
+  assert.ok(inboxRecipients(state).includes("alias@example.invalid"));
+  delete state.mails[1].recipientAddress;
+  assert.equal(
+    mailRecipient(state, state.mails[1]),
+    "objednavky@example.invalid",
+  );
+  delete state.mails[2].recipientAddress;
+  delete state.mails[2].mailboxId;
+  assert.equal(
+    filterRecipientMails(state, undefined, true)[0].id,
+    state.mails[2].id,
+  );
+  assert.equal(
+    filterRecipientMails(state, "missing@example.invalid").length,
+    0,
+  );
+});

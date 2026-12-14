@@ -146,10 +146,14 @@
   gap: 5px;
   color: #60677b;
   font-size: 10px;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .workspace-root .mail-provider svg {
   width: 13px;
   height: 13px;
+  flex-shrink: 0;
 }
 .workspace-root .inbox-list-footer {
   font-size: 10px;
@@ -192,6 +196,8 @@
 .workspace-root .mail-sender > div {
   display: grid;
   gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .workspace-root .mail-sender strong {
   font-size: 12px;
@@ -418,7 +424,8 @@
     gap: 6px;
   }
   .workspace-root .provider-filters button {
-    flex: 1;
+    flex: 0 1 auto;
+    min-height: 44px;
     justify-content: center;
     padding: 10px 8px;
     font-size: 11px;
@@ -447,4 +454,17 @@
   margin-bottom: 10px;
   background: #f3f0fc;
   border-color: #ded6f1;
+}
+/* Recipient addresses can be much longer than provider names. */
+.workspace-root .provider-filters {
+  min-width: 0;
+  max-width: 100%;
+}
+.workspace-root .provider-filters button {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.workspace-root .provider-filters button span {
+  flex-shrink: 0;
 }

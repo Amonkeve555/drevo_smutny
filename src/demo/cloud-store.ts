@@ -4,6 +4,7 @@ import type { PurchaseCommand } from "@/domain/purchasing";
 import type { DeliveryCommand } from "@/domain/deliveries";
 import type { OrderCommand } from "@/domain/orders";
 import type { SettingsCommand } from "@/domain/settings";
+import type { AssistantCommand } from "@/domain/assistant";
 import type { CaseCommand } from "@/domain/cases";
 export type CloudSnapshot = {
   tenantId: string;
@@ -60,6 +61,9 @@ export class CloudStore {
     }
     this.notify();
   }
+  executeAssistant(command: AssistantCommand) {
+    return this.update((state) => state, command);
+  }
   executeCase(command: CaseCommand) {
     return this.update((state) => state, command);
   }
@@ -81,6 +85,7 @@ export class CloudStore {
   update(
     command: (state: DemoState) => DemoState,
     demoCommand?:
+      | AssistantCommand
       | CaseCommand
       | InventoryCommand
       | PurchaseCommand
@@ -102,17 +107,19 @@ export class CloudStore {
         );
         const response = await this.fetcher(
           demoCommand
-            ? demoCommand.kind === "replenish"
-              ? "/api/inventory"
-              : demoCommand.kind.startsWith("purchase-")
-                ? "/api/purchases"
-                : demoCommand.kind.startsWith("delivery-")
-                  ? "/api/deliveries"
-                  : demoCommand.kind.startsWith("order-")
-                    ? "/api/orders"
-                    : demoCommand.kind === "demo-reset"
-                      ? "/api/settings"
-                      : "/api/cases"
+            ? demoCommand.kind.startsWith("assistant-")
+              ? "/api/assistant"
+              : demoCommand.kind === "replenish"
+                ? "/api/inventory"
+                : demoCommand.kind.startsWith("purchase-")
+                  ? "/api/purchases"
+                  : demoCommand.kind.startsWith("delivery-")
+                    ? "/api/deliveries"
+                    : demoCommand.kind.startsWith("order-")
+                      ? "/api/orders"
+                      : demoCommand.kind === "demo-reset"
+                        ? "/api/settings"
+                        : "/api/cases"
             : "/api/workspace",
           {
             method: demoCommand ? "POST" : "PUT",

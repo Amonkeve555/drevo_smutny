@@ -6,9 +6,9 @@ import {
   approveDemoReply,
   editDemoReply,
   ensureDemoQuote,
-  filterMails,
-  providers,
-  type InboxProvider,
+  filterRecipientMails,
+  inboxRecipients,
+  mailRecipient,
 } from "@/domain/inbox";
 import { caseHref } from "@/demo/case-adapter";
 import { Button } from "@/components/ui";
@@ -18,10 +18,16 @@ export function Inbox() {
   const repository = useDemoRepository(),
     params = useSearchParams(),
     router = useRouter();
-  const rawProvider = params.get("provider");
-  const provider: InboxProvider =
-    providers.find((value) => value === rawProvider) ?? "Vše";
-  const messages = filterMails(repository.state, provider);
+  const recipientAddress = params.get("recipient") ?? undefined;
+  const unassigned = params.get("unassigned") === "1";
+  const addresses = inboxRecipients(repository.state);
+  const messages = filterRecipientMails(
+    repository.state,
+    recipientAddress,
+    unassigned,
+  );
+  const recipient = (mail: (typeof repository.state.mails)[number]) =>
+    mailRecipient(repository.state, mail) ?? "Adresa není přiřazena";
   const requested = params.get("mail");
   const selected = requested
     ? messages.find((mail) => mail.id === requested)
@@ -45,9 +51,14 @@ export function Inbox() {
     )
       subject.current?.focus();
   }, [explicit, selectedId]);
-  const navigate = (nextProvider: InboxProvider, id?: string) => {
+  const navigate = (
+    id?: string,
+    nextAddress = recipientAddress,
+    nextUnassigned = unassigned,
+  ) => {
     const query = new URLSearchParams();
-    if (nextProvider !== "Vše") query.set("provider", nextProvider);
+    if (nextAddress) query.set("recipient", nextAddress);
+    if (nextUnassigned) query.set("unassigned", "1");
     if (id) query.set("mail", id);
     setNotice("");
     setError("");
@@ -131,19 +142,41 @@ export function Inbox() {
   return (
     <section className="inbox-workspace" aria-label="E-mailová schránka">
       <div className="inbox-toolbar">
-        <div className="provider-filters" aria-label="Filtrovat podle služby">
-          {providers.map((value) => (
+        <div
+          className="provider-filters"
+          aria-label="Filtrovat podle příjemní adresy"
+        >
+          <Button
+            aria-pressed={!recipientAddress && !unassigned}
+            onClick={() => navigate(undefined, "", false)}
+          >
+            Vše<span>{repository.state.mails.length}</span>
+          </Button>
+          {addresses.map((address) => (
             <Button
-              key={value}
-              aria-pressed={provider === value}
-              onClick={() =>
-                navigate(value, filterMails(repository.state, value)[0]?.id)
-              }
+              key={address}
+              aria-pressed={recipientAddress === address}
+              onClick={() => navigate(undefined, address, false)}
             >
-              {value}
-              <span>{filterMails(repository.state, value).length}</span>
+              {address}
+              <span>
+                {filterRecipientMails(repository.state, address).length}
+              </span>
             </Button>
           ))}
+          {repository.state.mails.some(
+            (mail) => !mailRecipient(repository.state, mail),
+          ) && (
+            <Button
+              aria-pressed={unassigned}
+              onClick={() => navigate(undefined, "", true)}
+            >
+              Bez přiřazené adresy
+              <span>
+                {filterRecipientMails(repository.state, undefined, true).length}
+              </span>
+            </Button>
+          )}
         </div>
         <span className="inbox-demo-label">
           <span />
@@ -163,7 +196,7 @@ export function Inbox() {
                   <button
                     className={`mail-list-item${selected?.id === mail.id ? " selected" : ""}`}
                     aria-pressed={selected?.id === mail.id}
-                    onClick={() => navigate(provider, mail.id)}
+                    onClick={() => navigate(mail.id)}
                   >
                     <span className="mail-list-top">
                       <strong>{mail.from}</strong>
@@ -177,7 +210,7 @@ export function Inbox() {
                     <span className="mail-list-preview">{mail.body}</span>
                     <span className="mail-provider">
                       <Icon index={1} />
-                      {mail.provider}
+                      {recipient(mail)}
                     </span>
                   </button>
                 </li>
@@ -190,13 +223,13 @@ export function Inbox() {
             </div>
           )}
           <div className="inbox-list-footer">
-            Gmail, Outlook a Seznam · bez živého připojení
+            Ukázkové schránky · bez živého připojení
           </div>
         </div>
         <div className="inbox-reader">
           {selected ? (
             <>
-              <Button className="mail-back" onClick={() => navigate(provider)}>
+              <Button className="mail-back" onClick={() => navigate()}>
                 ← Zpět na zprávy
               </Button>
               <article
@@ -206,7 +239,7 @@ export function Inbox() {
                 <div className="mail-message-meta">
                   <span className="mail-provider">
                     <Icon index={1} />
-                    {selected.provider}
+                    {recipient(selected)}
                   </span>
                   <span className={`mail-state${approved ? " approved" : ""}`}>
                     {approved ? "Odpověď schválena (demo)" : "Čeká na odpověď"}
@@ -225,7 +258,7 @@ export function Inbox() {
                   </span>
                   <div>
                     <strong>{selected.from}</strong>
-                    <small>Komu: Dřevo Smutný · ukázka</small>
+                    <small>Komu: {recipient(selected)} · ukázka</small>
                   </div>
                 </div>
                 <p className="mail-body">{selected.body}</p>
@@ -348,7 +381,7 @@ export function Inbox() {
                   : "V této ukázkové schránce nejsou žádné zprávy."}
               </p>
               {requested && (
-                <Button onClick={() => navigate("Vše")}>
+                <Button onClick={() => navigate(undefined, "", false)}>
                   Zobrazit všechny zprávy
                 </Button>
               )}

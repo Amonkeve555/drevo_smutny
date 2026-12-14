@@ -7,7 +7,9 @@
         "subject": "Poptávka – terasová prkna",
         "body": "Dobrý den, potřebuji terasová prkna na terasu 5 × 4 m. Můžete připravit nabídku včetně dopravy do Brna?",
         "draft": "Dobrý den, pane Nováku, děkujeme za poptávku. Prosíme o upřesnění druhu dřeva a rozměrů prken. Poté připravíme nabídku včetně dopravy.",
-        "id": "demo-mail-1"
+        "id": "demo-mail-1",
+        "mailboxId": "demo-inquiries",
+        "recipientAddress": "poptavky@example.invalid"
       },
       {
         "from": "Stavby Morava s.r.o.",
@@ -15,7 +17,9 @@
         "subject": "Atypické KVH hranoly",
         "body": "Potřebujeme 20 kusů KVH hranolů 120 × 160 mm, délka 6 m.",
         "draft": "Dobrý den, dostupnost atypických hranolů ověříme u dodavatele a následně vám zašleme nabídku.",
-        "id": "demo-mail-2"
+        "id": "demo-mail-2",
+        "mailboxId": "demo-orders",
+        "recipientAddress": "objednavky@example.invalid"
       },
       {
         "from": "Jan Dvořák",
@@ -23,7 +27,9 @@
         "subject": "Termín rozvozu",
         "body": "Kdy můžete doručit objednávku do Pozořic?",
         "draft": "Dobrý den, ověříme nejbližší volný termín rozvozu a budeme vás informovat.",
-        "id": "demo-mail-3"
+        "id": "demo-mail-3",
+        "mailboxId": "demo-info",
+        "recipientAddress": "info@example.invalid"
       }
     ],
     "orders": [
@@ -76,7 +82,30 @@
     "km": 42,
     "route": [0, 2],
     "chat": [],
-    "quotes": []
+    "quotes": [],
+    "mailboxes": [
+      {
+        "id": "demo-inquiries",
+        "label": "Poptávky",
+        "address": "poptavky@example.invalid",
+        "provider": "Gmail",
+        "connection": "disconnected"
+      },
+      {
+        "id": "demo-orders",
+        "label": "Objednávky",
+        "address": "objednavky@example.invalid",
+        "provider": "Outlook",
+        "connection": "disconnected"
+      },
+      {
+        "id": "demo-info",
+        "label": "Informace",
+        "address": "info@example.invalid",
+        "provider": "Seznam",
+        "connection": "disconnected"
+      }
+    ]
   },
   "catalog": [
     {

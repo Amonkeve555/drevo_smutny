@@ -1,5 +1,7 @@
 # React delivery planning migration — 2026-12-13
 
+Delivery persistence update (2026-12-13): cloud code now uses `DeliveryRepository`, extending supply/core records with tenant-scoped plans/stops and exact manual distance. The new migration is local and must be installed before application rollout. Earlier route-in-JSON / `SupplyRepository` runtime descriptions below describe the preceding slice. See [delivery records and limits](DELIVERY_RECORDS.md).
+
 Retirement update (2026-12-13): the HTML and `/prototype` runtime are removed after React-only workflow verification. Any earlier bridge/original capture instructions below describe historical migration behavior. See [current retirement scope and recovery](PROTOTYPE_RETIREMENT.md) and [active regression policy](BASELINE.md).
 
 ## Implemented scope

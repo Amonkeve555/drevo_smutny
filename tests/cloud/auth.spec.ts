@@ -658,3 +658,156 @@ test("normalized cloud quotation workflow persists revisions, purchasing, delive
     890,
   );
 });
+
+test("cloud inbox stores multiple accounts and filters by recipient address independent of provider", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill("tester@example.invalid");
+  await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
+  await page.getByRole("button", { name: "Přihlásit se", exact: true }).click();
+  const before = await (await page.request.get("/api/workspace")).json();
+  const state = structuredClone(before.state);
+  state.mailboxes = [
+    {
+      id: "custom-sales",
+      label: "Poptávky",
+      address: "sales@example.invalid",
+      provider: "Vlastní hosting",
+      connection: "disconnected",
+    },
+    {
+      id: "custom-orders",
+      label: "Objednávky",
+      address: "orders@example.invalid",
+      provider: "Vlastní hosting",
+      connection: "disconnected",
+    },
+  ];
+  state.mails.forEach(
+    (mail: { mailboxId?: string; recipientAddress?: string }) => {
+      delete mail.mailboxId;
+      delete mail.recipientAddress;
+    },
+  );
+  Object.assign(state.mails[0], {
+    mailboxId: "custom-sales",
+    recipientAddress: "sales@example.invalid",
+    provider: "Vlastní hosting",
+  });
+  Object.assign(state.mails[1], {
+    mailboxId: "custom-orders",
+    recipientAddress: "orders@example.invalid",
+    provider: "Vlastní hosting",
+  });
+  const saved = await page.request.put("/api/workspace", {
+    headers: { origin: "http://127.0.0.1:3000" },
+    data: { revision: before.revision, state },
+  });
+  expect(saved.status()).toBe(200);
+  await page.goto("/inbox");
+  await page
+    .locator(".provider-filters")
+    .getByRole("button", { name: /orders@example.invalid/ })
+    .click();
+  await expect(page.locator(".mail-list-item")).toHaveCount(1);
+  await expect(page.locator("#mail-subject")).toHaveText(
+    "Atypické KVH hranoly",
+  );
+  await page
+    .locator("#draft")
+    .fill("Fiktivní koncept pro konkrétní příjemní adresu.");
+  await expect(
+    page.getByText("Uloženo v pracovním prostoru.", { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(page.locator("#draft")).toHaveValue(
+    "Fiktivní koncept pro konkrétní příjemní adresu.",
+  );
+  const retained = await (await page.request.get("/api/workspace")).json();
+  expect(retained.state.mailboxes).toHaveLength(2);
+  expect(retained.state.mails[1].recipientAddress).toBe(
+    "orders@example.invalid",
+  );
+  expect(retained.state.mails[1].sent).toBe(false);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  await page
+    .locator(".provider-filters")
+    .getByRole("button", { name: /Bez přiřazené adresy/ })
+    .click();
+  await expect(page.locator(".mail-list-item")).toHaveCount(1);
+});
+
+test("assistant commands persist stable turns, reject forged answers, retain failed questions and clear reviewed history", async ({
+  page,
+}) => {
+  expect(
+    (await page.request.post("/api/assistant", { data: {} })).status(),
+  ).toBe(401);
+  await page.goto("/login");
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill("tester@example.invalid");
+  await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
+  await page.getByRole("button", { name: "Přihlásit se", exact: true }).click();
+  await page.goto("/");
+  await page.getByRole("button", { name: "✦ AI asistent" }).click();
+  const input = page.getByLabel("Zpráva asistentovi");
+  await input.fill("Kdo čeká na odpověď?");
+  await input.press("Enter");
+  await expect(page.locator(".chat-answer")).toContainText(
+    "Nevyřízené e-maily",
+  );
+  const saved = await (await page.request.get("/api/workspace")).json();
+  const turn = saved.state.chat.at(-1);
+  expect(turn.id).toMatch(/^turn-/);
+  expect(
+    (
+      await page.request.post("/api/assistant", {
+        headers: { origin: "http://127.0.0.1:3000" },
+        data: {
+          revision: saved.revision,
+          command: {
+            kind: "assistant-ask",
+            requestId: "forged",
+            question: "Dotaz",
+            answer: "Injected answer",
+          },
+        },
+      })
+    ).status(),
+  ).toBe(400);
+  const retried = await page.request.post("/api/assistant", {
+    headers: { origin: "http://127.0.0.1:3000" },
+    data: {
+      revision: saved.revision,
+      command: { kind: "assistant-ask", requestId: turn.id, question: turn.q },
+    },
+  });
+  expect(retried.status()).toBe(200);
+  expect((await retried.json()).state.chat).toHaveLength(1);
+  await page.reload();
+  await page.getByRole("button", { name: "✦ AI asistent" }).click();
+  await expect(page.locator(".chat-user")).toHaveCount(1);
+  await page.route("**/api/assistant", (route) =>
+    route.fulfill({ status: 409, json: { error: "Conflict" } }),
+  );
+  await input.fill("Neuložený fiktivní dotaz");
+  await input.press("Enter");
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  await expect(input).toHaveValue("Neuložený fiktivní dotaz");
+  await expect(page.locator(".chat-user")).toHaveCount(1);
+  await page.getByRole("button", { name: "Vymazat chat", exact: true }).click();
+  await expect(page.locator(".chat-user")).toHaveCount(1);
+  await page.unroute("**/api/assistant");
+  await page.reload();
+  await page.getByRole("button", { name: "✦ AI asistent" }).click();
+  await page.getByRole("button", { name: "Vymazat chat", exact: true }).click();
+  await expect(page.locator(".chat-user")).toHaveCount(0);
+  await page.reload();
+  await page.getByRole("button", { name: "✦ AI asistent" }).click();
+  await expect(page.locator(".chat-user")).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+});

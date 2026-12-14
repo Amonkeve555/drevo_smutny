@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { demoSchema } from "@/demo/schema";
-import { SupplyRepository } from "@/server/business/supply-repository";
+import { AssistantRepository } from "@/server/business/assistant-repository";
 import type { DemoState } from "@/demo/schema";
 import { serverSupabase } from "./client";
 
@@ -19,7 +19,7 @@ export async function readCloudWorkspace() {
   if (!user || authError || user.is_anonymous)
     return { status: 401 as const, data: null };
   try {
-    const repository = new SupplyRepository((name, args) =>
+    const repository = new AssistantRepository((name, args) =>
       client.rpc(name, args),
     );
     const data = await repository.load();
@@ -37,7 +37,7 @@ export async function saveCloudWorkspace(
   reset = false,
 ) {
   const client = await serverSupabase();
-  return new SupplyRepository((name, args) => client.rpc(name, args)).save(
+  return new AssistantRepository((name, args) => client.rpc(name, args)).save(
     revision,
     state,
     reset,

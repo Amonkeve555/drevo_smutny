@@ -10,6 +10,16 @@ const orderStatus = z.enum([
   "Dokončeno",
 ]);
 // Passthrough preserves older fictional snapshots until the normalized data migration.
+export const mailProviderSchema = z.string().trim().min(1).max(120);
+export const mailboxSchema = z
+  .object({
+    id: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
+    label: z.string().trim().min(1).max(200),
+    address: z.email().max(320),
+    provider: mailProviderSchema,
+    connection: z.literal("disconnected"),
+  })
+  .strict();
 const mail = z
   .object({
     id: z
@@ -17,7 +27,12 @@ const mail = z
       .regex(/^[a-zA-Z0-9_-]{1,100}$/)
       .optional(),
     from: z.string(),
-    provider: z.enum(["Gmail", "Outlook", "Seznam"]),
+    provider: mailProviderSchema,
+    recipientAddress: z.email().max(320).optional(),
+    mailboxId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{1,100}$/)
+      .optional(),
     subject: z.string(),
     body: z.string(),
     draft: z.string(),
@@ -109,8 +124,29 @@ export const supplySupplierSchema = z.object({
   description: z.string(),
   focus: z.string(),
 });
+const chatId = z.string().regex(/^[A-Za-z0-9_-]{1,120}$/);
+export const assistantTurnSchema = z
+  .object({
+    id: chatId.optional(),
+    q: z.string(),
+    a: z.string(),
+    tab: integer.max(11),
+  })
+  .passthrough();
+function assignChatIds(turns: z.infer<typeof assistantTurnSchema>[]) {
+  const used = new Set(turns.map((turn) => turn.id).filter(Boolean));
+  let sequence = 1;
+  return turns.map((turn) => {
+    if (turn.id) return turn;
+    while (used.has(`demo-turn-${sequence}`)) sequence++;
+    const id = `demo-turn-${sequence++}`;
+    used.add(id);
+    return { ...turn, id };
+  });
+}
 export const demoSchema = z
   .object({
+    mailboxes: z.array(mailboxSchema).optional(),
     products: z.array(supplyProductSchema).length(6).optional(),
     suppliers: z.array(supplySupplierSchema).optional(),
     mails: z.array(mail),
@@ -153,15 +189,17 @@ export const demoSchema = z
     routeOrderIds: z
       .array(z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/))
       .optional(),
-    chat: z.array(
-      z
-        .object({ q: z.string(), a: z.string(), tab: integer.max(11) })
-        .passthrough(),
-    ),
+    chat: z.array(assistantTurnSchema),
     quotes: z.array(quote),
   })
   .passthrough()
   .superRefine((state, ctx) => {
+    const mailboxIds = (state.mailboxes ?? []).map((box) => box.id);
+    if (
+      new Set(mailboxIds).size !== mailboxIds.length ||
+      state.mails.some((m) => m.mailboxId && !mailboxIds.includes(m.mailboxId))
+    )
+      ctx.addIssue({ code: "custom", message: "Invalid mailbox relationship" });
     if (
       state.route.some((index) => index >= state.orders.length) ||
       state.quotes.some((q) => q.mail >= state.mails.length)
@@ -200,6 +238,7 @@ export const demoSchema = z
   })
   .transform((state) => ({
     ...state,
+    chat: assignChatIds(state.chat),
     mails: state.mails.map((message, index) => ({
       ...message,
       id: message.id ?? `demo-mail-${index + 1}`,
@@ -211,6 +250,8 @@ export const demoSchema = z
       state.mails.length
     )
       ctx.addIssue({ code: "custom", message: "Duplicate mail ID" });
+    if (new Set(state.chat.map((turn) => turn.id)).size !== state.chat.length)
+      ctx.addIssue({ code: "custom", message: "Duplicate assistant turn ID" });
     for (const quote of state.quotes) {
       if (quote.mailId && !state.mails.some((mail) => mail.id === quote.mailId))
         ctx.addIssue({

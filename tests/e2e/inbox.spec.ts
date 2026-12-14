@@ -32,13 +32,13 @@ for (const [width, height] of [
     await page.keyboard.press("Escape");
   });
 }
-test("provider filters select the correct message and browser history restores selection", async ({
+test("recipient address filters select the correct message and browser history restores selection", async ({
   page,
 }) => {
   await page.goto("/inbox");
   await page
     .locator(".provider-filters")
-    .getByRole("button", { name: /Outlook/ })
+    .getByRole("button", { name: /objednavky@example.invalid/ })
     .click();
   await expect(page.locator(".mail-list-item")).toHaveCount(1);
   await expect(page.locator("#mail-subject")).toHaveText(
@@ -51,7 +51,7 @@ test("provider filters select the correct message and browser history restores s
   ).toHaveAttribute("aria-current", "page");
   await page
     .locator(".provider-filters")
-    .getByRole("button", { name: /Seznam/ })
+    .getByRole("button", { name: /info@example.invalid/ })
     .click();
   await expect(page.locator("#mail-subject")).toHaveText("Termín rozvozu");
   await page.goBack();
@@ -307,4 +307,80 @@ test("editing a reply in React case communication invalidates its inbox approval
   await expect(
     page.getByRole("button", { name: "Schválit odpověď (demo)", exact: true }),
   ).toBeEnabled();
+});
+
+test("recipient addresses from arbitrary providers remain selectable on desktop and mobile", async ({
+  page,
+}) => {
+  const state = createDemoState();
+  state.mailboxes = [
+    {
+      id: "sales",
+      label: "Poptávky",
+      address: "sales@example.invalid",
+      provider: "Firemní pošta",
+      connection: "disconnected",
+    },
+    {
+      id: "orders",
+      label: "Objednávky",
+      address: "orders@example.invalid",
+      provider: "Firemní pošta",
+      connection: "disconnected",
+    },
+  ];
+  state.mails[0].provider = state.mails[1].provider = "Firemní pošta";
+  state.mails[0].mailboxId = "sales";
+  state.mails[1].mailboxId = "orders";
+  state.mails.forEach((mail) => {
+    delete mail.recipientAddress;
+  });
+  delete state.mails[2].mailboxId;
+  const longAddress =
+    "velmi-dlouha-prijemni-adresa-pro-obchodni-oddeleni@firemni-domena.example";
+  state.mails[2].recipientAddress = longAddress;
+  await page.addInitScript(
+    ({ key, state }) => localStorage.setItem(key, JSON.stringify(state)),
+    { key, state },
+  );
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/inbox");
+    await page
+      .locator(".provider-filters")
+      .getByRole("button", { name: /orders@example.invalid/ })
+      .click();
+    await expect(page.locator(".mail-list-item")).toHaveCount(1);
+    await page.locator(".mail-list-item").click();
+    await expect(page.locator("#mail-subject")).toHaveText(
+      "Atypické KVH hranoly",
+    );
+    await page
+      .locator(".provider-filters")
+      .getByRole("button", { name: /orders@example.invalid/ })
+      .focus();
+    await page.keyboard.press("Tab");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page
+      .locator(".provider-filters")
+      .getByRole("button", { name: new RegExp(longAddress) })
+      .click();
+    await page.locator(".mail-list-item").click();
+    await expect(page.locator("#mail-subject")).toHaveText("Termín rozvozu");
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    expect(
+      await page.evaluate(
+        () => getComputedStyle(document.documentElement).scrollBehavior,
+      ),
+    ).not.toBe("smooth");
+  }
 });

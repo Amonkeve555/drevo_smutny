@@ -1,5 +1,11 @@
 # Normalized products, suppliers and purchases — 2026-12-13
 
+Assistant persistence update (2026-12-13): cloud code now uses `AssistantRepository` over the preceding repositories, with stable conversation turns and authenticated rule-based question/clear commands. Delivery/mail/assistant migrations remain local. See [current scope, rollout and limits](ASSISTANT_RECORDS.md); earlier runtime descriptions below record preceding slices.
+
+Mail persistence update (2026-12-13): cloud code now uses `MailRepository`, extending the earlier repositories with messages, drafts, multiple optional accounts and explicit source-message FKs. The inbox filters by recipient address; providers are unrestricted labels. The delivery/mail migrations remain local until separately installed. See [current scope, rollout and limits](MAIL_RECORDS.md); earlier runtime descriptions below record preceding slices.
+
+Delivery persistence update (2026-12-13): cloud code now uses `DeliveryRepository`, extending supply/core records with tenant-scoped plans/stops and exact manual distance. The new migration is local and must be installed before application rollout. Earlier route-in-JSON / `SupplyRepository` runtime descriptions below describe the preceding slice. See [delivery records and limits](DELIVERY_RECORDS.md).
+
 ## Scope
 
 Cloud persistence now uses `SupplyRepository` and the `get/migrate/save/reset_supply_workspace` RPCs. The existing React screens, graphite/indigo design, fictional records and business transitions remain. Local/preview mode retains its isolated fictional repository. This extends [quotation/order persistence](BUSINESS_RECORDS.md), rather than replacing the application or its domain commands.

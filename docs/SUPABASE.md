@@ -1,5 +1,11 @@
 # Supabase login and fictional workspace storage
 
+Assistant persistence update (2026-12-13): cloud code now uses `AssistantRepository` over the preceding repositories, with stable conversation turns and authenticated rule-based question/clear commands. Delivery/mail/assistant migrations remain local. See [current scope, rollout and limits](ASSISTANT_RECORDS.md); earlier runtime descriptions below record preceding slices.
+
+Mail persistence update (2026-12-13): cloud code now uses `MailRepository`, extending the earlier repositories with messages, drafts, multiple optional accounts and explicit source-message FKs. The inbox filters by recipient address; providers are unrestricted labels. The delivery/mail migrations remain local until separately installed. See [current scope, rollout and limits](MAIL_RECORDS.md); earlier runtime descriptions below record preceding slices.
+
+Delivery persistence update (2026-12-13): cloud code now uses `DeliveryRepository`, extending supply/core records with tenant-scoped plans/stops and exact manual distance. The new migration is local and must be installed before application rollout. Earlier route-in-JSON / `SupplyRepository` runtime descriptions below describe the preceding slice. See [delivery records and limits](DELIVERY_RECORDS.md).
+
 Current extension: [products, suppliers and purchase persistence](SUPPLY_RECORDS.md) adds the supply repository and tables; earlier snapshot and repository descriptions below document the previous slices.
 
 Record update (2026-12-13): quotations, lines, sealed revisions and orders have a new normalized repository and migration. Other modules retain JSON compatibility; older snapshot-only descriptions below are historical. See [current record architecture and rollout](BUSINESS_RECORDS.md). Vercel protection now applies only to previews, per explicit user instruction; production uses application login.

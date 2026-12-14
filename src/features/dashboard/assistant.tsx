@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAiConnection } from "@/features/ai/client";
 import { useDemoRepository } from "@/demo/repository";
+import type { AssistantCommand } from "@/domain/assistant";
 import type { DemoState } from "@/demo/schema";
 import { destinationForTab } from "@/domain/dashboard";
 import { Button } from "@/components/ui";
-import { answerDemoQuestion, chatPrompts } from "./assistant-rules";
+import { chatPrompts } from "./assistant-rules";
 export function Assistant({
   state,
   onError,
@@ -19,6 +20,8 @@ export function Assistant({
   const [apiMode, setApiMode] = useState(false),
     [saveError, setSaveError] = useState("");
   const ai = useAiConnection();
+  const [saving, setSaving] = useState(false);
+  const working = useRef(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null),
     scrollRef = useRef<HTMLDivElement>(null);
@@ -47,8 +50,12 @@ export function Assistant({
   useEffect(() => {
     scrollRef.current?.scrollTo(0, scrollRef.current.scrollHeight);
   }, [state.chat.length]);
-  const persist = async (command: (current: DemoState) => DemoState) => {
-    const saved = await repository.update(command);
+  const persist = async (
+    command: AssistantCommand | ((current: DemoState) => DemoState),
+  ) => {
+    const saved = await (typeof command === "function"
+      ? repository.update(command)
+      : repository.executeAssistant(command));
     const error = saved.error
       ? "Změny se nepodařilo uložit. " + saved.error
       : null;
@@ -57,30 +64,46 @@ export function Assistant({
     return saved;
   };
   const ask = async (question: string) => {
-    if (!question.trim() || ai.pending) return;
-    if (apiMode && ai.status?.enabled) {
-      const answer = await ai.request({
-        task: "chat",
-        question: question.trim(),
-      });
-      if (!answer) return;
-      const saved = await persist((current) => ({
-        ...current,
-        chat: [
-          ...current.chat,
-          { q: question.trim(), a: answer, tab: 0, source: "api" },
-        ],
-      }));
-      if (saved.error) return;
-    } else {
-      const saved = await persist((current) => ({
-        ...current,
-        chat: [...current.chat, answerDemoQuestion(question.trim(), current)],
-      }));
-      if (saved.error) return;
+    if (!question.trim() || ai.pending || working.current) return;
+    working.current = true;
+    setSaving(true);
+    setDraft(question);
+    const requestId = `turn-${crypto.randomUUID()}`;
+    try {
+      if (apiMode && ai.status?.enabled) {
+        const answer = await ai.request({
+          task: "chat",
+          question: question.trim(),
+        });
+        if (!answer) return;
+        const saved = await persist((current) => ({
+          ...current,
+          chat: [
+            ...current.chat,
+            {
+              id: requestId,
+              q: question.trim(),
+              a: answer,
+              tab: 0,
+              source: "api",
+            },
+          ],
+        }));
+        if (saved.error) return;
+      } else {
+        const saved = await persist({
+          kind: "assistant-ask",
+          requestId,
+          question: question.trim(),
+        });
+        if (saved.error) return;
+      }
+      setDraft("");
+      inputRef.current?.focus();
+    } finally {
+      working.current = false;
+      setSaving(false);
     }
-    setDraft("");
-    inputRef.current?.focus();
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -162,7 +185,7 @@ export function Assistant({
           {chatPrompts.map((prompt) => (
             <Button
               key={prompt}
-              disabled={ai.pending}
+              disabled={ai.pending || saving}
               onClick={() => void ask(prompt)}
             >
               {prompt}
@@ -171,7 +194,7 @@ export function Assistant({
         </div>
         <div role="log" aria-live="polite" aria-relevant="additions">
           {state.chat.map((message, i) => (
-            <div key={i}>
+            <div key={message.id ?? i}>
               <div className="chat-user">{message.q}</div>
               <div className="chat-answer">
                 <small>
@@ -192,7 +215,7 @@ export function Assistant({
         {ai.status?.enabled && (
           <Button
             className="ai-mode-toggle"
-            disabled={ai.pending}
+            disabled={ai.pending || saving}
             aria-pressed={apiMode}
             onClick={() => setApiMode(!apiMode)}
           >
@@ -211,6 +234,7 @@ export function Assistant({
           <input
             ref={inputRef}
             aria-label="Zpráva asistentovi"
+            maxLength={4000}
             placeholder="Napište dotaz…"
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
@@ -219,7 +243,7 @@ export function Assistant({
             className="primary"
             aria-label="Odeslat dotaz"
             type="submit"
-            disabled={ai.pending}
+            disabled={ai.pending || saving}
           >
             ↑
           </button>
@@ -231,9 +255,21 @@ export function Assistant({
         </small>
         <div className="assistant-connection">
           <Button
-            onClick={() =>
-              void persist((current) => ({ ...current, chat: [] }))
-            }
+            disabled={ai.pending || saving}
+            onClick={async () => {
+              if (working.current) return;
+              working.current = true;
+              setSaving(true);
+              try {
+                await persist({
+                  kind: "assistant-clear",
+                  expectedTurnIds: state.chat.map((turn) => turn.id!),
+                });
+              } finally {
+                working.current = false;
+                setSaving(false);
+              }
+            }}
           >
             Vymazat chat
           </Button>

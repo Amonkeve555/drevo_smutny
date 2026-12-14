@@ -1,6 +1,10 @@
 # Normalized quotation and order persistence — 2026-12-13
 
-Current extension: [products, suppliers and purchase persistence](SUPPLY_RECORDS.md) adds the supply repository and tables; earlier snapshot and repository descriptions below document the previous slices.
+Assistant persistence update (2026-12-13): cloud code now uses `AssistantRepository` over the preceding repositories, with stable conversation turns and authenticated rule-based question/clear commands. Delivery/mail/assistant migrations remain local. See [current scope, rollout and limits](ASSISTANT_RECORDS.md); earlier runtime descriptions below record preceding slices.
+
+Mail persistence update (2026-12-13): cloud code now uses `MailRepository`, extending the earlier repositories with messages, drafts, multiple optional accounts and explicit source-message FKs. The inbox filters by recipient address; providers are unrestricted labels. The delivery/mail migrations remain local until separately installed. See [current scope, rollout and limits](MAIL_RECORDS.md); earlier runtime descriptions below record preceding slices.
+
+Current extensions: [supply records](SUPPLY_RECORDS.md) and [delivery records](DELIVERY_RECORDS.md). Cloud code now uses DeliveryRepository over supply/core records; the delivery migration is local and must be installed before application rollout. Earlier snapshot and repository descriptions below document the preceding slices.
 
 ## Scope and rollout status
 
