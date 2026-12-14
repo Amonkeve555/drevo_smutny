@@ -53,7 +53,85 @@ function toContacts(
     ...(c.email ? { email: c.email } : {}),
   }));
 }
+type Supplier = NonNullable<DemoState["suppliers"]>[number];
+type Product = NonNullable<DemoState["products"]>[number];
+/** Reviewed version of a supplier's own fields (contacts have their own signature). */
+export const supplierSignature = (s: Supplier) =>
+  JSON.stringify([s.id, s.name, s.focus, s.description]);
+/** Reviewed version of a product, including its stock snapshot. */
+export const productSignature = (state: DemoState, p: Product) => {
+  const stock = p.stock === null ? null : state.stock[p.stock];
+  return JSON.stringify([
+    p.id,
+    p.name,
+    p.unit,
+    p.price,
+    p.cost,
+    p.supplierId ?? p.supplier,
+    stock?.qty ?? null,
+    stock?.min ?? null,
+  ]);
+};
+/** Fixture catalog items stay referenced by quotation lines through legacy positions. */
+export const isQuotationProduct = (state: DemoState, id: string) =>
+  (getProducts(state).find((p) => p.id === id)?.legacyIndex ?? -1) >= 0;
+const linkedToSupplier = (
+  item: { supplier: string; supplierId?: string },
+  supplier: Supplier,
+) =>
+  item.supplierId
+    ? item.supplierId === supplier.id
+    : item.supplier === supplier.name;
+/** Approved (simulated) purchases are immutable, so their supplier/material links block edits. */
+export const supplierBlockers = (state: DemoState, supplier: Supplier) =>
+  state.purchases.filter((p) => p.approved && linkedToSupplier(p, supplier));
+export const productBlockers = (state: DemoState, productId: string) =>
+  state.purchases.filter((p) => p.approved && p.productId === productId);
+const productFields = {
+  name: z.string().trim().min(1).max(200),
+  unit: z.enum(catalogUnits),
+  supplierId: supplierId.nullable(),
+  quantity: amount,
+  minimum: amount,
+  cost: amount,
+  price: amount,
+};
+const supplierFields = {
+  name: z.string().trim().min(1).max(200),
+  focus: z.string().trim().max(200),
+  description: z.string().trim().max(1000),
+};
 export const catalogCommandSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("catalog-edit-supplier"),
+      supplierId,
+      expected: z.string().max(10000),
+      ...supplierFields,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("catalog-delete-supplier"),
+      supplierId,
+      expected: z.string().max(10000),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("catalog-edit-product"),
+      productId: supplierId,
+      expected: z.string().max(10000),
+      ...productFields,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("catalog-delete-product"),
+      productId: supplierId,
+      expected: z.string().max(10000),
+    })
+    .strict(),
   z
     .object({
       kind: z.literal("catalog-add-supplier"),
@@ -93,6 +171,8 @@ export const catalogCommandSchema = z.discriminatedUnion("kind", [
 export type CatalogCommand = z.input<typeof catalogCommandSchema>;
 const decimal = (value: string) => new Decimal(value.replace(",", "."));
 const key = (text: string) => text.trim().toLocaleLowerCase("cs");
+const pick = <T extends object, K extends keyof T>(o: T, keys: K[]) =>
+  Object.fromEntries(keys.map((k) => [k, o[k]])) as Pick<T, K>;
 
 /**
  * Appends a fictional supplier or stocked item. Existing entries are never edited.
@@ -129,6 +209,137 @@ export function applyCatalogCommand(
       description: command.description,
       ...(contacts.length ? { contacts } : {}),
     });
+    return demoSchema.parse(state);
+  }
+  if (command.kind === "catalog-edit-supplier") {
+    const supplier = state.suppliers.find((s) => s.id === command.supplierId);
+    if (!supplier) throw new Error("Dodavatel už není dostupný.");
+    const target = {
+      ...supplier,
+      ...pick(command, ["name", "focus", "description"]),
+    };
+    if (supplierSignature(supplier) === supplierSignature(target))
+      return source;
+    if (supplierSignature(supplier) !== command.expected)
+      throw new Error("Dodavatel se mezitím změnil. Obnovte stránku.");
+    if (
+      state.suppliers.some(
+        (s) => s.id !== supplier.id && key(s.name) === key(command.name),
+      )
+    )
+      throw new Error("Dodavatel s tímto názvem už existuje.");
+    if (command.name !== supplier.name) {
+      if (supplierBlockers(state, supplier).length)
+        throw new Error(
+          "Název nelze změnit: dodavatel má schválené nákupy, které se už nemění.",
+        );
+      for (const item of [...state.purchases, ...state.products])
+        if (linkedToSupplier(item, supplier)) {
+          item.supplier = command.name;
+          item.supplierId = supplier.id;
+        }
+    }
+    Object.assign(supplier, target);
+    return demoSchema.parse(state);
+  }
+  if (command.kind === "catalog-delete-supplier") {
+    const supplier = state.suppliers.find((s) => s.id === command.supplierId);
+    if (!supplier) return source;
+    if (supplierSignature(supplier) !== command.expected)
+      throw new Error("Dodavatel se mezitím změnil. Obnovte stránku.");
+    if (supplierBlockers(state, supplier).length)
+      throw new Error(
+        "Dodavatele nelze smazat: má schválené nákupy, které se už nemění.",
+      );
+    // Unapproved purchases keep the supplier as plain text; goods lose the link.
+    for (const purchase of state.purchases)
+      if (linkedToSupplier(purchase, supplier)) delete purchase.supplierId;
+    for (const product of state.products)
+      if (linkedToSupplier(product, supplier)) {
+        product.supplier = "";
+        delete product.supplierId;
+      }
+    state.suppliers = state.suppliers.filter((s) => s.id !== supplier.id);
+    return demoSchema.parse(state);
+  }
+  if (command.kind === "catalog-edit-product") {
+    const product = state.products.find((p) => p.id === command.productId);
+    if (!product) throw new Error("Položka už není dostupná.");
+    if (product.service) throw new Error("Tuto položku nelze upravit.");
+    const quoted = isQuotationProduct(state, product.id);
+    if (
+      quoted &&
+      (command.name !== product.name || command.unit !== product.unit)
+    )
+      throw new Error(
+        "Název a jednotku této položky používají nabídky, proto je nelze změnit.",
+      );
+    const supplier = command.supplierId
+      ? state.suppliers.find((s) => s.id === command.supplierId)
+      : null;
+    if (command.supplierId && !supplier)
+      throw new Error("Vybraný dodavatel už není dostupný.");
+    const draft = structuredClone(state);
+    const next = draft.products!.find((p) => p.id === product.id)!;
+    // Items without stock evidence (fixture) keep it unknown; quantity fields are ignored.
+    const stock = next.stock === null ? null : draft.stock[next.stock];
+    Object.assign(next, {
+      name: command.name,
+      unit: command.unit,
+      price: decimal(command.price).toNumber(),
+      cost: decimal(command.cost).toNumber(),
+      supplier: supplier?.name ?? "",
+    });
+    if (supplier) next.supplierId = supplier.id;
+    else delete next.supplierId;
+    if (stock)
+      Object.assign(stock, {
+        name: command.name,
+        unit: command.unit,
+        qty: decimal(command.quantity).toNumber(),
+        min: decimal(command.minimum).toNumber(),
+      });
+    if (productSignature(state, product) === productSignature(draft, next))
+      return source;
+    if (productSignature(state, product) !== command.expected)
+      throw new Error("Položka se mezitím změnila. Obnovte stránku.");
+    if (
+      getProducts(draft).some(
+        (p) =>
+          p.id !== next.id &&
+          key(p.name) === key(next.name) &&
+          p.unit === next.unit,
+      )
+    )
+      throw new Error("Položka s tímto názvem a jednotkou už existuje.");
+    if (
+      command.unit !== product.unit &&
+      state.purchases.some((p) => p.productId === product.id)
+    )
+      throw new Error(
+        "Jednotku nelze změnit: položka už je v nákupních návrzích.",
+      );
+    return demoSchema.parse(draft);
+  }
+  if (command.kind === "catalog-delete-product") {
+    const product = state.products.find((p) => p.id === command.productId);
+    if (!product) return source;
+    if (productSignature(state, product) !== command.expected)
+      throw new Error("Položka se mezitím změnila. Obnovte stránku.");
+    if (isQuotationProduct(state, product.id) || product.service)
+      throw new Error("Tuto položku používají nabídky, nelze ji smazat.");
+    if (productBlockers(state, product.id).length)
+      throw new Error(
+        "Položku nelze smazat: je ve schválených nákupech, které se už nemění.",
+      );
+    // Remaining proposals keep the material as unresolved text.
+    const slot = product.stock;
+    state.products = state.products.filter((p) => p.id !== product.id);
+    if (slot !== null) {
+      state.stock.splice(slot, 1);
+      for (const p of state.products)
+        if (p.stock !== null && p.stock > slot) p.stock -= 1;
+    }
     return demoSchema.parse(state);
   }
   if (command.kind === "catalog-set-supplier-contacts") {

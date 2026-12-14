@@ -99,6 +99,53 @@ for (const [width, height] of [
     await expect(row).toContainText("25,5");
     await page.reload();
     await expect(row).toContainText("Pila Novák (fiktivní)");
+    // Edit the stock and delete the item again.
+    await row.getByRole("link", { name: "Detail" }).click();
+    const itemDetail = page.locator(".inventory-detail");
+    await itemDetail.getByRole("button", { name: "Upravit položku" }).click();
+    await itemDetail.getByLabel("Množství skladem").fill("50");
+    await itemDetail.getByRole("button", { name: "Uložit změny" }).click();
+    await expect(
+      itemDetail.locator(".catalog-actions > .inventory-notice"),
+    ).toContainText("Změny jsou uložené.");
+    await expect(row).toContainText("50");
+    await itemDetail.getByRole("button", { name: "Smazat položku" }).click();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await itemDetail.getByRole("button", { name: "Opravdu smazat" }).click();
+    await expect(
+      page.locator(".inventory-workspace > .inventory-notice"),
+    ).toContainText("Položka Hranol smrk 100 × 100 je smazaná.");
+    await expect(row).toHaveCount(0);
+    // Fixture items are editable but cannot be deleted.
+    await page.goto("/inventory?product=osb-18");
+    await page.getByRole("button", { name: "Upravit položku" }).click();
+    await expect(
+      page.locator(".inventory-detail").getByLabel("Název zboží"),
+    ).toHaveAttribute("readonly", "");
+    await expect(
+      page.getByRole("button", { name: "Smazat položku" }),
+    ).toHaveCount(0);
+
+    // Rename and delete the supplier.
+    await page.goto("/settings/suppliers");
+    await page
+      .getByRole("link", { name: "Detail Pila Novák (fiktivní) ↗" })
+      .click();
+    const supplier = page.locator(".settings-supplier-detail");
+    await supplier.getByRole("button", { name: "Upravit údaje" }).click();
+    await supplier.getByLabel("Název dodavatele").fill("Pila Nová (fiktivní)");
+    await supplier.getByRole("button", { name: "Uložit údaje" }).click();
+    await expect(
+      supplier.getByRole("heading", { name: "Pila Nová (fiktivní)" }),
+    ).toBeVisible();
+    await supplier.getByRole("button", { name: "Smazat dodavatele" }).click();
+    await supplier.getByRole("button", { name: "Opravdu smazat" }).click();
+    await expect(
+      page.locator(".settings-workspace > .inventory-notice"),
+    ).toContainText("Dodavatel Pila Nová (fiktivní) je smazaný.");
+    await expect(
+      page.getByRole("heading", { name: "Pila Nová (fiktivní)" }),
+    ).toHaveCount(0);
     if (width === 1440)
       await page.screenshot({
         path: "test-results/catalog-inventory.png",

@@ -403,3 +403,34 @@
 .catalog-contact .catalog-contact-remove {
   justify-self: start;
 }
+.catalog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+.catalog-actions > .catalog-form,
+.catalog-actions > p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.catalog-confirm {
+  flex-basis: 100%;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.catalog-confirm p {
+  margin: 0 0 10px;
+}
+button.catalog-danger {
+  color: #b42318;
+  border-color: #f3c4bf;
+}
+.catalog-actions .catalog-form fieldset {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.catalog-actions .catalog-form .catalog-wide {
+  grid-column: 1/-1;
+}

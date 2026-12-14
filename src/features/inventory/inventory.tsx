@@ -6,7 +6,7 @@ import { Button, Card } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
 import { inventoryHref, inventoryItems, quantity } from "@/domain/inventory";
 import { purchaseHref } from "@/domain/purchasing";
-import { AddProductForm } from "@/features/catalog/add-forms";
+import { AddProductForm, ProductActions } from "@/features/catalog/add-forms";
 const filters = [
   ["all", "Vše"],
   ["low", "Pod minimem"],
@@ -338,6 +338,14 @@ export function Inventory() {
                 {selected.name}
               </h3>
               <p className="inventory-muted">{selected.supplier}</p>
+              <ProductActions
+                key={selected.id}
+                productId={selected.id}
+                onDeleted={(name) => {
+                  router.push(inventoryHref(), { scroll: false });
+                  setAddedNotice(`Položka ${name} je smazaná.`);
+                }}
+              />
               <dl className="inventory-values">
                 <div>
                   <dt>Zásoba</dt>
