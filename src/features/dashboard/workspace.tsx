@@ -20,6 +20,7 @@ import { TeamSettings } from "@/features/settings/team";
 import { roleLabels } from "@/domain/workspace-access";
 import { ActionSettings } from "@/features/settings/actions";
 import { WorkspaceHistory } from "@/features/settings/history";
+import { CompanyDocuments } from "@/features/settings/documents";
 export function Workspace({
   section = "overview",
   quoteId,
@@ -62,7 +63,11 @@ export function Workspace({
           {repository.cloud && (
             <div className="cloud-session">
               <small>
-                {repository.workspaceName ?? "Soukromá ukázková firma"} ·{" "}
+                {repository.workspaceName ??
+                  (repository.workspaceKind === "empty"
+                    ? "Vlastní firma"
+                    : "Soukromá ukázková firma")}{" "}
+                ·{" "}
                 {repository.role
                   ? roleLabels[repository.role]
                   : "cloudové ukládání"}
@@ -104,6 +109,8 @@ export function Workspace({
               <Settings />
             ) : section === "actions" ? (
               <ActionSettings />
+            ) : section === "documents" ? (
+              <CompanyDocuments />
             ) : section === "history" ? (
               <WorkspaceHistory />
             ) : section === "suppliers" ? (

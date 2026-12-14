@@ -1,5 +1,9 @@
 # Business Hub — Incremental migration and testing
 
+## Private documents and order attachments — 2026-12-14
+
+Implemented; schema installed in the existing hosted project before application publication: company-scoped private files with owner/operator/viewer rules, an owner-only visibility level, order attachment links, request-bound uploads, revisioned edits, confirmed deletes with tombstones and an owner-visible access history. Content is type-verified, capped (3 MB per file, 50 MB per company) and only downloadable as an attachment through scoped database calls. Small fixes from hosted testing: the new-company name field starts empty, empty companies are no longer described as demo, their first order is Z-1, and an empty stock shows its own message. See [scope and boundaries](docs/PRIVATE_DOCUMENTS.md). Earlier entries below describe preceding slices.
+
 ## Durable simulation processing and recovery — 2026-12-14
 
 Implemented for release: the next v0.11 slice adds exclusive timed claims, durable attempt/receipt history, bounded delayed retries and explicit reconciliation of interrupted/uncertain simulation outcomes. Processing still uses only a fixed database-backed simulation adapter, invoked by authenticated requests; no scheduled worker or live provider is enabled. Exact scope/version/hash, current roles and approval expiry are rechecked before effects. The previous direct simulation mutation is retired, and active/unknown outcomes must resolve before editing. See [processing, recovery and rollout boundaries](docs/OUTBOX_PROCESSING.md). Earlier entries below describe preceding slices.

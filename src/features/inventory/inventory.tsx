@@ -259,7 +259,16 @@ export function Inventory() {
               </tbody>
             </table>
           </div>
-          {!visible.length && (
+          {!items.length && (
+            <div className="inventory-empty">
+              <h4>Sklad je zatím prázdný</h4>
+              <p>
+                Tato firma zatím nemá žádné skladové položky. Správa vlastního
+                ceníku a skladu přijde v dalším kroku.
+              </p>
+            </div>
+          )}
+          {!!items.length && !visible.length && (
             <div className="inventory-empty">
               <h4>Žádné odpovídající položky</h4>
               <p>Zkuste jiný název nebo zrušte filtry.</p>

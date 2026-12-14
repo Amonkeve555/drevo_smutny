@@ -239,3 +239,15 @@ test("order endpoint rejects unauthenticated/foreign/stale/strict inputs and fin
   assert.equal((await send({ revision, command: create })).status, 200);
   assert.equal(state.orders.length, 4);
 });
+test("a company without orders numbers its first order Z-1, demo companies continue after the fixtures", () => {
+  const empty = {
+    ...createDemoState(),
+    orders: [],
+    route: [],
+    routeOrderIds: [],
+  };
+  const first = applyOrderCommand(empty, create, now).orders.at(-1)!;
+  assert.equal(first.number, "Z-1");
+  const demo = applyOrderCommand(createDemoState(), create, now).orders.at(-1)!;
+  assert.ok(Number(demo.number!.slice(2)) > 1041);
+});

@@ -17,21 +17,34 @@ export function Settings() {
         <div>
           <div className="eyebrow">VŠE KOLEM PRACOVNÍHO PROSTORU</div>
           <h2>Propojení a firemní přehled</h2>
-          <p>Přehled služeb, dodavatelů a ukázkových dat na jednom místě.</p>
+          <p>
+            {repository.workspaceKind === "empty"
+              ? "Přehled služeb, dodavatelů a dat firmy na jednom místě."
+              : "Přehled služeb, dodavatelů a ukázkových dat na jednom místě."}
+          </p>
         </div>
-        <span className="settings-demo">Fiktivní prostředí</span>
+        <span className="settings-demo">
+          {repository.workspaceKind === "empty"
+            ? "Vlastní firma · zatím fiktivní data"
+            : "Fiktivní prostředí"}
+        </span>
       </div>
       <div className="settings-shortcuts">
         <Card>
           <div className="eyebrow">PRACOVNÍ PROSTŘEDÍ</div>
           <h3>
             {repository.cloud
-              ? (repository.workspaceName ?? "Soukromá ukázková firma")
+              ? (repository.workspaceName ??
+                (repository.workspaceKind === "empty"
+                  ? "Vlastní firma"
+                  : "Soukromá ukázková firma"))
               : "Ukázka Dřevo Smutný"}
           </h3>
           <p className="settings-muted">
             {repository.cloud
-              ? "Fiktivní obchodní data se ukládají do vašeho pracovního prostoru po přihlášení."
+              ? repository.workspaceKind === "empty"
+                ? "Vlastní firma začala prázdná. Do ověření bezpečnosti pro skutečná data zadávejte jen fiktivní záznamy."
+                : "Fiktivní obchodní data se ukládají do vašeho pracovního prostoru po přihlášení."
               : "Fiktivní data zůstávají v tomto prohlížeči. Pro přehled prototypu není potřeba připojovat žádné služby."}
           </p>
           <Link className="button" href="/welcome">
@@ -40,6 +53,11 @@ export function Settings() {
           {repository.cloud && (
             <Link className="button" href="/settings/actions">
               Schvalování a fronta ↗
+            </Link>
+          )}
+          {repository.cloud && (
+            <Link className="button" href="/settings/documents">
+              Dokumenty firmy ↗
             </Link>
           )}
           {repository.cloud && (
