@@ -31,6 +31,20 @@ export const supplyRecordsSchema = businessRecordsSchema.extend({
       focus: z.string(),
     }),
   ),
+  // Absent in payloads read before the contacts migration.
+  supplier_contacts: z
+    .array(
+      z.object({
+        supplier_id: id,
+        id,
+        position: pos,
+        name: z.string(),
+        role: z.string(),
+        phone: z.string(),
+        email: z.string(),
+      }),
+    )
+    .default([]),
   products: z.array(
     z.object({
       id,
@@ -87,8 +101,24 @@ const omit = (o: Record<string, unknown>, keys: string[]) =>
 export function toSupplyRecords(source: DemoState): SupplyRecords {
   const state = normalizeCaseState(demoSchema.parse(source)),
     core = toBusinessRecords(state);
-  const suppliers = (state.suppliers ?? supplierDirectory).map(
-    (s, position) => ({ ...s, position }),
+  const directory = state.suppliers ?? supplierDirectory;
+  const suppliers = directory.map((s, position) => ({
+    id: s.id,
+    name: s.name,
+    description: s.description,
+    focus: s.focus,
+    position,
+  }));
+  const supplier_contacts = directory.flatMap((s) =>
+    ("contacts" in s ? (s.contacts ?? []) : []).map((c, position) => ({
+      supplier_id: s.id,
+      id: c.id,
+      position,
+      name: c.name,
+      role: c.role ?? "",
+      phone: c.phone ?? "",
+      email: c.email ?? "",
+    })),
   );
   const products = getProducts(state).map((p, position) => {
     const stock = p.stock === null ? null : state.stock[p.stock];
@@ -187,6 +217,7 @@ export function toSupplyRecords(source: DemoState): SupplyRecords {
       "suppliers",
     ]),
     suppliers,
+    supplier_contacts,
     products,
     purchases,
     purchase_items: items,
@@ -196,7 +227,21 @@ export function fromSupplyRecords(input: unknown): DemoState {
   const r = supplyRecordsSchema.parse(input),
     ordered = <T extends { position: number }>(v: T[]) =>
       [...v].sort((a, b) => a.position - b.position);
-  const suppliers = ordered(r.suppliers).map((s) => omit(s, ["position"]));
+  const suppliers = ordered(r.suppliers).map((s) => {
+    const contacts = ordered(
+      r.supplier_contacts.filter((c) => c.supplier_id === s.id),
+    ).map((c) => ({
+      id: c.id,
+      name: c.name,
+      ...(c.role ? { role: c.role } : {}),
+      ...(c.phone ? { phone: c.phone } : {}),
+      ...(c.email ? { email: c.email } : {}),
+    }));
+    return {
+      ...omit(s, ["position"]),
+      ...(contacts.length ? { contacts } : {}),
+    };
+  });
   const products = ordered(r.products).map((p) => ({
     id: p.id,
     name: p.name,

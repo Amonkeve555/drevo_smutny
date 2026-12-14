@@ -6,7 +6,10 @@ import { toAssistantRecords } from "../../src/server/business/assistant-records"
 type Payload = ReturnType<typeof toAssistantRecords>;
 import { createDemoState, createEmptyState } from "../../src/demo/schema";
 import { getProducts } from "../../src/demo/case-adapter";
-import { applyCatalogCommand } from "../../src/domain/catalog";
+import {
+  applyCatalogCommand,
+  contactsSignature,
+} from "../../src/domain/catalog";
 import { applyCaseCommand } from "../../src/domain/cases";
 import { ensureDemoQuote } from "../../src/domain/inbox";
 import {
@@ -307,6 +310,153 @@ test("an empty company can build its own supplier directory and stock", async ()
     w = await repo.load();
     assert.equal(w.state.suppliers!.length, 2);
     assert.equal(inventoryItems(w.state)[0].qty, 25.5);
+  } finally {
+    await db.close();
+  }
+});
+
+test("suppliers carry several editable contacts, persisted in their own table", async () => {
+  const contacts = [
+    {
+      name: "Jan Novák",
+      role: "obchod",
+      phone: "+420 601 000 111",
+      email: "jan@example.test",
+    },
+    { name: "Eva Malá", role: "", phone: "", email: "eva@example.test" },
+  ];
+  let state = applyCatalogCommand(createDemoState(), {
+    kind: "catalog-add-supplier",
+    requestId: supplierRequest,
+    name: "Pila Novák (fiktivní)",
+    focus: "",
+    description: "",
+    contacts,
+  });
+  const id = `supplier-${supplierRequest}`;
+  const supplier = () => state.suppliers!.find((s) => s.id === id)!;
+  assert.deepEqual(supplier().contacts, [
+    { id: `contact-${supplierRequest}-1`, ...contacts[0] },
+    {
+      id: `contact-${supplierRequest}-2`,
+      name: "Eva Malá",
+      email: "eva@example.test",
+    },
+  ]);
+  assert.throws(() =>
+    applyCatalogCommand(state, {
+      kind: "catalog-add-supplier",
+      requestId: crypto.randomUUID(),
+      name: "Jiný",
+      focus: "",
+      description: "",
+      contacts: [{ name: "X", role: "", phone: "", email: "neplatny" }],
+    }),
+  );
+  // Edit: keep one, change it, add a new one to a fixture supplier too.
+  const expected = contactsSignature(supplier().contacts);
+  const edit = {
+    kind: "catalog-set-supplier-contacts" as const,
+    requestId: crypto.randomUUID(),
+    supplierId: id,
+    expected,
+    contacts: [
+      {
+        id: `contact-${supplierRequest}-2`,
+        name: "Eva Malá",
+        role: "účetní",
+        phone: "",
+        email: "eva@example.test",
+      },
+      { name: "Petr Dvořák", role: "", phone: "777 123 456", email: "" },
+    ],
+  };
+  state = applyCatalogCommand(state, edit);
+  assert.equal(supplier().contacts!.length, 2);
+  assert.equal(supplier().contacts![0].role, "účetní");
+  assert.deepEqual(applyCatalogCommand(state, edit), state);
+  assert.throws(
+    () =>
+      applyCatalogCommand(state, {
+        ...edit,
+        requestId: crypto.randomUUID(),
+        contacts: [],
+      }),
+    /změnily/,
+  );
+  state = applyCatalogCommand(state, {
+    kind: "catalog-set-supplier-contacts",
+    requestId: crypto.randomUUID(),
+    supplierId: "supplier-a",
+    expected: contactsSignature(),
+    contacts: [{ name: "Fiktivní obchodník", role: "", phone: "", email: "" }],
+  });
+
+  const { db, login, rpc } = await businessDb();
+  try {
+    await login();
+    const repo = new TeamRepository(rpc);
+    let w = await repo.load();
+    const next = structuredClone(w.state);
+    next.suppliers = state.suppliers;
+    assert.equal((await repo.save(w.revision, next, w)).error, false);
+    w = await repo.load();
+    assert.deepEqual(w.state.suppliers, state.suppliers);
+    await db.exec("reset role");
+    assert.equal(
+      (
+        await db.query<{ n: number }>(
+          "select count(*)::int n from public.bh_supplier_contacts",
+        )
+      ).rows[0].n,
+      3,
+    );
+    await login();
+    // Older application payloads without contacts keep stored contacts.
+    const legacy = toAssistantRecords(w.state) as Record<string, unknown>;
+    delete legacy.supplier_contacts;
+    const saved = await rpc("save_team_workspace", {
+      expected_tenant: w.tenantId,
+      expected_selection: w.selectionVersion,
+      expected_revision: w.revision,
+      payload: legacy,
+    });
+    assert.equal(saved.error, null);
+    w = await repo.load();
+    assert.equal(
+      w.state.suppliers!.find((s) => s.id === id)!.contacts!.length,
+      2,
+    );
+    // Database rejects malformed contacts even if the app check is bypassed.
+    const bad = toAssistantRecords(w.state);
+    bad.supplier_contacts[0].email = "not-an-email";
+    const r = await rpc("save_team_workspace", {
+      expected_tenant: w.tenantId,
+      expected_selection: w.selectionVersion,
+      expected_revision: w.revision,
+      payload: bad,
+    });
+    assert.ok(r.error);
+    // Other tenants cannot read them.
+    await login(secondActor);
+    await new TeamRepository(rpc).load();
+    assert.equal(
+      (
+        await db.query<{ n: number }>(
+          "select count(*)::int n from public.bh_supplier_contacts",
+        )
+      ).rows[0].n,
+      0,
+    );
+    await login();
+    const reset = await applySettingsCommand(w.state, {
+      kind: "demo-reset",
+      acknowledged: true,
+      expected: await settingsSnapshotHash(w.state),
+    });
+    assert.equal((await repo.save(w.revision, reset, w, true)).error, false);
+    w = await repo.load();
+    assert.ok(w.state.suppliers!.every((s) => !s.contacts));
   } finally {
     await db.close();
   }

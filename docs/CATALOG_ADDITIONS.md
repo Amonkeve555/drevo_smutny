@@ -4,7 +4,7 @@ Requested by the user: "add suppliers" and "add goods to stock". This slice lets
 
 ## Behaviour
 
-- `/settings/suppliers` → **Přidat dodavatele**: name (required, unique case-insensitively), focus, description. No contacts are stored and nothing is sent.
+- `/settings/suppliers` → **Přidat dodavatele**: name (required, unique case-insensitively), focus, description and contact people. Nothing is sent to suppliers.
 - `/inventory` → **Přidat zboží**: name, unit (`ks`, `m`, `m²`, `m³`, `bal`, `kg`), optional supplier, opening quantity, minimum, purchase price, optional selling price. The item appears in inventory, the supplier detail, minimum replenishment and the manual purchase form.
 - Manual purchase proposals can now pick any supplier in the company directory and the same unit list.
 - Viewers do not see the buttons; the server and database reject their writes as before.
@@ -15,8 +15,17 @@ Requested by the user: "add suppliers" and "add goods to stock". This slice lets
 - Migration `20261214164940_catalog_additions.sql` patches `write_supply_records`: payload rows with existing IDs must equal stored rows, missing rows still fail, and only new IDs are inserted. It validates new names/units, rejects services and duplicate supplier names, widens `stock_slot` to 0–999, and on fictional reset removes added entries after clearing purchases.
 - The opening balance is a snapshot (like existing balances), not a receipt, stock movement or reservation.
 - Quote lines still reference the six fixture products by legacy position, so added goods cannot be used in calculations yet (UI hides them, the domain rejects them).
-- Editing or deleting suppliers/goods, supplier contacts and real data remain future work.
+- Editing or deleting suppliers/goods and real data remain future work.
 
 ## Validation
 
 `tests/unit/catalog.test.ts` (domain, actual migration under PGlite: persistence, immutability of existing rows, DB-side unit/duplicate validation, tenant isolation, reset, empty company) and `tests/e2e/catalog.spec.ts` (local mode, desktop/mobile, axe, keyboard focus, failed draft retention). Existing inventory/settings screenshot references will differ because of the new buttons and must be regenerated on the reference machine.
+
+## Supplier contacts (2026-12-14)
+
+Requested by the user: several contacts per supplier with name, phone and e-mail.
+
+- Each supplier holds up to 20 contacts: name (required), role, phone, e-mail. They can be entered when adding a supplier and edited (add/change/remove) from the supplier detail, also for the fixture suppliers. Phone/e-mail render as `tel:`/`mailto:` links.
+- Table `bh_supplier_contacts` (migration `20261214173030_supplier_contacts.sql`): composite tenant keys, FK to the supplier, member-read RLS, no direct writes, format checks. `read_supply_records` returns `supplier_contacts`; a payload carrying that key replaces the tenant's contacts, a payload without it (older app build) leaves them untouched. Reset clears them.
+- Command `catalog-set-supplier-contacts` binds to the reviewed contact list (`expected` signature); a stale edit fails, an exact retry is a no-op.
+- Contacts are personal data. Until the real-data gate, use fictional contacts only; the UI says so. Nothing is sent and no AI reads them.
