@@ -98,13 +98,11 @@ export function CaseCalculation({
                           })
                         }
                       >
-                        {getProducts(state)
-                          .filter((item) => item.legacyIndex >= 0)
-                          .map((item) => (
-                            <option key={item.id} value={item.id}>
-                              {item.name}
-                            </option>
-                          ))}
+                        {getProducts(state).map((item) => (
+                          <option key={item.id} value={item.id}>
+                            {item.name}
+                          </option>
+                        ))}
                       </select>
                       <small>{product.unit}</small>
                     </td>

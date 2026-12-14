@@ -1,7 +1,11 @@
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { demoSchema, type DemoState } from "@/demo/schema";
-import { demoProducts, normalizeCaseState } from "@/demo/case-adapter";
+import {
+  demoProducts,
+  lineProduct,
+  normalizeCaseState,
+} from "@/demo/case-adapter";
 const id = z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/);
 const extras = z.record(z.string(), z.unknown());
 const decimal = z
@@ -21,8 +25,8 @@ const line = z
     quote_id: id,
     id,
     position,
-    product_id: z.enum(demoProducts.map((p) => p.id) as [string, ...string[]]),
-    unit: z.enum(["m²", "ks", "bal", "km"]),
+    product_id: id,
+    unit: z.enum(["ks", "m", "m²", "m³", "bal", "kg", "km"]),
     quantity: decimal,
     cost: decimal,
     price: decimal,
@@ -121,12 +125,13 @@ export function toBusinessRecords(source: DemoState): BusinessRecords {
     quote_id: q,
     id: l.id ?? fallback,
     position: i,
-    product_id: demoProducts[l.pid].id,
-    unit: demoProducts[l.pid].unit as BusinessRecords["lines"][number]["unit"],
+    product_id: lineProduct(l, state).id,
+    unit: lineProduct(l, state)
+      .unit as BusinessRecords["lines"][number]["unit"],
     quantity: new Decimal(l.qty).toFixed(),
     cost: new Decimal(l.cost).toFixed(),
     price: new Decimal(l.price).toFixed(),
-    extras: strip(l, ["id", "pid", "qty", "cost", "price"]),
+    extras: strip(l, ["id", "pid", "productId", "qty", "cost", "price"]),
   });
   const quotes = state.quotes.map((q, position) => {
     q.lines.forEach((l, i) =>
@@ -235,7 +240,9 @@ export function fromBusinessRecords(input: unknown): DemoState {
   const line = (l: BusinessRecords["lines"][number]) => ({
     ...l.extras,
     id: l.id,
-    pid: demoProducts.findIndex((p) => p.id === l.product_id),
+    ...(demoProducts.some((p) => p.id === l.product_id)
+      ? { pid: demoProducts.findIndex((p) => p.id === l.product_id) }
+      : { productId: l.product_id }),
     qty: Number(l.quantity),
     cost: Number(l.cost),
     price: Number(l.price),

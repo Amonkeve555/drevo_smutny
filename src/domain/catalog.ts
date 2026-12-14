@@ -72,9 +72,20 @@ export const productSignature = (state: DemoState, p: Product) => {
     stock?.min ?? null,
   ]);
 };
-/** Fixture catalog items stay referenced by quotation lines through legacy positions. */
-export const isQuotationProduct = (state: DemoState, id: string) =>
-  (getProducts(state).find((p) => p.id === id)?.legacyIndex ?? -1) >= 0;
+/**
+ * Fixture items are the seeded quotation catalog; any other item becomes fixed once a quote
+ * line or an approved revision uses it, because documents show its live name and unit.
+ */
+export const isQuotationProduct = (state: DemoState, id: string) => {
+  const product = getProducts(state).find((p) => p.id === id);
+  if (!product) return false;
+  if (product.legacyIndex >= 0) return true;
+  return state.quotes.some((quote) =>
+    [quote.lines, ...(quote.approvedRevisions ?? []).map((r) => r.lines)].some(
+      (lines) => lines.some((line) => line.productId === id),
+    ),
+  );
+};
 const linkedToSupplier = (
   item: { supplier: string; supplierId?: string },
   supplier: Supplier,

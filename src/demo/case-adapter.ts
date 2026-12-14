@@ -32,9 +32,19 @@ export function lineProduct(
   line: DemoQuote["lines"][number],
   state?: DemoState,
 ) {
-  return getProducts(state).find(
-    (product) => product.legacyIndex === line.pid,
-  )!;
+  const product = getProducts(state).find((product) =>
+    line.productId !== undefined
+      ? product.id === line.productId
+      : product.legacyIndex === line.pid,
+  );
+  if (!product) throw new Error("Položka nabídky už není v ceníku.");
+  return product;
+}
+/** Canonical line reference: fixtures by legacy position, added goods by id. */
+export function lineReference(product: { id: string; legacyIndex: number }) {
+  return product.legacyIndex >= 0
+    ? { pid: product.legacyIndex }
+    : { productId: product.id };
 }
 const assignIds = <T extends { id?: string }>(items: T[], prefix: string) => {
   const used = new Set(items.map((item) => item.id).filter(Boolean));

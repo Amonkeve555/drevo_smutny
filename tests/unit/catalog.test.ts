@@ -12,7 +12,12 @@ import {
   productSignature,
   supplierSignature,
 } from "../../src/domain/catalog";
-import { applyCaseCommand } from "../../src/domain/cases";
+import {
+  applyCaseCommand,
+  caseShortages,
+  caseTotals,
+  quoteDocument,
+} from "../../src/domain/cases";
 import { ensureDemoQuote } from "../../src/domain/inbox";
 import {
   inventoryItems,
@@ -151,17 +156,15 @@ test("catalog commands append suppliers and stocked goods with idempotent reques
       supplier: "Neznámý dodavatel",
     }),
   );
-  // Quotation lines still use the fixed legacy catalog positions.
-  const quoted = ensureDemoQuote(state, "demo-mail-1").state;
-  assert.throws(
-    () =>
-      applyCaseCommand(quoted, {
-        kind: "add-line",
-        quoteId: "N-1001",
-        productId: `product-${productRequest}`,
-      }),
-    /kalkulaci/,
-  );
+  // Added goods go straight into quotation lines, referenced by id.
+  const quoted = applyCaseCommand(ensureDemoQuote(state, "demo-mail-1").state, {
+    kind: "add-line",
+    quoteId: "N-1001",
+    productId: `product-${productRequest}`,
+  });
+  const added = quoted.quotes.at(-1)!.lines.at(-1)!;
+  assert.equal(added.productId, `product-${productRequest}`);
+  assert.equal(added.pid, undefined);
   // Empty companies can start their own directory and stock.
   const empty = withAdditions(createEmptyState());
   assert.equal(empty.products!.length, 1);
@@ -637,6 +640,171 @@ test("suppliers and goods can be edited and deleted while approved purchases and
         delete p.supplierId;
       }
     assert.equal((await repo.save(w.revision, bypass, w)).revision, null);
+  } finally {
+    await db.close();
+  }
+});
+
+test("added goods work in quote calculations and stay fixed once quotes use them", async () => {
+  const { db, login, rpc } = await businessDb();
+  try {
+    await login();
+    const repo = new TeamRepository(rpc);
+    let w = await repo.load();
+    const productId = `product-${productRequest}`;
+    let state = withAdditions(w.state);
+    state = ensureDemoQuote(state, "demo-mail-1").state;
+    const quoteId = state.quotes.at(-1)!.id;
+    state = applyCaseCommand(state, { kind: "add-line", quoteId, productId });
+    let quote = state.quotes.find((q) => q.id === quoteId)!;
+    const line = quote.lines.at(-1)!;
+    assert.deepEqual(
+      { productId: line.productId, price: line.price, cost: line.cost },
+      { productId, price: 0, cost: 89.9 },
+    );
+    state = applyCaseCommand(state, {
+      kind: "edit-line",
+      quoteId,
+      lineId: line.id!,
+      field: "price",
+      value: "150",
+    });
+    state = applyCaseCommand(state, {
+      kind: "edit-line",
+      quoteId,
+      lineId: line.id!,
+      field: "qty",
+      value: "30",
+    });
+    quote = state.quotes.find((q) => q.id === quoteId)!;
+    // 30 needed, 25.5 in stock: shortage 4.5; the line totals 30 × 150.
+    assert.equal(caseShortages(state, quote).at(-1), "4.5");
+    assert.equal(caseTotals(quote).lineNet.at(-1), "4500.00");
+    assert.match(quoteDocument(quote, state), /Hranol smrk 100 × 100/);
+    // Switching a fixture line to the added good and back keeps one reference.
+    const first = quote.lines[0];
+    let swapped = applyCaseCommand(state, {
+      kind: "product",
+      quoteId,
+      lineId: first.id!,
+      productId,
+    });
+    assert.equal(swapped.quotes.at(-1)!.lines[0].pid, undefined);
+    swapped = applyCaseCommand(swapped, {
+      kind: "product",
+      quoteId,
+      lineId: first.id!,
+      productId: "osb-18",
+    });
+    assert.equal(swapped.quotes.at(-1)!.lines[0].productId, undefined);
+    assert.equal(swapped.quotes.at(-1)!.lines[0].pid, 2);
+    // Persisted lines round-trip through the database with the product's unit.
+    assert.equal((await repo.save(w.revision, state, w)).error, false);
+    w = await repo.load();
+    assert.deepEqual(
+      w.state.quotes.find((q) => q.id === quoteId)!.lines,
+      quote.lines,
+    );
+    const stored = await db.query<{ unit: string }>(
+      "select unit from public.bh_quote_lines where product_id=$1",
+      [productId],
+    );
+    assert.deepEqual(stored.rows, [{ unit: "m" }]);
+    // Goods used in a quote keep their name and unit and cannot be deleted.
+    const product = w.state.products!.find((p) => p.id === productId)!;
+    const edit = {
+      kind: "catalog-edit-product" as const,
+      productId,
+      expected: productSignature(w.state, product),
+      name: product.name,
+      unit: "m" as const,
+      supplierId: null,
+      quantity: "25",
+      minimum: "10",
+      cost: "90",
+      price: "120",
+    };
+    for (const command of [
+      { ...edit, name: "Jiný hranol" },
+      { ...edit, unit: "ks" as const },
+      {
+        kind: "catalog-delete-product" as const,
+        productId,
+        expected: edit.expected,
+      },
+    ])
+      assert.throws(() => applyCatalogCommand(w.state, command), /nabídky/);
+    // Prices stay editable.
+    state = applyCatalogCommand(w.state, edit);
+    assert.equal(state.products!.find((p) => p.id === productId)!.price, 120);
+    // The database keeps line units equal to the product unit and refuses to delete
+    // goods that lines use, even when the app checks are bypassed.
+    const raw = async (change: (payload: Payload) => void) => {
+      const payload = toAssistantRecords(w.state);
+      change(payload);
+      return rpc("save_team_workspace", {
+        expected_tenant: w.tenantId,
+        expected_selection: w.selectionVersion,
+        expected_revision: w.revision,
+        payload,
+      });
+    };
+    for (const change of [
+      (payload: Payload) => {
+        payload.products.find((p) => p.id === productId)!.unit = "ks";
+      },
+      (payload: Payload) => {
+        payload.lines.find((l) => l.product_id === productId)!.unit = "ks";
+      },
+      (payload: Payload) => {
+        payload.products = payload.products.filter((p) => p.id !== productId);
+      },
+    ])
+      assert.ok((await raw(change)).error);
+    state = applyCaseCommand(w.state, { kind: "approve-quote", quoteId });
+    state = applyCaseCommand(state, { kind: "revise", quoteId });
+    state = applyCaseCommand(state, {
+      kind: "remove-line",
+      quoteId,
+      lineId: line.id!,
+    });
+    assert.equal((await repo.save(w.revision, state, w)).error, false);
+    w = await repo.load();
+    assert.equal(
+      w.state.quotes
+        .find((q) => q.id === quoteId)!
+        .approvedRevisions!.at(-1)!
+        .lines.at(-1)!.productId,
+      productId,
+    );
+    // Still protected through the approved revision alone.
+    assert.throws(
+      () =>
+        applyCatalogCommand(w.state, {
+          ...edit,
+          expected: productSignature(
+            w.state,
+            w.state.products!.find((p) => p.id === productId)!,
+          ),
+          name: "Jiný hranol",
+        }),
+      /nabídky/,
+    );
+    for (const field of ["name", "unit"] as const) {
+      const bypass = structuredClone(w.state);
+      const changed = bypass.products!.find((p) => p.id === productId)!;
+      changed[field] = field === "name" ? "Jiný hranol" : "ks";
+      bypass.stock[changed.stock!][field] = changed[field];
+      assert.equal((await repo.save(w.revision, bypass, w)).revision, null);
+    }
+    const rename = await raw((payload) => {
+      const row = payload.products.find((p) => p.id === productId)!;
+      Object.assign(row, { name: "Jiný hranol", stock_name: "Jiný hranol" });
+    });
+    assert.match(
+      String((rename.error as { message?: string })?.message),
+      /Invalid catalog change/,
+    );
   } finally {
     await db.close();
   }
