@@ -25,7 +25,7 @@ export async function businessDb(
     "20261214125923_approval_fk_indexes.sql",
     "20261214142114_outbox_processing.sql",
     "20261214152952_private_documents.sql",
-    "20261214170000_access_review_retention.sql",
+    "20261214161739_access_review_retention.sql",
   ]) {
     if (
       options.outboxProcessing === false &&

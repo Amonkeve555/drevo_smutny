@@ -1,6 +1,6 @@
 # Access review and data retention
 
-Implemented 2026-12-14 as the next v0.11 slice. Install migration `20261214170000_access_review_retention.sql` (additive) in the hosted project before publishing the application.
+Implemented 2026-12-14 as the next v0.11 slice. Migration `20261214161739_access_review_retention.sql` is installed in the existing hosted project (2026-12-14) before application publication.
 
 ## Access review
 
