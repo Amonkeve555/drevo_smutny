@@ -351,8 +351,10 @@ test("invalid supply values/links roll back atomically and unresolved proposals 
       null,
     );
     for (const change of [
+      // Prices are editable since catalog editing; fixture names are not.
       (p: typeof payload) => {
-        p.products[0].price = "1";
+        p.products[0].name = "Renamed";
+        p.products[0].stock_name = "Renamed";
       },
       (p: typeof payload) => {
         p.purchases[0].supplier_id = "supplier-a";

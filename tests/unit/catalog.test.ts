@@ -9,6 +9,8 @@ import { getProducts } from "../../src/demo/case-adapter";
 import {
   applyCatalogCommand,
   contactsSignature,
+  productSignature,
+  supplierSignature,
 } from "../../src/domain/catalog";
 import { applyCaseCommand } from "../../src/domain/cases";
 import { ensureDemoQuote } from "../../src/domain/inbox";
@@ -16,7 +18,10 @@ import {
   inventoryItems,
   applyInventoryCommand,
 } from "../../src/domain/inventory";
-import { applyPurchaseCommand } from "../../src/domain/purchasing";
+import {
+  applyPurchaseCommand,
+  purchaseSignature,
+} from "../../src/domain/purchasing";
 import { supplierRows } from "../../src/domain/suppliers";
 import {
   applySettingsCommand,
@@ -164,7 +169,7 @@ test("catalog commands append suppliers and stocked goods with idempotent reques
   assert.equal(empty.stock.length, 1);
 });
 
-test("database accepts appended catalog entries, keeps existing ones immutable and reset removes additions", async () => {
+test("database accepts appended catalog entries, protects quotation items and reset removes additions", async () => {
   const { db, login, rpc } = await businessDb();
   try {
     await login();
@@ -191,20 +196,17 @@ test("database accepts appended catalog entries, keeps existing ones immutable a
       supplier_id: `supplier-${supplierRequest}`,
     });
     await login();
-    // Existing and added rows cannot be edited or removed through ordinary saves.
+    // Quotation (fixture) catalog items keep identity even if the app check is bypassed.
     for (const mutate of [
       (s: typeof w.state) => {
-        s.suppliers![0].name = "Přejmenovaný";
+        s.products!.find((p) => p.id === "osb-18")!.name = "Přejmenováno";
+        s.stock[2].name = "Přejmenováno";
       },
       (s: typeof w.state) => {
-        s.suppliers!.pop();
+        s.products = s.products!.filter((p) => p.id !== "delivery");
       },
       (s: typeof w.state) => {
-        s.products!.at(-1)!.price = 5;
-      },
-      (s: typeof w.state) => {
-        s.products!.pop();
-        s.stock.pop();
+        s.suppliers![0].name = " ";
       },
     ]) {
       const next = structuredClone(w.state);
@@ -457,6 +459,184 @@ test("suppliers carry several editable contacts, persisted in their own table", 
     assert.equal((await repo.save(w.revision, reset, w, true)).error, false);
     w = await repo.load();
     assert.ok(w.state.suppliers!.every((s) => !s.contacts));
+  } finally {
+    await db.close();
+  }
+});
+
+test("suppliers and goods can be edited and deleted while approved purchases and quotations stay intact", async () => {
+  const { db, login, rpc } = await businessDb();
+  try {
+    await login();
+    const repo = new TeamRepository(rpc);
+    let w = await repo.load();
+    let state = withAdditions(w.state);
+    const supplierId = `supplier-${supplierRequest}`;
+    const productId = `product-${productRequest}`;
+    const supplier = () => state.suppliers!.find((s) => s.id === supplierId)!;
+    const product = () => state.products!.find((p) => p.id === productId)!;
+    // An unapproved proposal for the added item and supplier follows a rename.
+    state = applyInventoryCommand(state, { kind: "replenish", productId });
+    state = applyCatalogCommand(state, {
+      kind: "catalog-edit-supplier",
+      supplierId,
+      expected: supplierSignature(supplier()),
+      name: "Pila Nová (fiktivní)",
+      focus: "Řezivo",
+      description: "",
+    });
+    assert.equal(product().supplier, "Pila Nová (fiktivní)");
+    const proposal = state.purchases.find((p) => p.productId === productId)!;
+    assert.equal(proposal.supplier, "Pila Nová (fiktivní)");
+    state = applyCatalogCommand(state, {
+      kind: "catalog-edit-product",
+      productId,
+      expected: productSignature(state, product()),
+      name: "Hranol smrk 120 × 120",
+      unit: "m",
+      supplierId,
+      quantity: "30",
+      minimum: "10",
+      cost: "95",
+      price: "120",
+    });
+    assert.equal(state.stock[product().stock!].qty, 30);
+    assert.equal(state.stock[product().stock!].name, "Hranol smrk 120 × 120");
+    // Fixture prices and suppliers are editable, names/units are not.
+    const osb = state.products!.find((p) => p.id === "osb-18")!;
+    const osbEdit = {
+      kind: "catalog-edit-product" as const,
+      productId: "osb-18",
+      expected: productSignature(state, osb),
+      name: osb.name,
+      unit: "ks" as const,
+      supplierId,
+      quantity: "100",
+      minimum: "20",
+      cost: "360",
+      price: "540",
+    };
+    assert.throws(
+      () => applyCatalogCommand(state, { ...osbEdit, name: "Jiný název" }),
+      /nabídky/,
+    );
+    state = applyCatalogCommand(state, osbEdit);
+    assert.equal((await repo.save(w.revision, state, w)).error, false);
+    w = await repo.load();
+    assert.deepEqual(w.state.products, state.products);
+    assert.deepEqual(w.state.stock, state.stock);
+    assert.deepEqual(w.state.suppliers, state.suppliers);
+    // Stale edits fail; deleting a fixture product is refused.
+    assert.throws(
+      () =>
+        applyCatalogCommand(w.state, {
+          kind: "catalog-delete-product",
+          productId,
+          expected: "stale",
+        }),
+      /změnila/,
+    );
+    assert.throws(() =>
+      applyCatalogCommand(w.state, {
+        kind: "catalog-delete-product",
+        productId: "osb-18",
+        expected: productSignature(w.state, osb),
+      }),
+    );
+    // A second stocked item shifts its slot after the first one is deleted.
+    state = applyCatalogCommand(w.state, {
+      kind: "catalog-add-product",
+      requestId: crypto.randomUUID(),
+      name: "Fošna (fiktivní)",
+      unit: "m³",
+      supplierId: null,
+      quantity: "2",
+      minimum: "1",
+      cost: "5000",
+      price: "0",
+    });
+    assert.equal((await repo.save(w.revision, state, w)).error, false);
+    w = await repo.load();
+    const current = w.state.products!.find((p) => p.id === productId)!;
+    state = applyCatalogCommand(w.state, {
+      kind: "catalog-delete-product",
+      productId,
+      expected: productSignature(w.state, current),
+    });
+    assert.equal(state.stock.length, 5);
+    assert.equal(
+      state.products!.find((p) => p.name === "Fošna (fiktivní)")!.stock,
+      4,
+    );
+    // The unapproved proposal stays as unresolved text.
+    assert.equal(
+      state.purchases.find((p) => p.id === proposal.id)!.name,
+      "Hranol smrk 100 × 100",
+    );
+    state = applyCatalogCommand(state, {
+      kind: "catalog-delete-supplier",
+      supplierId,
+      expected: supplierSignature(
+        state.suppliers!.find((s) => s.id === supplierId)!,
+      ),
+    });
+    assert.equal(state.products!.find((p) => p.id === "osb-18")!.supplier, "");
+    assert.equal((await repo.save(w.revision, state, w)).error, false);
+    w = await repo.load();
+    assert.equal(w.state.suppliers!.length, 2);
+    assert.equal(w.state.products!.length, 7);
+    assert.equal(w.state.stock.length, 5);
+    assert.equal(
+      inventoryItems(w.state).find((i) => i.name === "Fošna (fiktivní)")!.qty,
+      2,
+    );
+    // Approved purchases block renaming and deleting their supplier.
+    const fixture = w.state.suppliers!.find((s) => s.id === "supplier-b")!;
+    state = applyPurchaseCommand(w.state, {
+      kind: "purchase-create",
+      requestId: crypto.randomUUID(),
+      productId: null,
+      name: "Fiktivní materiál",
+      quantity: "1",
+      unit: "ks",
+      supplier: fixture.name,
+    });
+    const created = state.purchases.at(-1)!;
+    state = applyPurchaseCommand(state, {
+      kind: "purchase-approve",
+      purchaseId: created.id!,
+      expected: purchaseSignature(created),
+    });
+    for (const command of [
+      {
+        kind: "catalog-delete-supplier" as const,
+        supplierId: "supplier-b",
+        expected: supplierSignature(fixture),
+      },
+      {
+        kind: "catalog-edit-supplier" as const,
+        supplierId: "supplier-b",
+        expected: supplierSignature(fixture),
+        name: "Nový název",
+        focus: fixture.focus,
+        description: fixture.description,
+      },
+    ])
+      assert.throws(
+        () => applyCatalogCommand(state, command),
+        /schválené nákupy/,
+      );
+    // The database enforces the same rule if the app check is bypassed.
+    assert.equal((await repo.save(w.revision, state, w)).error, false);
+    w = await repo.load();
+    const bypass = structuredClone(w.state);
+    bypass.suppliers = bypass.suppliers!.filter((s) => s.id !== "supplier-b");
+    for (const p of bypass.products!)
+      if (p.supplierId === "supplier-b") {
+        p.supplier = "";
+        delete p.supplierId;
+      }
+    assert.equal((await repo.save(w.revision, bypass, w)).revision, null);
   } finally {
     await db.close();
   }

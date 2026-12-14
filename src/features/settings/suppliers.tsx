@@ -1,17 +1,19 @@
 "use client";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import { Button, Card } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
 import { supplierHref, supplierRows } from "@/domain/suppliers";
 import {
   AddSupplierForm,
+  SupplierActions,
   SupplierContacts,
 } from "@/features/catalog/add-forms";
 export function Suppliers() {
   const repository = useDemoRepository(),
-    params = useSearchParams();
+    params = useSearchParams(),
+    router = useRouter();
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState("");
@@ -152,6 +154,14 @@ export function Suppliers() {
                 {selected.name}
               </h3>
               <p className="settings-muted">{selected.description}</p>
+              <SupplierActions
+                key={selected.id}
+                supplierId={selected.id}
+                onDeleted={(name) => {
+                  router.push(supplierHref(), { scroll: false });
+                  setNotice(`Dodavatel ${name} je smazaný.`);
+                }}
+              />
               <h4>Kontakty</h4>
               <SupplierContacts
                 key={selected.id}
