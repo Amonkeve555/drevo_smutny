@@ -526,3 +526,15 @@
 .access-confirm button {
   justify-self: start;
 }
+.team-joined {
+  margin: 4px 0 12px;
+  padding: 14px 16px;
+  border: 1px solid #b7e4c7;
+  border-radius: 11px;
+  background: #ecfbf1;
+  color: #14532d;
+}
+.team-joined p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}

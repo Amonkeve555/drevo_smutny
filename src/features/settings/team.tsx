@@ -31,7 +31,8 @@ export function TeamSettings() {
       email: string;
       role: string;
     } | null>(null),
-    [issued, setIssued] = useState(false);
+    [issued, setIssued] = useState(false),
+    [joined, setJoined] = useState<{ name: string; role: string } | null>(null);
   const [review, setReview] = useState<Review | null>(null),
     [ack, setAck] = useState(false),
     [discard, setDiscard] = useState(false);
@@ -46,8 +47,10 @@ export function TeamSettings() {
       store?.acceptAccess(c);
       setName(c.name ?? "");
       setTarget(c.scope.tenantId);
+      return c;
     } catch {
       setError("Tým nelze načíst. Zkuste to znovu.");
+      return null;
     } finally {
       setBusy(false);
     }
@@ -80,6 +83,7 @@ export function TeamSettings() {
     setBusy(true);
     setError("");
     setStatus("");
+    setJoined(null);
     try {
       const r = await fetch("/api/team", {
         method: "POST",
@@ -319,13 +323,37 @@ export function TeamSettings() {
                 });
                 if (data) {
                   setCode("");
-                  await load();
+                  const next = await load();
+                  const firm = next?.workspaces.find(
+                    (w) => w.id === data.tenantId,
+                  );
+                  if (firm) {
+                    setTarget(firm.id);
+                    setAck(false);
+                    setDiscard(false);
+                  }
+                  setJoined({
+                    name: firm?.name ?? "nové firmy",
+                    role: firm ? roleLabels[firm.role] : "",
+                  });
                   setStatus(
-                    "Pozvánka přijata. Firmu můžete vybrat v přehledu výše.",
+                    firm
+                      ? `Byli jste úspěšně přidáni do firmy „${firm.name}“.`
+                      : "Byli jste úspěšně přidáni do firmy.",
                   );
                 }
               }}
             >
+              {joined && (
+                <div className="team-joined" role="status">
+                  <strong>✓ Úspěšně přidáno do firmy „{joined.name}“</strong>
+                  <p>
+                    {joined.role && <>Vaše role: {joined.role}. </>}
+                    Firmu jsme předvybrali v části Pracovní prostor výše, kde se
+                    do ní můžete přepnout.
+                  </p>
+                </div>
+              )}
               <label>
                 Kód pozvánky
                 <input
