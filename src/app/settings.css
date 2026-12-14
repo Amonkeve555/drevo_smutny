@@ -476,3 +476,53 @@
 .document-panel .document-upload {
   margin-top: 0;
 }
+
+.access-workspace {
+  display: grid;
+  gap: 16px;
+}
+.access-workspace .settings-section-heading {
+  margin: 0;
+  flex-wrap: wrap;
+}
+.access-table {
+  min-width: 560px;
+}
+.access-workspace .table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.access-findings,
+.access-list {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+.access-warning {
+  color: #8a4b00;
+  font-weight: 600;
+}
+.access-confirm {
+  display: grid;
+  gap: 12px;
+  max-width: 720px;
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid #e0e2ec;
+  border-radius: 12px;
+}
+.access-confirm label {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  line-height: 1.5;
+}
+.access-confirm input[type="checkbox"] {
+  width: auto;
+  margin: 4px 0 0;
+  flex-shrink: 0;
+}
+.access-confirm button {
+  justify-self: start;
+}

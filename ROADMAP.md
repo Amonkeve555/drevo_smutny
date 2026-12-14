@@ -1,5 +1,9 @@
 # Business Hub — Incremental migration and testing
 
+## Access review and data retention — 2026-12-14
+
+Owners get `/settings/access`: members with role, verified e-mail and last recorded change, pending invitations, findings (overdue review, unverified or inactive members, single owner, expired invitations) and an explicit review confirmation bound to the team revision. A fixed retention policy removes aged invitations (30 days), deleted-document tombstones and download events (365 days) only after the owner confirms the exact previewed counts; each run is recorded. Business records and audit history are kept. No scheduler. See [scope and boundaries](docs/ACCESS_REVIEW.md). Earlier entries below describe preceding slices.
+
 ## Private documents and order attachments — 2026-12-14
 
 Implemented; schema installed in the existing hosted project before application publication: company-scoped private files with owner/operator/viewer rules, an owner-only visibility level, order attachment links, request-bound uploads, revisioned edits, confirmed deletes with tombstones and an owner-visible access history. Content is type-verified, capped (3 MB per file, 50 MB per company) and only downloadable as an attachment through scoped database calls. Small fixes from hosted testing: the new-company name field starts empty, empty companies are no longer described as demo, their first order is Z-1, and an empty stock shows its own message. See [scope and boundaries](docs/PRIVATE_DOCUMENTS.md). Earlier entries below describe preceding slices.
