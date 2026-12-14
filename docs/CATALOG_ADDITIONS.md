@@ -26,6 +26,6 @@ Requested by the user: "add suppliers" and "add goods to stock". This slice lets
 Requested by the user: several contacts per supplier with name, phone and e-mail.
 
 - Each supplier holds up to 20 contacts: name (required), role, phone, e-mail. They can be entered when adding a supplier and edited (add/change/remove) from the supplier detail, also for the fixture suppliers. Phone/e-mail render as `tel:`/`mailto:` links.
-- Table `bh_supplier_contacts` (migration `20261214172500_supplier_contacts.sql`): composite tenant keys, FK to the supplier, member-read RLS, no direct writes, format checks. `read_supply_records` returns `supplier_contacts`; a payload carrying that key replaces the tenant's contacts, a payload without it (older app build) leaves them untouched. Reset clears them.
+- Table `bh_supplier_contacts` (migration `20261214173030_supplier_contacts.sql`): composite tenant keys, FK to the supplier, member-read RLS, no direct writes, format checks. `read_supply_records` returns `supplier_contacts`; a payload carrying that key replaces the tenant's contacts, a payload without it (older app build) leaves them untouched. Reset clears them.
 - Command `catalog-set-supplier-contacts` binds to the reviewed contact list (`expected` signature); a stale edit fails, an exact retry is a no-op.
 - Contacts are personal data. Until the real-data gate, use fictional contacts only; the UI says so. Nothing is sent and no AI reads them.
