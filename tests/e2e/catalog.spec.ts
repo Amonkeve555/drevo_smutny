@@ -22,13 +22,45 @@ for (const [width, height] of [
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.getByLabel("Název dodavatele").fill("Pila Novák (fiktivní)");
     await page.getByLabel("Zaměření").fill("Řezivo");
-    await page.keyboard.press("Enter");
-    await expect(page.locator(".inventory-notice")).toContainText(
-      "Dodavatel Pila Novák (fiktivní) je uložen.",
-    );
+    const first = page.getByRole("group", { name: "Kontakt 1" });
+    await first.getByLabel("Jméno").fill("Jan Novák");
+    await first.getByLabel("Telefon").fill("+420 601 000 111");
+    await page.getByRole("button", { name: "+ Přidat kontakt" }).click();
+    const second = page.getByRole("group", { name: "Kontakt 2" });
+    await second.getByLabel("Jméno").fill("Eva Malá");
+    await second.getByLabel("E-mail").fill("eva@example.test");
+    await page.getByRole("button", { name: "Uložit dodavatele" }).click();
+    await expect(
+      page.locator(".settings-workspace > .inventory-notice"),
+    ).toContainText("Dodavatel Pila Novák (fiktivní) je uložen.");
     await expect(
       page.getByRole("heading", { name: "Pila Novák (fiktivní)" }),
     ).toBeVisible();
+    await page
+      .getByRole("link", { name: "Detail Pila Novák (fiktivní) ↗" })
+      .click();
+    const detail = page.locator(".settings-supplier-detail");
+    await expect(
+      detail.getByRole("link", { name: "+420 601 000 111" }),
+    ).toHaveAttribute("href", "tel:+420601000111");
+    await expect(
+      detail.getByRole("link", { name: "eva@example.test" }),
+    ).toHaveAttribute("href", "mailto:eva@example.test");
+    await detail.getByRole("button", { name: "Upravit kontakty" }).click();
+    await detail.getByRole("button", { name: "Odebrat kontakt 1" }).click();
+    await detail
+      .getByRole("group", { name: "Kontakt 1" })
+      .getByLabel("Funkce")
+      .fill("účetní");
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await detail.getByRole("button", { name: "Uložit kontakty" }).click();
+    await expect(detail.locator(".inventory-notice")).toContainText(
+      "Kontakty jsou uložené.",
+    );
+    await expect(detail.locator(".catalog-contact-list li")).toHaveCount(1);
+    await expect(detail.locator(".catalog-contact-list li")).toContainText(
+      "Eva Malá · účetní",
+    );
     // Duplicate names are rejected and the draft stays.
     await page.getByRole("button", { name: "+ Přidat dodavatele" }).click();
     await page.getByLabel("Název dodavatele").fill("pila novák (fiktivní)");

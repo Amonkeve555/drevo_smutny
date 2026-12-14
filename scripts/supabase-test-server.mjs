@@ -29,6 +29,7 @@ for (const name of [
   "20261214152952_private_documents.sql",
   "20261214161739_access_review_retention.sql",
   "20261214164940_catalog_additions.sql",
+  "20261214172500_supplier_contacts.sql",
 ]) {
   await db.exec(
     await readFile(

@@ -118,11 +118,26 @@ export const supplyProductSchema = z.object({
   supplier: z.string(),
   supplierId: z.string().optional(),
 });
+// Stored contacts are checked loosely so a load never fails; commands validate format strictly.
+export const supplierContactSchema = z
+  .object({
+    id: z.string().regex(/^[A-Za-z0-9_-]{1,120}$/),
+    name: z.string().min(1).max(200),
+    role: z.string().max(100).optional(),
+    phone: z.string().max(40).optional(),
+    email: z.string().max(320).optional(),
+  })
+  .strict();
 export const supplySupplierSchema = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string(),
   focus: z.string(),
+  contacts: z
+    .array(supplierContactSchema)
+    .max(20)
+    .refine((v) => new Set(v.map((c) => c.id)).size === v.length)
+    .optional(),
 });
 const chatId = z.string().regex(/^[A-Za-z0-9_-]{1,120}$/);
 export const assistantTurnSchema = z

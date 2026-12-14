@@ -13,6 +13,46 @@ const amount = z
   .max(30)
   .regex(/^\d{1,12}([.,]\d{1,4})?$/, "Zadejte nezáporné číslo.");
 const supplierId = z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/);
+/** Contact as typed in the form: blank optional fields are dropped, at least name is required. */
+const contactInput = z
+  .object({
+    id: supplierId.optional(),
+    name: z.string().trim().min(1, "Vyplňte jméno kontaktu.").max(200),
+    role: z.string().trim().max(100),
+    phone: z
+      .string()
+      .trim()
+      .max(40)
+      .regex(/^(\+?[0-9 ()/-]{3,40})?$/, "Telefon obsahuje nepovolené znaky."),
+    email: z.union([z.literal(""), z.email("Neplatný e-mail.").max(320)]),
+  })
+  .strict();
+export type ContactInput = z.infer<typeof contactInput>;
+export type SupplierContact = NonNullable<
+  NonNullable<DemoState["suppliers"]>[number]["contacts"]
+>[number];
+export const contactsSignature = (contacts: SupplierContact[] = []) =>
+  JSON.stringify(
+    contacts.map((c) => [
+      c.id,
+      c.name,
+      c.role ?? "",
+      c.phone ?? "",
+      c.email ?? "",
+    ]),
+  );
+function toContacts(
+  inputs: ContactInput[],
+  requestId: string,
+): SupplierContact[] {
+  return inputs.map((c, index) => ({
+    id: c.id ?? `contact-${requestId}-${index + 1}`,
+    name: c.name,
+    ...(c.role ? { role: c.role } : {}),
+    ...(c.phone ? { phone: c.phone } : {}),
+    ...(c.email ? { email: c.email } : {}),
+  }));
+}
 export const catalogCommandSchema = z.discriminatedUnion("kind", [
   z
     .object({
@@ -21,6 +61,19 @@ export const catalogCommandSchema = z.discriminatedUnion("kind", [
       name: z.string().trim().min(1).max(200),
       focus: z.string().trim().max(200),
       description: z.string().trim().max(1000),
+      contacts: z
+        .array(contactInput.omit({ id: true }))
+        .max(20)
+        .default([]),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("catalog-set-supplier-contacts"),
+      requestId: z.string().uuid(),
+      supplierId,
+      expected: z.string().max(100000),
+      contacts: z.array(contactInput).max(20),
     })
     .strict(),
   z
@@ -37,7 +90,7 @@ export const catalogCommandSchema = z.discriminatedUnion("kind", [
     })
     .strict(),
 ]);
-export type CatalogCommand = z.infer<typeof catalogCommandSchema>;
+export type CatalogCommand = z.input<typeof catalogCommandSchema>;
 const decimal = (value: string) => new Decimal(value.replace(",", "."));
 const key = (text: string) => text.trim().toLocaleLowerCase("cs");
 
@@ -68,12 +121,30 @@ export function applyCatalogCommand(
     }
     if (state.suppliers.some((s) => key(s.name) === key(command.name)))
       throw new Error("Dodavatel s tímto názvem už existuje.");
+    const contacts = toContacts(command.contacts, command.requestId);
     state.suppliers.push({
       id,
       name: command.name,
       focus: command.focus,
       description: command.description,
+      ...(contacts.length ? { contacts } : {}),
     });
+    return demoSchema.parse(state);
+  }
+  if (command.kind === "catalog-set-supplier-contacts") {
+    const supplier = state.suppliers.find((s) => s.id === command.supplierId);
+    if (!supplier) throw new Error("Dodavatel už není dostupný.");
+    const known = new Set((supplier.contacts ?? []).map((c) => c.id));
+    if (command.contacts.some((c) => c.id && !known.has(c.id)))
+      throw new Error("Kontakty se mezitím změnily. Obnovte stránku.");
+    const next = toContacts(command.contacts, command.requestId);
+    // An exact retry of an already saved edit is a no-op.
+    if (contactsSignature(supplier.contacts) === contactsSignature(next))
+      return source;
+    if (contactsSignature(supplier.contacts) !== command.expected)
+      throw new Error("Kontakty se mezitím změnily. Obnovte stránku.");
+    if (next.length) supplier.contacts = next;
+    else delete supplier.contacts;
     return demoSchema.parse(state);
   }
   const id = `product-${command.requestId}`;

@@ -340,3 +340,66 @@
     grid-column: auto;
   }
 }
+.purchase-form fieldset.catalog-contacts {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.catalog-contacts legend {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.catalog-contacts > button {
+  justify-self: start;
+}
+.catalog-contact {
+  display: grid;
+  padding: 12px;
+  border: 1px solid var(--line, #e4e4ee);
+  border-radius: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 10px;
+  align-items: end;
+}
+.purchase-form .catalog-contact label {
+  margin: 0;
+}
+.catalog-contact-list ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 8px;
+}
+.catalog-contact-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.catalog-contact-form fieldset {
+  grid-template-columns: minmax(0, 1fr);
+}
+.catalog-contact-form .catalog-contact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container workspace (max-width:1080px) {
+  .catalog-contact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .catalog-contact,
+  .catalog-contact-form .catalog-contact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.catalog-contact .catalog-contact-remove {
+  justify-self: start;
+}

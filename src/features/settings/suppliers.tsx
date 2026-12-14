@@ -5,7 +5,10 @@ import { useState, useEffect, useRef } from "react";
 import { Button, Card } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
 import { supplierHref, supplierRows } from "@/domain/suppliers";
-import { AddSupplierForm } from "@/features/catalog/add-forms";
+import {
+  AddSupplierForm,
+  SupplierContacts,
+} from "@/features/catalog/add-forms";
 export function Suppliers() {
   const repository = useDemoRepository(),
     params = useSearchParams();
@@ -67,8 +70,8 @@ export function Suppliers() {
         </div>
       </div>
       <p className="settings-muted settings-directory-note">
-        Adresář neobsahuje kontakty a s dodavateli nekomunikuje. Používejte
-        zatím jen smyšlená data.
+        Aplikace dodavatelům nic neposílá. Dokud není dokončené zabezpečení pro
+        ostrá data, zadávejte jen smyšlené kontakty.
       </p>
       <AddSupplierForm
         open={adding}
@@ -149,7 +152,13 @@ export function Suppliers() {
                 {selected.name}
               </h3>
               <p className="settings-muted">{selected.description}</p>
-              <h4>Sortiment v ukázce</h4>
+              <h4>Kontakty</h4>
+              <SupplierContacts
+                key={selected.id}
+                supplierId={selected.id}
+                contacts={("contacts" in selected && selected.contacts) || []}
+              />
+              <h4>Sortiment</h4>
               {selected.products.map((product) => (
                 <Link
                   className="settings-record"
