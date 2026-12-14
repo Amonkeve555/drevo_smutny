@@ -948,3 +948,28 @@
     flex-direction: column;
   }
 }
+
+.company-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  color: inherit;
+  text-decoration: none;
+  font-weight: 650;
+}
+.company-switch > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.company-switch > span:last-child {
+  flex-shrink: 0;
+}
+.company-switch:hover {
+  color: #5548ce;
+}
+.workspace-root .topbar > div:has(.company-switch),
+.workspace-root .workspace > div:has(.company-switch) {
+  min-width: 0;
+}

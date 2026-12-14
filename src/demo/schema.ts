@@ -147,7 +147,10 @@ function assignChatIds(turns: z.infer<typeof assistantTurnSchema>[]) {
 export const demoSchema = z
   .object({
     mailboxes: z.array(mailboxSchema).optional(),
-    products: z.array(supplyProductSchema).length(6).optional(),
+    products: z
+      .array(supplyProductSchema)
+      .refine((v) => v.length === 0 || v.length === 6)
+      .optional(),
     suppliers: z.array(supplySupplierSchema).optional(),
     mails: z.array(mail),
     orders: z.array(order),
@@ -162,7 +165,7 @@ export const demoSchema = z
           })
           .passthrough(),
       )
-      .length(4),
+      .refine((v) => v.length === 0 || v.length === 4),
     purchases: z.array(
       z
         .object({
@@ -194,6 +197,21 @@ export const demoSchema = z
   })
   .passthrough()
   .superRefine((state, ctx) => {
+    if (state.stock.length === 0 || state.products?.length === 0) {
+      if (
+        state.stock.length !== 0 ||
+        state.products?.length !== 0 ||
+        state.suppliers?.length !== 0 ||
+        state.quotes.some(
+          (q) =>
+            q.lines.length || q.approvedRevisions?.some((r) => r.lines.length),
+        )
+      )
+        ctx.addIssue({
+          code: "custom",
+          message: "Explicit empty catalog required",
+        });
+    }
     const mailboxIds = (state.mailboxes ?? []).map((box) => box.id);
     if (
       new Set(mailboxIds).size !== mailboxIds.length ||
@@ -264,6 +282,22 @@ export type DemoState = z.infer<typeof demoSchema>;
 export type DemoQuote = DemoState["quotes"][number];
 export function createDemoState(): DemoState {
   return demoSchema.parse(structuredClone(fixtures.initial));
+}
+export function createEmptyState(): DemoState {
+  return demoSchema.parse({
+    mailboxes: [],
+    products: [],
+    suppliers: [],
+    mails: [],
+    orders: [],
+    stock: [],
+    purchases: [],
+    km: 0,
+    route: [],
+    routeOrderIds: [],
+    chat: [],
+    quotes: [],
+  });
 }
 export function readDemoSnapshot(raw: string | null): {
   state: DemoState;

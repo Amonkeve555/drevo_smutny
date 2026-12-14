@@ -23,6 +23,7 @@ export class TeamRepository {
           ...workspaceScopeSchema.shape,
           role: roleSchema,
           workspaceName: z.string(),
+          workspaceKind: z.enum(["demo", "empty"]).default("demo"),
           revision: z.number().int().nonnegative(),
         })
         .parse(response.data);

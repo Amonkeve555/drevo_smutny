@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { createDemoState, type DemoState } from "@/demo/schema";
+import {
+  createDemoState,
+  createEmptyState,
+  type DemoState,
+} from "@/demo/schema";
 // JSONB may reorder object keys; reviewed content must not depend on transport key order.
 function canonicalJson(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalJson);
@@ -38,7 +42,9 @@ export async function applySettingsCommand(
     throw new Error(
       "Ukázková data se změnila. Zavřete potvrzení a zkontrolujte aktuální stav.",
     );
-  return createDemoState();
+  return state.products?.length === 0 && state.stock.length === 0
+    ? createEmptyState()
+    : createDemoState();
 }
 export const integrations = [
   {

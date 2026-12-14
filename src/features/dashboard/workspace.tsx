@@ -18,6 +18,7 @@ import { Inventory } from "@/features/inventory/inventory";
 import { CaseWorkspace } from "@/features/cases/case-workspace";
 import { TeamSettings } from "@/features/settings/team";
 import { roleLabels } from "@/domain/workspace-access";
+import { ActionSettings } from "@/features/settings/actions";
 import { WorkspaceHistory } from "@/features/settings/history";
 export function Workspace({
   section = "overview",
@@ -101,6 +102,8 @@ export function Workspace({
               <Orders orderId={orderId} />
             ) : section === "settings" ? (
               <Settings />
+            ) : section === "actions" ? (
+              <ActionSettings />
             ) : section === "history" ? (
               <WorkspaceHistory />
             ) : section === "suppliers" ? (

@@ -6,6 +6,11 @@ import { Icon } from "./icon";
 import { Button } from "./ui";
 import { AccountMenu } from "./account-menu";
 const pageCopy = {
+  actions: [
+    "NASTAVENÍ / KONTROLA AKCÍ",
+    "Schvalování a fronta",
+    "Přesný obsah, schválení a ukázkové provedení.",
+  ],
   team: [
     "NASTAVENÍ / PŘÍSTUP",
     "Firma a tým",
@@ -96,6 +101,7 @@ export function AppShell({
     "suppliers",
     "ai-settings",
     "history",
+    "actions",
     "team",
   ].includes(section);
   const activeNav =
@@ -231,8 +237,25 @@ export function AppShell({
         <div className="workspace">
           <div className="avatar">{cloud ? "BH" : "DS"}</div>
           <div>
-            <b>{companyName}</b>
-            <small>Ukázková firma</small>
+            {cloud ? (
+              <a
+                className="company-switch"
+                href="/settings/team"
+                aria-label={`Přepnout firmu: ${companyName}`}
+              >
+                <span>{companyName}</span>
+                <span aria-hidden="true">⌄</span>
+              </a>
+            ) : (
+              <b>{companyName}</b>
+            )}
+            <small>
+              {cloud
+                ? cloud.snapshot?.workspaceKind === "empty"
+                  ? "Vlastní firma"
+                  : "Demo firma"
+                : "Ukázková firma"}
+            </small>
           </div>
           <span className="workspace-dot" aria-hidden="true" />
         </div>
@@ -241,7 +264,18 @@ export function AppShell({
         <div className="topbar">
           <div>
             <span className="breadcrumb-prefix">Pracovní prostor / </span>
-            <b>{companyName}</b>
+            {cloud ? (
+              <a
+                className="company-switch"
+                href="/settings/team"
+                aria-label={`Přepnout firmu: ${companyName}`}
+              >
+                <span>{companyName}</span>
+                <span aria-hidden="true">⌄</span>
+              </a>
+            ) : (
+              <b>{companyName}</b>
+            )}
           </div>
           <div className="top-actions">
             <span className="demo">Demo prostředí</span>

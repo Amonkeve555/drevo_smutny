@@ -13,6 +13,7 @@ export const workspaceEnvelope = z.object({
   ...workspaceScopeSchema.shape,
   role: roleSchema,
   workspaceName: z.string(),
+  workspaceKind: z.enum(["demo", "empty"]).default("demo"),
   revision: z.number().int().nonnegative(),
   state: demoSchema,
 });

@@ -16,6 +16,15 @@ const reply = (data: unknown, status = 200) =>
 const actionSchema = z.discriminatedUnion("action", [
   z
     .object({
+      action: z.literal("create-workspace"),
+      scope: workspaceScopeSchema,
+      id: z.uuid(),
+      name: z.string().trim().min(1).max(120),
+      confirmed: z.literal(true),
+    })
+    .strict(),
+  z
+    .object({
       action: z.literal("switch"),
       scope: workspaceScopeSchema,
       targetTenant: z.uuid(),
@@ -97,7 +106,12 @@ export async function POST(request: Request) {
       expected_tenant: action.scope.tenantId,
       expected_selection: action.scope.selectionVersion,
     };
-    if (action.action === "switch") {
+    if (action.action === "create-workspace") {
+      name = "create_empty_workspace";
+      args.request_id = action.id;
+      args.workspace_name = action.name;
+      args.confirmed = action.confirmed;
+    } else if (action.action === "switch") {
       name = "switch_team";
       args.target_tenant = action.targetTenant;
     } else {

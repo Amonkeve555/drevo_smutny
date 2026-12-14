@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import type { BusinessRpc } from "../../src/server/business/repository";
 export const firstActor = "00000000-0000-4000-8000-000000000001";
 export const secondActor = "00000000-0000-4000-8000-000000000002";
-export async function businessDb() {
+export async function businessDb(options: { emptyWorkspaces?: boolean } = {}) {
   const db = new PGlite();
   await db.exec(
     `create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);create function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $f$;create function auth.jwt() returns jsonb language sql stable as $f$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $f$;grant usage on schema public,auth to anon,authenticated;grant execute on function auth.uid(),auth.jwt() to anon,authenticated;insert into auth.users values ('${firstActor}','owner@example.test',now()),('${secondActor}','member@example.test',now());`,
@@ -18,13 +18,22 @@ export async function businessDb() {
     "20261214082149_workspace_audit.sql",
     "20261214092228_team_access.sql",
     "20261214092441_team_selection_index.sql",
-  ])
+    "20261214125241_action_approvals.sql",
+    "20261214125800_empty_workspaces.sql",
+    "20261214125923_approval_fk_indexes.sql",
+  ]) {
+    if (
+      options.emptyWorkspaces === false &&
+      name === "20261214125800_empty_workspaces.sql"
+    )
+      continue;
     await db.exec(
       await readFile(
         new URL(`../../supabase/migrations/${name}`, import.meta.url),
         "utf8",
       ),
     );
+  }
   const login = async (actor = firstActor, role = "authenticated") => {
     await db.exec("reset role");
     await db.query(
@@ -34,6 +43,53 @@ export async function businessDb() {
     await db.exec(`set role ${role === "anon" ? "anon" : "authenticated"}`);
   };
   const rpc: BusinessRpc = async (name, args = {}) => {
+    if (name === "create_empty_workspace") {
+      try {
+        const r = await db.query<{ data: unknown }>(
+          "select public.create_empty_workspace($1,$2,$3,$4,$5) as data",
+          [
+            args.expected_tenant,
+            args.expected_selection,
+            args.request_id,
+            args.workspace_name,
+            args.confirmed,
+          ],
+        );
+        return { data: r.rows[0].data, error: null };
+      } catch (error) {
+        return { data: null, error };
+      }
+    }
+    if (
+      [
+        "get_action_proposal",
+        "list_action_proposals",
+        "mutate_action_proposal",
+      ].includes(name)
+    ) {
+      const keys =
+        name === "get_action_proposal"
+          ? ["expected_tenant", "expected_selection", "proposal"]
+          : name === "list_action_proposals"
+            ? [
+                "expected_tenant",
+                "expected_selection",
+                "before_id",
+                "page_size",
+              ]
+            : ["expected_tenant", "expected_selection", "command"];
+      try {
+        const r = await db.query<{ data: unknown }>(
+          `select public.${name}(${keys.map((_, i) => `$${i + 1}`).join(",")}) as data`,
+          keys.map((k) =>
+            k === "command" ? JSON.stringify(args[k]) : (args[k] ?? null),
+          ),
+        );
+        return { data: r.rows[0].data, error: null };
+      } catch (error) {
+        return { data: null, error };
+      }
+    }
     if (
       [
         "save_team_workspace",

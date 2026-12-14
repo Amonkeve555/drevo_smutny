@@ -12,6 +12,10 @@ import {
 type Review = { text: string; body: Record<string, unknown> };
 export function TeamSettings() {
   const store = useCloudStore();
+  const [workspaceName, setWorkspaceName] = useState("Moje firma"),
+    [creation, setCreation] = useState<{ id: string; name: string } | null>(
+      null,
+    );
   const [context, setContext] = useState<TeamContext | null>(null),
     [error, setError] = useState(""),
     [status, setStatus] = useState(""),
@@ -212,7 +216,8 @@ export function TeamSettings() {
                   )}
                   {context.workspaces.map((w) => (
                     <option key={w.id} value={w.id}>
-                      {w.name} · {roleLabels[w.role]}
+                      {w.name} · {w.kind === "empty" ? "Vlastní firma" : "Demo"}{" "}
+                      · {roleLabels[w.role]}
                     </option>
                   ))}
                 </select>
@@ -232,6 +237,70 @@ export function TeamSettings() {
               >
                 {discard ? "Přepnout bez uložení" : "Přepnout firmu"}
               </Button>
+            </form>
+          </Card>
+          <Card>
+            <h3>Nová firma bez ukázkových dat</h3>
+            <p className="settings-muted">
+              Vedle demo firmy si založíte vlastní samostatný prostor. Začíná
+              bez e-mailů, zakázek, produktů a dodavatelů. Firmu po vytvoření
+              vyberete v přehledu výše; data se mezi firmami nepřesouvají.
+            </p>
+            <form
+              onSubmit={async (event) => {
+                event.preventDefault();
+                const request = creation ?? {
+                  id: crypto.randomUUID(),
+                  name: workspaceName.trim(),
+                };
+                setCreation(request);
+                const data = await send({
+                  action: "create-workspace",
+                  scope: context.scope,
+                  id: request.id,
+                  name: request.name,
+                  confirmed: true,
+                });
+                if (data) {
+                  const c = teamContextSchema.parse(data);
+                  setContext(c);
+                  setTarget(request.id);
+                  setAck(false);
+                  setDiscard(false);
+                  setCreation(null);
+                  setWorkspaceName("Moje firma");
+                  setStatus(
+                    `Firma ${request.name} byla vytvořena. Přepněte ji v přehledu výše.`,
+                  );
+                }
+              }}
+            >
+              <label>
+                Název nové firmy
+                <input
+                  value={workspaceName}
+                  maxLength={120}
+                  required
+                  disabled={busy || !!creation}
+                  onChange={(event) => setWorkspaceName(event.target.value)}
+                />
+              </label>
+              <Button
+                type="submit"
+                disabled={
+                  busy || mismatch || !context.role || !workspaceName.trim()
+                }
+              >
+                {creation
+                  ? "Znovu potvrdit vytvoření firmy"
+                  : "Vytvořit prázdnou firmu"}
+              </Button>
+              {creation && (
+                <p>
+                  Pokud se potvrzení ztratilo, opakujte stejný požadavek.
+                  Načtení přehledu ukáže případně již vytvořenou firmu.
+                </p>
+              )}
             </form>
           </Card>
           <Card>
@@ -516,6 +585,7 @@ export function TeamSettings() {
                             "role-changed": "Změna oprávnění",
                             "member-removed": "Odebrání člena",
                             renamed: "Změna názvu",
+                            "workspace-created": "Vytvoření firmy",
                           } as Record<string, string>
                         )[e.kind] ?? "Změna týmu"}
                       </li>

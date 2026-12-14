@@ -71,6 +71,7 @@ export function useDemoRepository() {
     readOnly: cloud?.snapshot?.role === "viewer",
     canReset: !cloud || cloud.snapshot?.role === "owner",
     workspaceName: cloud?.snapshot?.workspaceName,
+    workspaceKind: cloud?.snapshot?.workspaceKind,
     role: cloud?.snapshot?.role,
     tenantId: cloud?.snapshot?.tenantId,
     selectionVersion: cloud?.snapshot?.selectionVersion,

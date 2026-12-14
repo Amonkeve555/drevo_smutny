@@ -71,3 +71,7 @@ The public demo must stay disconnected from real email, purchases, inventory, ro
 All business screens are migrated, and the HTML/bridge retirement is implemented locally after React-only workflow verification. Database slices are implemented for quotations/orders and products/suppliers/purchases, with residual modules, permissions and audited external approvals still ahead. Complete hosted acceptance after deploying the new repository. The graphite/indigo design, assistant docking/modal behavior and responsive navigation are retained. Git origin points to https://github.com/Amonkeve555/drevo_smutny. The currently deployed fictional demo is hosted at https://business-hub-aib-iz.vercel.app with Vercel protection limited to previews; production uses application login. Publishing the new database repository is a separate step. Production Supabase mode adds application login; previews keep local fictional data until separately configured.
 
 Shared fictional firms, owner/operator/viewer roles and manual verified-email invitations: [team access and rollout](docs/TEAM_ACCESS.md).
+
+Version-bound fictional email approvals and a simulation queue: [action approvals and release gates](docs/ACTION_APPROVALS.md).
+
+Demo and separately created empty companies: [selection and creation](docs/EMPTY_WORKSPACES.md).

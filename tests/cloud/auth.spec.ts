@@ -386,7 +386,7 @@ test("settings reset is scoped to the signed-in demo workspace and failures leav
   await page.getByRole("button", { name: "Přihlásit se" }).click();
   await page.goto("/settings");
   await expect(
-    page.getByRole("heading", { name: "Soukromá ukázková firma", exact: true }),
+    page.getByRole("heading", { name: "Ukázková firma", exact: true }),
   ).toBeVisible();
   const before = await (await page.request.get("/api/workspace")).json();
   await page

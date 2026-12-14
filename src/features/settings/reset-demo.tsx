@@ -70,7 +70,9 @@ export function ResetDemo() {
         }
         onClick={open}
       >
-        Obnovit ukázková data
+        {repository.workspaceKind === "empty"
+          ? "Vymazat pracovní data"
+          : "Obnovit ukázková data"}
       </Button>
       {!review && error && (
         <p className="settings-error" role="alert">
@@ -116,13 +118,27 @@ export function ResetDemo() {
       >
         <div>
           <div className="eyebrow">POTVRZENÍ OBNOVY</div>
-          <h2 id="reset-title">Obnovit tuto ukázku?</h2>
+          <h2 id="reset-title">
+            {repository.workspaceKind === "empty"
+              ? "Vymazat data této firmy?"
+              : "Obnovit tuto ukázku?"}
+          </h2>
+          {repository.workspaceKind === "empty" && (
+            <p>Firma se vrátí do prázdného stavu bez ukázkových záznamů.</p>
+          )}
           <p id="reset-description">
-            Odstraníte dosavadní úpravy fiktivních dat a obnovíte výchozí ukázku{" "}
-            {repository.cloud
-              ? "v této soukromé ukázkové firmě"
-              : "v tomto prohlížeči"}
-            .
+            {repository.workspaceKind === "empty" ? (
+              "Odstraníte pracovní data této firmy a obnovíte prázdný stav. Ukázkové záznamy se nepřidají."
+            ) : (
+              <>
+                Odstraníte dosavadní úpravy fiktivních dat a obnovíte výchozí
+                ukázku{" "}
+                {repository.cloud
+                  ? "v této soukromé ukázkové firmě"
+                  : "v tomto prohlížeči"}
+                .
+              </>
+            )}
           </p>
           <dl className="settings-reset-counts">
             {["E-maily", "Kalkulace", "Zakázky", "Nákupy"].map(
@@ -139,6 +155,11 @@ export function ResetDemo() {
             a konverzace asistenta. Přihlášení a nastavení připojení zůstanou
             zachované.
           </p>
+          {repository.cloud && (
+            <p className="settings-muted">
+              Historie schválení a správy firmy zůstane zachovaná.
+            </p>
+          )}
           {error && (
             <p className="settings-error" role="alert">
               {error}

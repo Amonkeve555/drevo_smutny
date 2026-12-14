@@ -18,7 +18,12 @@ export const teamContextSchema = z.object({
   name: z.string().nullable(),
   teamRevision: z.number().int().nonnegative().nullable(),
   workspaces: z.array(
-    z.object({ id: z.uuid(), name: z.string(), role: roleSchema }),
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      role: roleSchema,
+      kind: z.enum(["demo", "empty"]).default("demo"),
+    }),
   ),
   members: z.array(
     z.object({

@@ -1,5 +1,15 @@
 # Business Hub — Architecture and audit
 
+## Demo and empty company selection — 2026-12-14
+
+The current company name links to the membership selector, with a choice between the personal demo, joined companies and separately created empty companies. Empty creation is explicit, request-bound and does not switch/copy data. The normalized empty company has no demo catalog, directory, mail or orders; its reviewed reset stays empty. Existing personal demo provisioning, scoped selection and company isolation remain intact. Catalog editing/live-data approval remain separate gates. See [empty-company scope and rollout](docs/EMPTY_WORKSPACES.md). Earlier entries below describe preceding slices.
+
+
+## Version-bound approvals and simulation outbox — 2026-12-14
+
+The next v0.11 slice adds manually prepared fictional email proposals, immutable versions, explicit human review, 15-minute server-bound approvals and an atomic simulation queue. Edits cancel queued old versions; execution rechecks exact scope/version/hash, current roles and expiry. Metadata history and request replay are durable. Existing inbox/case/quote/purchase demo flags remain separate and grant no new execution authority. No live sender or background worker is enabled. Both schemas are installed in the existing Supabase project before application publication. See [scope, validation and future live-execution gates](docs/ACTION_APPROVALS.md). Earlier entries below describe preceding slices.
+
+
 ## Shared workspaces and role management — 2026-12-14
 
 The next v0.11 slice adds owner/operator/viewer permissions, manually shared invitations bound to verified recipient email, revocation, team metadata audit and explicit multi-company selection. Cloud commands, full saves, resets and history reads carry a server-checked selection scope; old unscoped RPCs fail after account enrollment. Personal fictional data stays separate. The team schema is installed in the existing Supabase project before application publication; hosted signed-in acceptance remains separate. Consequential approvals/outbox, private storage and the real-data security gate remain planned. See [implementation and rollout limits](docs/TEAM_ACCESS.md). Earlier entries below describe preceding slices.

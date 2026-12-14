@@ -26,7 +26,7 @@ export function Settings() {
           <div className="eyebrow">PRACOVNÍ PROSTŘEDÍ</div>
           <h3>
             {repository.cloud
-              ? "Soukromá ukázková firma"
+              ? (repository.workspaceName ?? "Soukromá ukázková firma")
               : "Ukázka Dřevo Smutný"}
           </h3>
           <p className="settings-muted">
@@ -37,6 +37,11 @@ export function Settings() {
           <Link className="button" href="/welcome">
             Úvodní stránka a účet ↗
           </Link>
+          {repository.cloud && (
+            <Link className="button" href="/settings/actions">
+              Schvalování a fronta ↗
+            </Link>
+          )}
           {repository.cloud && (
             <Link className="button" href="/settings/team">
               Firma a tým ↗
@@ -52,8 +57,9 @@ export function Settings() {
           <div className="eyebrow">FIREMNÍ ZNALOSTI</div>
           <h3>Dodavatelé a materiály</h3>
           <p className="settings-muted">
-            Dva fiktivní dodavatelé, jejich sortiment a související nákupní
-            návrhy.
+            {repository.workspaceKind === "empty"
+              ? "Adresář dodavatelů a materiálů začíná prázdný."
+              : "Dva fiktivní dodavatelé, jejich sortiment a související nákupní návrhy."}
           </p>
           <Link className="button" href="/settings/suppliers">
             Otevřít adresář dodavatelů ↗

@@ -77,6 +77,13 @@ test("owner shares fictional data by reviewed code; viewer isolation, switching 
   await expect(
     member.getByRole("button", { name: "Připravit doplnění (demo)" }).first(),
   ).toBeDisabled();
+  await member.goto("/settings/actions");
+  await expect(
+    member.getByText("Máte přístup pouze pro čtení.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    member.getByRole("button", { name: "Nový ukázkový e-mail", exact: true }),
+  ).toBeDisabled();
   await member.goto("/settings/team");
   await expect(
     member.getByText("Členy a pozvánky spravuje vlastník firmy."),

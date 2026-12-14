@@ -22,6 +22,9 @@ for (const name of [
   "20261214082149_workspace_audit.sql",
   "20261214092228_team_access.sql",
   "20261214092441_team_selection_index.sql",
+  "20261214125241_action_approvals.sql",
+  "20261214125800_empty_workspaces.sql",
+  "20261214125923_approval_fk_indexes.sql",
 ]) {
   await db.exec(
     await readFile(
@@ -129,6 +132,25 @@ createServer(async (req, res) => {
     reset_business_workspace: "$1::integer,$2::jsonb",
   };
   const scopedKeys = {
+    create_empty_workspace: [
+      "expected_tenant",
+      "expected_selection",
+      "request_id",
+      "workspace_name",
+      "confirmed",
+    ],
+    get_action_proposal: ["expected_tenant", "expected_selection", "proposal"],
+    list_action_proposals: [
+      "expected_tenant",
+      "expected_selection",
+      "before_id",
+      "page_size",
+    ],
+    mutate_action_proposal: [
+      "expected_tenant",
+      "expected_selection",
+      "command",
+    ],
     save_team_workspace: [
       "expected_tenant",
       "expected_selection",

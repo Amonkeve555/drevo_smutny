@@ -292,3 +292,84 @@
 .history-workspace .actions {
   flex-wrap: wrap;
 }
+
+.action-workspace {
+  display: grid;
+  gap: 16px;
+}
+.action-workspace .settings-section-heading {
+  margin: 0;
+  flex-wrap: wrap;
+}
+.action-workspace form {
+  display: grid;
+  gap: 12px;
+  max-width: 720px;
+}
+.action-workspace label {
+  display: grid;
+  gap: 4px;
+}
+.action-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 360px;
+  overflow: auto;
+  line-height: 1.65;
+}
+.action-addresses {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 18px;
+}
+.action-addresses dt {
+  color: #60677b;
+}
+.action-addresses dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.action-workspace details {
+  margin-top: 20px;
+}
+.action-workspace summary {
+  cursor: pointer;
+  min-height: 32px;
+}
+.action-review {
+  width: min(680px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  border: 1px solid #e0e2ec;
+  border-radius: 18px;
+  padding: 24px;
+  color: #202333;
+  background: white;
+}
+.action-review::backdrop {
+  background: #20233370;
+}
+.action-workspace .action-confirm {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  line-height: 1.5;
+  margin-block: 20px;
+}
+.action-confirm input[type="checkbox"] {
+  width: auto;
+  margin: 4px 0 0;
+  flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .action-review {
+    padding: 18px;
+  }
+  .action-addresses {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .action-addresses dd {
+    margin-bottom: 8px;
+  }
+}

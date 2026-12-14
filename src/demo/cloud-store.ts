@@ -11,6 +11,7 @@ export type CloudSnapshot = {
   selectionVersion?: number;
   role?: "owner" | "operator" | "viewer";
   workspaceName?: string;
+  workspaceKind?: "demo" | "empty";
   tenantId: string;
   revision: number;
   state: DemoState;

@@ -1,3 +1,5 @@
+> Current local implementation also supports separately created empty companies and a direct active-name link to the selector. See [empty company behavior](EMPTY_WORKSPACES.md). Original hosted team-access rollout below is historical.
+
 # Shared fictional workspaces and roles
 
 Schema installed in the existing Supabase project, 2026-12-14; application publication follows through the existing Git/Vercel connection. This is a v0.11 permissions slice; private documents, consequential approvals/outbox, durable jobs and the real-data security gate remain future work. No live mailbox, hosted AI or automatic invitation email is enabled.
