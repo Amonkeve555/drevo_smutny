@@ -12,7 +12,7 @@ Requested by the user: "add suppliers" and "add goods to stock". This slice lets
 ## Rules and limits
 
 - Commands `catalog-add-supplier` / `catalog-add-product` go through `/api/catalog` (cloud) or the local demo snapshot. IDs are `supplier-<requestId>` / `product-<requestId>`; an exact retry is a no-op, a reused request ID with other content fails.
-- Migration `20261214163000_catalog_additions.sql` patches `write_supply_records`: payload rows with existing IDs must equal stored rows, missing rows still fail, and only new IDs are inserted. It validates new names/units, rejects services and duplicate supplier names, widens `stock_slot` to 0–999, and on fictional reset removes added entries after clearing purchases.
+- Migration `20261214164940_catalog_additions.sql` patches `write_supply_records`: payload rows with existing IDs must equal stored rows, missing rows still fail, and only new IDs are inserted. It validates new names/units, rejects services and duplicate supplier names, widens `stock_slot` to 0–999, and on fictional reset removes added entries after clearing purchases.
 - The opening balance is a snapshot (like existing balances), not a receipt, stock movement or reservation.
 - Quote lines still reference the six fixture products by legacy position, so added goods cannot be used in calculations yet (UI hides them, the domain rejects them).
 - Editing or deleting suppliers/goods, supplier contacts and real data remain future work.
