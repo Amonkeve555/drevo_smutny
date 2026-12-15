@@ -1,5 +1,9 @@
 # Business Hub — Incremental migration and testing
 
+## Backup restore drill — 2026-12-15
+
+A repeatable drill dumps the application schemas, restores them into a disposable local PostgreSQL cluster and compares row fingerprints plus RLS, policies, grants, functions, triggers, constraints and indexes. An automated test proves the restored database serves the same workspace and keeps two-company isolation, and that drift is detected. `npm run restore:drill` runs the same check read-only against the hosted project and can keep the verified dump. The hosted Supabase Free plan has no automatic backups; the hosted drill and the backup plan decision remain open. See [scope and procedure](docs/RESTORE_DRILL.md). Earlier entries below describe preceding slices.
+
 ## Access review and data retention — 2026-12-14
 
 Owners get `/settings/access`: members with role, verified e-mail and last recorded change, pending invitations, findings (overdue review, unverified or inactive members, single owner, expired invitations) and an explicit review confirmation bound to the team revision. A fixed retention policy removes aged invitations (30 days), deleted-document tombstones and download events (365 days) only after the owner confirms the exact previewed counts; each run is recorded. Business records and audit history are kept. No scheduler. See [scope and boundaries](docs/ACCESS_REVIEW.md). Earlier entries below describe preceding slices.
