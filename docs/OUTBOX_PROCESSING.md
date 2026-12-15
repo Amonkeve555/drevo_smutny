@@ -28,4 +28,16 @@ This is a fixed simulation capability, not a production-send approval authority.
 
 Tests execute the actual migration on isolated PostgreSQL, including queued/completed pre-migration jobs, single active claim, receipt-gated completion, private-token denial, stale token rejection, expiry, retry delay/budget, uncertain results with/without an effect, role revocation before effect, authorized reconciliation after revocation, guarded edits/cancellation, two-tenant/anonymous/helper denial and replay safety. Browser tests use fake Auth/Data APIs with actual SQL and isolated loopback-only provider failure controls; these controls are in the test server, never application routes. They interrupt completion after a committed receipt and interrupt receipt delivery before its transaction to exercise recovery and timed retry. No hosted account, real provider or paid call is used.
 
-Install the schema before application rollout. Older unscoped/direct simulation callers must reload the updated application; do not restore the retired execution bypass on rollback. Preserve job/attempt/receipt/audit rows in recovery. A forward fix or processing-compatible release is needed for active jobs. Request-driven recovery is durable, but autonomous scheduling, live delivery, production crash/load behavior and multi-connection PostgreSQL deadlock testing are not claimed by this slice.
+Install the schema before application rollout. Older unscoped/direct simulation callers must reload the updated application; do not restore the retired execution bypass on rollback. Preserve job/attempt/receipt/audit rows in recovery. A forward fix or processing-compatible release is needed for active jobs. Request-driven recovery is durable, but autonomous scheduling, live delivery, and production crash/load behavior are not claimed by this slice.
+
+## Multi-connection verification (2026-12-15)
+
+`tests/unit/outbox-concurrency.test.ts` runs against a real local PostgreSQL cluster (skipped when PostgreSQL binaries are absent; see `scripts/restore-drill/postgres-cluster.ts`). Each worker is a separate database connection authenticated as a real member. Verified, with no schema change needed:
+
+- Eight workers process the same approved job at once: exactly one effect, one claim, one receipt and one attempt; losers get serialization failures (40001), never deadlocks (40P01).
+- A worker connection is terminated after claiming: once the lease expires, the job becomes uncertain, reconciliation marks it failed without a receipt, and a later retry (after the DB-enforced delay) produces exactly one effect.
+- A worker is terminated after the receipt but before completion: after expiry processing refuses a blind retry (uncertain) and reconciliation records the existing receipt as simulated without a second effect.
+- Repeated randomized races of two workers with edit, cancel and an owner role change of the approver end in one consistent state with at most one receipt and no deadlocks. Set `OUTBOX_RACE_DEBUG=1` to print outcomes.
+- A job of company A held locked in an open transaction does not block processing in company B, and company B cannot process company A's job.
+
+This is local verification with simulated load; it is not a production load test.
