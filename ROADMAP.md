@@ -1,5 +1,9 @@
 # Business Hub — Incremental migration and testing
 
+## v0.11 security sign-off — 2026-12-15
+
+The owner accepted the v0.11 real-data security gate, explicitly without backups (Free plan, no restore drill yet). Real data may be entered; accepted risks and what was verified are in [the sign-off](docs/SECURITY_SIGNOFF.md). Next milestone: v0.12 live AI.
+
 ## Stock ledger and reservations — 2026-12-15
 
 Business Hub now keeps the real stock (owner decision): receiving a catalog-linked purchase adds stock, confirmed orders reserve their material until dispatch, dispatch issues it (blocked when stock is short), and manual counts or edits are recorded adjustments with a reason. The inventory shows reserved/available quantities, a count form and movement history. The database keeps the ledger append-only and rejects balance changes without movements. This completes the v0.11 inventory-rules item; multiple locations, partial receipts and source-system reconciliation remain later work. See [rules and limits](docs/STOCK_LEDGER.md). Earlier entries below describe preceding slices.
