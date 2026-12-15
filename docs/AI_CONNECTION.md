@@ -1,4 +1,21 @@
-# Local AI connection — OpenRouter and compatible APIs
+# AI connection — hosted company AI (v0.12) and local development
+
+## Hosted AI over company data — 2026-12-15
+
+With `BUSINESS_HUB_STORAGE_MODE=supabase`, `BUSINESS_HUB_AI_HOSTED_ENABLED=true`, `BUSINESS_HUB_AI_API_KEY` and `BUSINESS_HUB_AI_MODEL` set in the server environment (Vercel project settings), `/api/ai` answers signed-in members of the selected company:
+
+- **Assistant chat** (default AI mode on the hosted app; rules remain selectable) and **inbox reply suggestions** ("Navrhnout přes AI", any mail of the company).
+- Context is built server-side from the caller's authorized, tenant/selection-scoped workspace (`readCloudWorkspace`), never from the browser: quotes with lines, orders, stock, purchases, supplier names/focus, the latest 30 mails (bodies clipped), delivery counts, plus the last six conversation turns. Supplier contacts, private documents, approvals, mailbox account metadata and credentials are excluded. Context is capped at 24,000 characters (oldest records trimmed first).
+- The system prompt treats mail/record content as data, not instructions; the model has no tools, no web, and cannot send, approve, order or change anything. Answers are rendered as text; reply suggestions still require explicit "Použít návrh" and the existing human approval.
+- OpenRouter requests set `provider.data_collection: "deny"` so prompts are routed only to providers that do not store/train on them.
+- Durable limits in the database (`public.take_ai_quota`, migration `ai_requests`): 10 requests per member per minute and 300 per company per day, serialized per company and rechecked against the current selection. `bh_ai_requests` stores metadata only (company, actor, task, time) and is owner-readable. Set a credit limit on the OpenRouter key as the billing backstop.
+- Same-origin JSON POST, 8 KiB body, 2,000-character questions, 900 output tokens, 45-second provider timeout; provider errors return generic messages without bodies or credentials.
+- Chat turns are saved through the existing workspace save (source label `api`, untrusted metadata). Viewers cannot ask in the assistant because the workspace is read-only for them.
+
+Not included yet (later v0.12 work): web research, tool calls/retrieval beyond the snapshot context, streaming, per-company AI on/off switch, usage view in settings.
+
+## Local development (fictional fixtures)
+
 
 Implemented 2026-12-12 as an optional fictional-data development adapter. This is not the production AI/authorization milestone. Initial implementation used only fake providers. A developer-configured local connection was subsequently verified on 2026-12-12 with one successful real OpenRouter request using fictional data; no key or model value was recorded in documentation. Automated tests continue to use injected fake fetchers or browser route mocks.
 
@@ -24,6 +41,6 @@ The adapter uses only HTTPS endpoints configured by the developer, rejects redir
 
 ## Hosted safety gate
 
-Live calls require development mode, the explicit enable flag, valid server configuration, a loopback request hostname and a same-origin JSON POST. `NODE_ENV=production` hard-disables live calls regardless of the flag. The hosted demo still supports local rule-based chat and preset drafts.
+Local live calls require development mode, the explicit `BUSINESS_HUB_AI_DEMO_ENABLED` flag, valid server configuration, a loopback request hostname and a same-origin JSON POST. In production the local flag has no effect; only the hosted mode above can enable AI. The hosted demo still supports local rule-based chat and preset drafts.
 
 This guard is a convenience for local development, not authentication. Do not expose the development server through a public tunnel or remove the production gate to enable hosted AI. Hosted operation requires authenticated tenant-scoped requests, durable rate/spend controls, private-context policies, audit, retention decisions and payload-bound human approvals for consequential tools. See [deployment plan](DEPLOYMENT.md).

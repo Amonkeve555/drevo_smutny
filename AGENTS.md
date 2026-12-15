@@ -10,7 +10,7 @@ Follow the reviewed incremental roadmap for future migration. Do not turn narrow
 
 ## Supabase implementation (2026-12-12)
 
-The user authorized login and fictional-data persistence using the existing AIBiz Supabase project `iqhuazzpyooqiyoqecbo`. See docs/SUPABASE.md. Production cloud mode uses server-only Supabase SSR cookies, authenticated per-account tenants and a versioned snapshot bridge. Local/preview demo mode remains separate. Never import localStorage into cloud tenants, add a service-role key, enable hosted AI or treat demo approvals as consequential authorization. Keep the archived original in Git history. Test RLS and stale saves with the actual migration (`npm test`); run `npm run test:cloud` against the fake provider, then ordinary production regressions. Real hosted login still requires a human account acceptance check.
+The user authorized login and fictional-data persistence using the existing AIBiz Supabase project `iqhuazzpyooqiyoqecbo`. See docs/SUPABASE.md. Production cloud mode uses server-only Supabase SSR cookies, authenticated per-account tenants and a versioned snapshot bridge. Local/preview demo mode remains separate. Never import localStorage into cloud tenants, add a service-role key, enable hosted AI outside docs/AI_CONNECTION.md or treat demo approvals as consequential authorization. Keep the archived original in Git history. Test RLS and stale saves with the actual migration (`npm test`); run `npm run test:cloud` against the fake provider, then ordinary production regressions. Real hosted login still requires a human account acceptance check.
 
 ## Landing and account navigation
 
@@ -80,7 +80,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 React inbox actions use stable mail IDs and validated commands against the latest snapshot. Keep positional quote/mail references only at the legacy adapter boundary. Preserve failed drafts visibly and do not navigate or claim approval when persistence fails. Editing an approved draft invalidates approval; model suggestions must be explicitly reviewed and applied.
 
-AI keys/model/base URL belong only in server environment settings, never browser inputs/storage. Keep the live API disabled in production until authenticated tenant access and durable cost/authorization controls are implemented. The current local API accepts only questions or allowlisted fixture IDs and supplies its own fictional context. Tests must use fake provider responses; do not make real paid calls without configured, authorized credentials.
+AI keys/model/base URL belong only in server environment settings, never browser inputs/storage. Hosted AI (v0.12, owner-requested 2026-12-15) runs only with Supabase mode plus `BUSINESS_HUB_AI_HOSTED_ENABLED=true`: context comes server-side from the caller's scoped workspace (never supplier contacts, documents or credentials), every request passes the durable `take_ai_quota` check, and the model gets no tools. Keep AI output as untrusted text that can only fill drafts for human review. The local API accepts only questions or allowlisted fixture IDs and supplies its own fictional context. Tests must use fake provider responses; do not make real paid calls without configured, authorized credentials.
 
 The deployment document is a proposal, not authorization to provision paid resources, publish the repository or deploy a site.
 
