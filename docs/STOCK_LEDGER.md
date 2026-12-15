@@ -21,7 +21,7 @@ Free-text purchases, items without stock evidence and services never create move
 
 - `src/domain/stock.ts`: `applyStockEffects(before, after)` derives entries from the state difference after each command. It runs in `handleDemoCommand` (all cloud command APIs except the settings reset) and in the local demo store, so every screen path is covered. `adjustStock` implements the manual count.
 - `DemoState.stockMovements`: the 200 most recent movements (the database keeps all), mapped to `bh_stock_movements` in `supply-records.ts`.
-- Migration `20261215080000_stock_movements.sql`: table with tenant RLS (members read, no direct writes), kind/sign checks, reader returns the latest 200, and the supply writer
+- Migration `20261215082901_stock_movements.sql`: table with tenant RLS (members read, no direct writes), kind/sign checks, reader returns the latest 200, and the supply writer
   - keeps recorded movements immutable,
   - rejects any balance change of an existing stocked product that does not equal the sum of the new movements in the same save (old clients and forged full saves fail),
   - stamps movements with database time and the acting user,
@@ -37,4 +37,4 @@ Free-text purchases, items without stock evidence and services never create move
 
 ## Rollout
 
-Install the migration in the hosted project before deploying the application. Existing balances remain as they are (no opening movements are created). Visual baselines of inventory/purchasing screens change because of the new columns and texts and need regeneration on the reference machine.
+The migration is installed in the hosted project (version 20261215082901, 2026-12-15, with the owner's OK) before deploying the application. Existing balances remain as they are (no opening movements are created). Visual baselines of inventory/purchasing screens change because of the new columns and texts and need regeneration on the reference machine.
