@@ -1,9 +1,8 @@
-import type { Metadata } from "next";
-import { Landing } from "@/features/landing/landing";
+import { Landing, landingMetadata } from "@/features/landing/landing";
 import { currentAccount } from "@/server/supabase/account";
-export const metadata: Metadata = {
-  title: "Business Hub | Méně přepínání. Více přehledu.",
-};
+
+export const metadata = landingMetadata;
+
 export default async function Welcome() {
   return <Landing signedIn={!!(await currentAccount())} />;
 }

@@ -1,6 +1,54 @@
 import Link from "next/link";
-import { Icon } from "@/components/icon";
+import Image from "next/image";
+import consulting from "./art/cena.webp";
+import { Crew, Glyph, Wordmark } from "./graphics";
+import { Navigation } from "./navigation";
+import { Story } from "./story";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/caveat";
 
+export const landingMetadata = {
+  title: "AIhub | Máte práce nad hlavu?",
+  description:
+    "Jak můžou AI agenti pomoct s poptávkami, nabídkami a skladem? Projdi si s námi jedno pondělí v malé firmě.",
+};
+
+const email = "marek.sedlak555@gmail.com";
+const contact = `mailto:${email}?subject=${encodeURIComponent("AIhub – pojďme to probrat")}`;
+
+const problems = [
+  [
+    "Pořád něco přepisujeme.",
+    "Údaje z e-mailu putují do tabulky, z tabulky do nabídky a odtud do objednávky. Agent může připravit položky rovnou z poptávky. Stačí je porovnat s původní zprávou a potvrdit.",
+  ],
+  [
+    "Kdo měl sakra odpovědět?",
+    "Poptávka přistane ve společné schránce. Agent ji přiřadí obchodníkovi, připraví odpověď a upozorní ho, když zpráva zůstane bez reakce. Odeslání potvrdí člověk.",
+  ],
+  [
+    "Slibujeme zboží, které nemáme.",
+    "Před potvrzením termínu může agent porovnat nabídku se stavem skladu. U každé položky ukáže, co chybí, a připraví návrh nákupu pro kolegu, který o něm rozhodne.",
+  ],
+  [
+    "Celý pátek dáváme dohromady report.",
+    "Agent může ze zakázek sestavit přehled otevřených nabídek a zpožděných dodávek. U každého čísla se proklikneš ke zdroji a zkontroluješ, že sedí.",
+  ],
+];
+
+const steps = [
+  [
+    "Sedneme si k jedné zakázce.",
+    "Spolu s kolegy projdeme cestu od prvního e-mailu až po expedici. Označíme, kde práce stojí a co se zadává dvakrát.",
+  ],
+  [
+    "Necháme agenty zkusit rutinu.",
+    "Na smyšleném příkladu ukážeme, co agent přečte, co připraví a kdy se má raději zeptat.",
+  ],
+  [
+    "Spočítáme, co se vyplatí.",
+    "Porovnáme čas a počet oprav u stejné zakázky před změnou a po ní. Teprve pak spolu vybereme další krok.",
+  ],
+];
 export function Landing({
   signedIn = false,
   signedOut = false,
@@ -8,233 +56,131 @@ export function Landing({
   signedIn?: boolean;
   signedOut?: boolean;
 }) {
-  const target = signedIn ? "/" : "/login";
-  const action = signedIn ? "Otevřít pracovní prostor" : "Přihlásit se";
   return (
-    <div className="landing-page">
-      <a className="landing-skip" href="#landing-content">
+    <div className="lp">
+      <a className="lp-skip" href="#uvod">
         Přejít k obsahu
       </a>
-      <div className="landing-wrap">
-        <nav className="landing-nav" aria-label="Navigace Business Hub">
-          <Link className="landing-brand" href="/welcome">
-            <span aria-hidden="true">◈</span>Business Hub
-            <span className="landing-beta">BETA</span>
-          </Link>
-          <div className="landing-nav-links">
-            <a href="#moznosti">Možnosti</a>
-            <Link className="landing-nav-login" href={target}>
-              {action}
-              <span aria-hidden="true">↗</span>
-            </Link>
+      <Navigation contact={contact} />
+      {signedOut && (
+        <p className="lp-signed-out" role="status">
+          Jste odhlášeni.
+        </p>
+      )}
+      <main className="lp-main">
+        <Story />
+        <section
+          className="lp-section lp-problems"
+          id="co-vas-stve"
+          aria-labelledby="lp-problem-title"
+        >
+          <div>
+            <div className="lp-sketch">
+              <Glyph name="knot" />
+            </div>
+            <h2 id="lp-problem-title">
+              Co vás a vaše kolegy nejvíc <em>štve?</em>
+            </h2>
+            <p>Vyber, co u vás slýcháš nejčastěji.</p>
           </div>
-        </nav>
-        {signedOut && (
-          <p className="landing-signed-out" role="status">
-            Jste odhlášeni.
-          </p>
-        )}
-        <main id="landing-content" className="landing-main">
-          <section className="landing-hero" aria-labelledby="landing-title">
-            <div className="landing-copy">
-              <div className="landing-eyebrow">
-                <span />
-                PRO VAŠI KAŽDODENNÍ PRÁCI
-              </div>
-              <h1 id="landing-title">
-                Méně přepínání.
-                <br />
-                <span>Více přehledu.</span>
-              </h1>
-              <p>
-                E-maily, kalkulace a zakázky v jednom pracovním prostoru. Od
-                první poptávky až po poslední doručení.
-              </p>
-              <div className="landing-actions">
-                <Link className="landing-primary" href={target}>
-                  {action}
-                  <span aria-hidden="true">↗</span>
-                </Link>
-                <a className="landing-secondary" href="#moznosti">
-                  Prohlédnout možnosti<span aria-hidden="true">↓</span>
-                </a>
-              </div>
-              <div className="landing-trust">
-                <span aria-hidden="true">✦</span>Navrženo pro malé a střední
-                firmy v Česku.
-              </div>
-            </div>
-            <div
-              className="landing-preview"
-              role="img"
-              aria-label="Fiktivní náhled: přehled poptávek, kalkulací a zakázek s ukázkovým asistentem."
-            >
-              <div className="preview-window" aria-hidden="true">
-                <div className="preview-bar">
-                  <div className="preview-dots">
-                    <i />
-                    <i />
-                    <i />
-                  </div>
-                  <span>Váš pracovní den</span>
-                  <span className="preview-live">Ukázka</span>
-                </div>
-                <div className="preview-body">
-                  <div className="preview-heading">
-                    <div>
-                      <small>PONDĚLÍ · VŠE NA JEDNOM MÍSTĚ</small>
-                      <strong>Dobrý den, co je nového?</strong>
-                    </div>
-                    <span className="preview-avatar">BH</span>
-                  </div>
-                  <div className="preview-metrics">
-                    <div>
-                      <span>Nové poptávky</span>
-                      <strong>
-                        03<small>↗ K vyřízení</small>
-                      </strong>
-                    </div>
-                    <div>
-                      <span>Aktivní zakázky</span>
-                      <strong>
-                        06<small>V přehledu</small>
-                      </strong>
-                    </div>
-                    <div>
-                      <span>Dnešní rozvozy</span>
-                      <strong>
-                        02<small>V plánu</small>
-                      </strong>
-                    </div>
-                  </div>
-                  <div className="preview-pipeline-title">
-                    <strong>Každá zakázka má svůj další krok.</strong>
-                    <span>Všechny zakázky ↗</span>
-                  </div>
-                  <div className="preview-columns">
-                    {[
-                      {
-                        title: "Poptávky",
-                        name: "Terasová prkna",
-                        note: "Nová zpráva · Gmail",
-                        color: "indigo",
-                        detail: "Připravit kalkulaci ↗",
-                      },
-                      {
-                        title: "Kalkulace",
-                        name: "KVH hranoly",
-                        note: "Návrh nabídky",
-                        color: "amber",
-                        detail: "Zkontrolovat položky ↗",
-                      },
-                      {
-                        title: "Připraveno",
-                        name: "OSB desky",
-                        note: "Materiál ověřen",
-                        color: "green",
-                        detail: "Naplánovat doručení ↗",
-                      },
-                    ].map((item) => (
-                      <div
-                        className={`preview-column ${item.color}`}
-                        key={item.title}
-                      >
-                        <div className="preview-column-label">
-                          <i />
-                          {item.title}
-                          <span>1</span>
-                        </div>
-                        <div className="preview-order">
-                          <small>UKÁZKOVÁ ZAKÁZKA</small>
-                          <strong>{item.name}</strong>
-                          <p>{item.note}</p>
-                          <div>{item.detail}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="preview-assistant">
-                    <span>✦</span>
-                    <div>
-                      <strong>Další krok? Máte ho po ruce.</strong>
-                      <small>Ukázkový asistent pro váš pracovní den.</small>
-                    </div>
-                    <span>↗</span>
-                  </div>
-                </div>
-              </div>
-              <div className="preview-caption">
-                <span />
-                Náhled prostředí · pouze fiktivní data
-              </div>
-            </div>
-          </section>
-          <section
-            className="landing-features"
-            id="moznosti"
-            aria-labelledby="features-title"
-          >
-            <div className="landing-section-heading">
-              <div className="landing-eyebrow">OD POPTÁVKY PO DORUČENÍ</div>
-              <h2 id="features-title">
-                Jeden prostor.
-                <br />
-                Celý pracovní den.
-              </h2>
-              <p>
-                Důležité souvislosti po ruce. Místo hledání v několika oknech.
-              </p>
-            </div>
-            <div className="landing-feature-grid">
-              {[
-                {
-                  icon: 1,
-                  title: "Od zprávy ke kalkulaci",
-                  text: "Poptávka, návrh odpovědi a navazující kalkulace přehledně na jednom místě.",
-                },
-                {
-                  icon: 2,
-                  title: "Jasný přehled o zakázkách",
-                  text: "Položky, ceny a jednotlivé kroky zakázky. Vždy víte, co potřebuje vaši pozornost.",
-                },
-                {
-                  icon: 5,
-                  title: "Provoz v souvislostech",
-                  text: "Sklad, nákup i doručení propojené se zakázkou. Méně dohledávání, plynulejší práce.",
-                },
-              ].map((item) => (
-                <article key={item.title}>
-                  <span className="landing-feature-icon">
-                    <Icon index={item.icon} />
-                  </span>
-                  <h3>{item.title}</h3>
-                  <p>{item.text}</p>
-                </article>
-              ))}
-            </div>
-          </section>
-          <section className="landing-invite" aria-labelledby="invite-title">
-            <div>
-              <span className="landing-eyebrow">
-                VÁŠ PROSTOR PRO SOUSTŘEDĚNOU PRÁCI
-              </span>
-              <h2 id="invite-title">Mějte další krok vždy po ruce.</h2>
-              <p>Začněte ve svém pracovním prostoru s fiktivními daty.</p>
-            </div>
-            <Link className="landing-primary" href={target}>
-              {action}
-              <span aria-hidden="true">↗</span>
-            </Link>
-          </section>
-        </main>
-        <footer className="landing-footer">
-          <span>
-            Business Hub<span className="landing-footer-divider"> / </span>
-            Prostor pro vaši firmu.
-          </span>
-          <small>Fiktivní ukázka · Živé integrace připravujeme.</small>
+          <div className="lp-faq">
+            {problems.map(([summary, text], i) => (
+              <details key={summary} name="problem" open={i === 0}>
+                <summary>
+                  {summary}
+                  <Glyph name="plus" />
+                </summary>
+                <p>{text}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+        <section
+          className="lp-section lp-how"
+          id="jak-pomuzem"
+          aria-labelledby="lp-how-title"
+        >
+          <div className="lp-sketch">
+            <Glyph name="bolt" />
+          </div>
+          <h2 id="lp-how-title">
+            Jak ti <em>pomůžem</em>
+          </h2>
+          <ol>
+            {steps.map(([title, text], i) => (
+              <li key={title}>
+                <span>0{i + 1}</span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+        <section
+          className="lp-section lp-why"
+          id="proc-my"
+          aria-labelledby="lp-why-title"
+        >
+          <Crew />
+          <div>
+            <h2 id="lp-why-title">
+              Proč <em>my?</em>
+            </h2>
+            <p>
+              Jsme Roman, Mára, Lukyn a Standa. Když nám řekneš, že faktury řeší
+              jen Jana, první schůzku chceme s Janou. Právě ona ví, proč každou
+              třetí musí přepsat ručně.
+            </p>
+            <p>
+              Postavíme ukázku podle toho, jak pracujete. Co smí agent připravit
+              a co musí vždycky schválit člověk, domluvíme spolu.
+            </p>
+            {signedIn && (
+              <Link prefetch={false} href="/" className="lp-button">
+                Otevřít pracovní prostor <Glyph name="expand" />
+              </Link>
+            )}
+          </div>
+        </section>
+        <section
+          className="lp-section lp-price"
+          id="cena"
+          aria-labelledby="lp-price-title"
+        >
+          <div>
+            <h2 id="lp-price-title">
+              A kolik to jako <em>bude stát?</em>
+            </h2>
+            <p>
+              Každá firma to má trochu jinak. Chvíli vám budeme koukat přes
+              rameno, až budete řešit běžnou zakázku. Společně najdeme, kde to
+              máte zacuckaný.
+            </p>
+            <p>
+              Možná stačí zrychlit odpovědi na poptávky. Možná bude potřeba
+              propojit obchod se skladem. Dostanete konkrétní návrh řešení i s
+              cenou a sami se rozhodnete, jestli do toho půjdeme.
+            </p>
+            <a className="lp-button" href={contact}>
+              Pojďme to probrat <Glyph name="expand" />
+            </a>
+            <a className="lp-email" href={contact}>
+              {email}
+            </a>
+          </div>
+          <Image
+            src={consulting}
+            alt="Mára se dívá majiteli přes rameno, když spolu procházejí zakázku na notebooku."
+            sizes="(max-width: 1100px) 90vw, 41vw"
+          />
+        </section>
+        <footer className="lp-footer">
+          <Wordmark />
+          <a href="#uvod">
+            Zpátky na začátek <Glyph name="up" />
+          </a>
         </footer>
-      </div>
+      </main>
     </div>
   );
 }

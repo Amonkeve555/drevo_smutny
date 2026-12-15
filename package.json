@@ -20,6 +20,8 @@
     "test:cloud": "playwright test --config playwright.cloud.config.ts"
   },
   "dependencies": {
+    "@fontsource-variable/caveat": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "decimal.js": "^10.6.0",

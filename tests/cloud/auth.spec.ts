@@ -5,18 +5,32 @@ test("login gates data, cookie sessions persist drafts across browsers, stable R
   page,
   browser,
 }) => {
+  const guestDataRequests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/workspace")
+      guestDataRequests.push(request.url());
+  });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: /Méně přepínání/ }),
+    page.getByRole("heading", { name: /Máte práce nad hlavu/ }),
   ).toBeVisible();
+  await expect
+    .poll(() =>
+      page
+        .getByRole("img", { name: /Majitel firmy/ })
+        .evaluate((img) => (img as HTMLImageElement).naturalWidth),
+    )
+    .toBeGreaterThan(0);
   expect((await page.request.get("/api/workspace")).status()).toBe(401);
   expect((await page.request.post("/api/cases", { data: {} })).status()).toBe(
     401,
   );
-  await page
-    .getByRole("link", { name: "Přihlásit se", exact: true })
-    .first()
-    .click();
+  await expect(page.locator('a[href="/login"]')).toHaveCount(0);
+  await page.getByRole("link", { name: "Kolik to stojí?" }).click();
+  await expect(
+    page.getByRole("link", { name: "Pojďme to probrat" }),
+  ).toBeInViewport();
+  await page.goto("/login");
   await expect(
     page.getByRole("heading", { name: "Vítejte zpět" }),
   ).toBeVisible();
@@ -24,6 +38,7 @@ test("login gates data, cookie sessions persist drafts across browsers, stable R
   await page
     .getByLabel("E-mail", { exact: true })
     .fill("tester@example.invalid");
+  expect(guestDataRequests).toEqual([]);
   await page.getByLabel("Heslo", { exact: true }).fill("wrong-password");
   await page.getByRole("button", { name: "Přihlásit se" }).click();
   await expect(page.locator("p[role=alert]")).toBeVisible();

@@ -1,8 +1,12 @@
 import { Suspense } from "react";
 import { Workspace } from "@/features/dashboard/workspace";
-import { Landing } from "@/features/landing/landing";
+import { Landing, landingMetadata } from "@/features/landing/landing";
 import { cloudEnabled } from "@/server/supabase/config";
 import { currentAccount } from "@/server/supabase/account";
+export async function generateMetadata() {
+  if (cloudEnabled() && !(await currentAccount())) return landingMetadata;
+  return {};
+}
 export default async function Page({
   searchParams,
 }: {

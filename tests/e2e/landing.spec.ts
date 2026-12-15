@@ -1,44 +1,133 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-for (const width of [1440, 768, 390]) {
+for (const width of [1440, 1024, 768, 390, 320]) {
   test(`landing navigation, accessibility and reduced motion at ${width}px`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width, height: 900 });
+    await page.setViewportSize({
+      width,
+      height: width === 320 ? 568 : width === 390 ? 844 : 900,
+    });
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/welcome");
+    const heading = page.getByRole("heading", { level: 1 });
+    await expect(heading).toHaveText(/Máte práce\s*nad hlavu/);
+    await page.evaluate(() => document.fonts.ready);
     await expect(
-      page.getByRole("heading", { name: /Méně přepínání/ }),
+      page.getByRole("img", { name: /Majitel firmy/ }),
     ).toBeVisible();
+    await expect
+      .poll(() =>
+        page
+          .getByRole("img", { name: /Majitel firmy/ })
+          .evaluate((img) => (img as HTMLImageElement).naturalWidth),
+      )
+      .toBeGreaterThan(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    await page.screenshot({
-      path: `test-results/landing-${width}.png`,
-      fullPage: true,
-    });
+    const capture = (name: string) =>
+      page.screenshot({ path: `test-results/landing-${width}-${name}.png` });
+    await capture("intro");
     await page.keyboard.press("Tab");
     await expect(
       page.getByRole("link", { name: "Přejít k obsahu" }),
     ).toBeFocused();
-    const action = page
-      .getByRole("link", { name: "Přihlásit se", exact: true })
-      .first();
+    const chapters = page.getByRole("group", { name: "Kapitoly příběhu" });
+    for (const [name, title] of [
+      ["Posila", "Volal někdo"],
+      ["AI agenti", "Jeden e-mail"],
+      ["Výsledky", "Nabídka je"],
+      ["Klid", "Kafe je"],
+    ]) {
+      const step = chapters.getByRole("button", { name: new RegExp(name) });
+      await step.focus();
+      await page.keyboard.press("Enter");
+      await expect(step).toHaveAttribute("aria-current", "step");
+      await expect(heading).toContainText(title);
+      await expect(heading).toBeInViewport({ ratio: 1 });
+      if (name === "Výsledky") {
+        await expect(page.getByText("Chybí 10 m²")).toBeVisible();
+        await expect(
+          page.getByText("Návrh nabídky ke schválení"),
+        ).toBeVisible();
+        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual(
+          [],
+        );
+      }
+      await capture(name);
+    }
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: "Co vás štve?" })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: /Co vás a vaše kolegy/ }),
+    ).toBeInViewport();
+    await page.getByText("Kdo měl sakra odpovědět?").click();
+    await expect(page.getByText(/Poptávka přistane/)).toBeVisible();
+    await expect(page.getByText(/Údaje z e-mailu/)).toBeHidden();
+    const nav = page.getByRole("navigation");
+    const menu = nav.getByRole("button", { name: "Menu" });
+    if (await menu.isVisible()) {
+      await menu.click();
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeFocused();
+      await expect(menu).toHaveAttribute("aria-expanded", "false");
+      await menu.click();
+    }
+    await nav.getByRole("link", { name: "Proč my?" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Proč my?" }),
+    ).toBeInViewport();
+    if (await menu.isVisible()) await menu.click();
+    const action = nav.getByRole("link", {
+      name: "Kolik to stojí?",
+      exact: true,
+    });
+    expect(
+      await action.evaluate((el) => getComputedStyle(el).transitionDuration),
+    ).toBe("0s");
     await action.click();
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveURL(/#cena$/);
+    await expect(
+      page.getByRole("heading", { name: /A kolik to jako bude stát/ }),
+    ).toBeInViewport();
+    await expect(page.locator('a[href="/login"]')).toHaveCount(0);
+    const contact = page.getByRole("link", { name: "Pojďme to probrat" });
+    await expect(contact).toHaveAttribute(
+      "href",
+      /^mailto:marek\.sedlak555@gmail\.com\?subject=/,
+    );
+    await page
+      .getByRole("img", { name: /Mára se dívá/ })
+      .evaluate((img) => (img as HTMLImageElement).decode());
+    await capture("cena");
+    await page.goto("/login");
     await page.getByRole("link", { name: "← Business Hub" }).click();
     await expect(page).toHaveURL(/\/welcome$/);
     expect(errors).toEqual([]);
-    expect(
-      await page
-        .getByRole("link", { name: "Přihlásit se", exact: true })
-        .first()
-        .evaluate((element) => getComputedStyle(element).transitionDuration),
-    ).toBe("0s");
   });
 }
+
+test("scroll controls the story in both directions and interrupts playback", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/welcome");
+  const heading = page.getByRole("heading", { level: 1 });
+  await page.getByRole("button", { name: "Přehrát příběh" }).click();
+  await expect(heading).toContainText("Volal někdo");
+  await page.mouse.move(660, 500);
+  await page.mouse.wheel(0, 600);
+  await expect(page.getByRole("button", { name: "Pozastavit" })).toHaveCount(0);
+  await expect(heading).toContainText("Jeden e-mail");
+  await page.mouse.wheel(0, -1400);
+  await expect(heading).toContainText("Máte práce");
+});
