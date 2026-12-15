@@ -4,6 +4,10 @@
 
 The owner accepted the v0.11 real-data security gate, explicitly without backups (Free plan, no restore drill yet). Real data may be entered; accepted risks and what was verified are in [the sign-off](docs/SECURITY_SIGNOFF.md). Next milestone: v0.12 live AI.
 
+## Hosted AI over company data (v0.12, first slice) — 2026-12-15
+
+Signed-in members can ask the assistant about their selected company and get AI reply suggestions for inbox mails. Context is built server-side from the authorized workspace (supplier contacts, documents and credentials excluded); the model has no tools or web and cannot send, approve or change anything. Durable database limits (10/min per member, 300/day per company) with a metadata-only log; OpenRouter routing restricted to providers without data retention. Enabled by server env only. Web research, scoped tools and usage reporting remain later v0.12 work. See [AI connection](docs/AI_CONNECTION.md).
+
 ## Stock ledger and reservations — 2026-12-15
 
 Business Hub now keeps the real stock (owner decision): receiving a catalog-linked purchase adds stock, confirmed orders reserve their material until dispatch, dispatch issues it (blocked when stock is short), and manual counts or edits are recorded adjustments with a reason. The inventory shows reserved/available quantities, a count form and movement history. The database keeps the ledger append-only and rejects balance changes without movements. This completes the v0.11 inventory-rules item; multiple locations, partial receipts and source-system reconciliation remain later work. See [rules and limits](docs/STOCK_LEDGER.md). Earlier entries below describe preceding slices.

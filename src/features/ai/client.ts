@@ -5,6 +5,7 @@ export interface AiStatus {
   provider: string;
   configured: boolean;
   reason: string;
+  mode?: "local" | "hosted";
 }
 export type AiRequest =
   { task: "chat"; question: string } | { task: "reply"; mailId: string };

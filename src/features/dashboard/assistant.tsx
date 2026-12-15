@@ -20,6 +20,10 @@ export function Assistant({
   const [apiMode, setApiMode] = useState(false),
     [saveError, setSaveError] = useState("");
   const ai = useAiConnection();
+  const hosted = ai.status?.mode === "hosted" && ai.status.enabled;
+  // With live AI on the hosted app, AI answers by default; rules stay available.
+  const [rulesChosen, setRulesChosen] = useState(false);
+  const useApi = ai.status?.enabled ? (hosted ? !rulesChosen : apiMode) : false;
   const [saving, setSaving] = useState(false);
   const working = useRef(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -70,7 +74,7 @@ export function Assistant({
     setDraft(question);
     const requestId = `turn-${crypto.randomUUID()}`;
     try {
-      if (apiMode && ai.status?.enabled) {
+      if (useApi) {
         const answer = await ai.request({
           task: "chat",
           question: question.trim(),
@@ -199,7 +203,9 @@ export function Assistant({
               <div className="chat-answer">
                 <small>
                   {message.source === "api"
-                    ? "✦ Asistent · API / fiktivní ukázka"
+                    ? hosted
+                      ? "✦ Asistent · AI"
+                      : "✦ Asistent · API / fiktivní ukázka"
                     : "✦ Asistent · simulace"}
                 </small>
                 <p>{message.a}</p>
@@ -216,12 +222,18 @@ export function Assistant({
           <Button
             className="ai-mode-toggle"
             disabled={ai.pending || saving || repository.readOnly}
-            aria-pressed={apiMode}
-            onClick={() => setApiMode(!apiMode)}
+            aria-pressed={useApi}
+            onClick={() =>
+              hosted ? setRulesChosen(!rulesChosen) : setApiMode(!apiMode)
+            }
           >
-            {apiMode
-              ? "API · výchozí fiktivní data"
-              : "Ukázková pravidla · přepnout na API"}
+            {hosted
+              ? useApi
+                ? "AI · data vaší firmy"
+                : "Pravidla · přepnout na AI"
+              : apiMode
+                ? "API · výchozí fiktivní data"
+                : "Ukázková pravidla · přepnout na API"}
           </Button>
         )}
         {(ai.error || saveError) && (
@@ -249,9 +261,11 @@ export function Assistant({
           </button>
         </div>
         <small>
-          {apiMode && ai.status?.enabled
-            ? "API používá výchozí fiktivní ukázku · bez webu a externích akcí"
-            : "Ukázková pravidla · bez živé AI a webového vyhledávání"}
+          {hosted && useApi
+            ? "AI odpovídá z dat vaší firmy · nic neodesílá ani neschvaluje · ověřte důležité údaje"
+            : useApi
+              ? "API používá výchozí fiktivní ukázku · bez webu a externích akcí"
+              : "Ukázková pravidla · bez živé AI a webového vyhledávání"}
         </small>
         <div className="assistant-connection">
           <Button
