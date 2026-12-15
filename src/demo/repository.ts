@@ -18,6 +18,7 @@ import { applyOrderCommand, type OrderCommand } from "@/domain/orders";
 import { applyCatalogCommand, type CatalogCommand } from "@/domain/catalog";
 import { applySettingsCommand, type SettingsCommand } from "@/domain/settings";
 import { applyCaseCommand, type CaseCommand } from "@/domain/cases";
+import { applyStockEffects } from "@/domain/stock";
 import {
   applyAssistantCommand,
   type AssistantCommand,
@@ -131,7 +132,9 @@ export function updateDemoSnapshot(command: (state: DemoState) => DemoState): {
   try {
     const current = readDemoSnapshot(localStorage.getItem(DEMO_STORAGE_KEY));
     if (current.error) return { state: null, error: current.error };
-    const next = demoSchema.parse(command(current.state));
+    const next = demoSchema.parse(
+      applyStockEffects(current.state, command(current.state)),
+    );
     const error = saveDemoSnapshot(next);
     return { state: error ? null : next, error };
   } catch (error) {

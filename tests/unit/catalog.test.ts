@@ -6,6 +6,7 @@ import { toAssistantRecords } from "../../src/server/business/assistant-records"
 type Payload = ReturnType<typeof toAssistantRecords>;
 import { createDemoState, createEmptyState } from "../../src/demo/schema";
 import { getProducts } from "../../src/demo/case-adapter";
+import { applyStockEffects } from "../../src/domain/stock";
 import {
   applyCatalogCommand,
   contactsSignature,
@@ -524,7 +525,10 @@ test("suppliers and goods can be edited and deleted while approved purchases and
       /nabídky/,
     );
     state = applyCatalogCommand(state, osbEdit);
-    assert.equal((await repo.save(w.revision, state, w)).error, false);
+    assert.equal(
+      (await repo.save(w.revision, applyStockEffects(w.state, state), w)).error,
+      false,
+    );
     w = await repo.load();
     assert.deepEqual(w.state.products, state.products);
     assert.deepEqual(w.state.stock, state.stock);
@@ -558,7 +562,10 @@ test("suppliers and goods can be edited and deleted while approved purchases and
       cost: "5000",
       price: "0",
     });
-    assert.equal((await repo.save(w.revision, state, w)).error, false);
+    assert.equal(
+      (await repo.save(w.revision, applyStockEffects(w.state, state), w)).error,
+      false,
+    );
     w = await repo.load();
     const current = w.state.products!.find((p) => p.id === productId)!;
     state = applyCatalogCommand(w.state, {
@@ -584,7 +591,10 @@ test("suppliers and goods can be edited and deleted while approved purchases and
       ),
     });
     assert.equal(state.products!.find((p) => p.id === "osb-18")!.supplier, "");
-    assert.equal((await repo.save(w.revision, state, w)).error, false);
+    assert.equal(
+      (await repo.save(w.revision, applyStockEffects(w.state, state), w)).error,
+      false,
+    );
     w = await repo.load();
     assert.equal(w.state.suppliers!.length, 2);
     assert.equal(w.state.products!.length, 7);
@@ -630,7 +640,10 @@ test("suppliers and goods can be edited and deleted while approved purchases and
         /schválené nákupy/,
       );
     // The database enforces the same rule if the app check is bypassed.
-    assert.equal((await repo.save(w.revision, state, w)).error, false);
+    assert.equal(
+      (await repo.save(w.revision, applyStockEffects(w.state, state), w)).error,
+      false,
+    );
     w = await repo.load();
     const bypass = structuredClone(w.state);
     bypass.suppliers = bypass.suppliers!.filter((s) => s.id !== "supplier-b");
@@ -699,7 +712,10 @@ test("added goods work in quote calculations and stay fixed once quotes use them
     assert.equal(swapped.quotes.at(-1)!.lines[0].productId, undefined);
     assert.equal(swapped.quotes.at(-1)!.lines[0].pid, 2);
     // Persisted lines round-trip through the database with the product's unit.
-    assert.equal((await repo.save(w.revision, state, w)).error, false);
+    assert.equal(
+      (await repo.save(w.revision, applyStockEffects(w.state, state), w)).error,
+      false,
+    );
     w = await repo.load();
     assert.deepEqual(
       w.state.quotes.find((q) => q.id === quoteId)!.lines,
@@ -768,7 +784,10 @@ test("added goods work in quote calculations and stay fixed once quotes use them
       quoteId,
       lineId: line.id!,
     });
-    assert.equal((await repo.save(w.revision, state, w)).error, false);
+    assert.equal(
+      (await repo.save(w.revision, applyStockEffects(w.state, state), w)).error,
+      false,
+    );
     w = await repo.load();
     assert.equal(
       w.state.quotes

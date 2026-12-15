@@ -123,8 +123,8 @@ export function PurchaseDetail({
       )}
       {feedback}
       <p className="purchase-muted">
-        Schválení ani příjem nic neodesílá dodavateli. Příjem se v této ukázce
-        pouze eviduje; stav skladu se nemění.
+        Schválení ani příjem nic neodesílá dodavateli. Příjem položky ze
+        skladového ceníku navýší zásobu a zapíše se do historie pohybů.
       </p>
     </Card>
   );

@@ -8,6 +8,7 @@ import {
   productById,
 } from "@/demo/case-adapter";
 import { caseShortages } from "./cases";
+import { adjustStock, reservations, stockAdjustSchema } from "./stock";
 const Exact = Decimal.clone({ precision: 40 });
 export const inventoryHref = (productId?: string) =>
   `/inventory${productId ? `?product=${encodeURIComponent(productId)}` : ""}`;
@@ -63,6 +64,7 @@ export function inventoryItems(state: DemoState) {
       links.set(productId, existing);
     }
   }
+  const reserved = reservations(state);
   return getProducts(state)
     .filter((product) => !("service" in product && product.service))
     .map((product) => {
@@ -76,6 +78,15 @@ export function inventoryItems(state: DemoState) {
         supplier: product.supplier,
         qty: stock?.qty ?? null,
         min: stock?.min ?? null,
+        reserved: stock
+          ? (reserved.get(product.id) ?? new Exact(0)).toString()
+          : null,
+        available: stock
+          ? new Exact(stock.qty).minus(reserved.get(product.id) ?? 0).toString()
+          : null,
+        movements: (state.stockMovements ?? [])
+          .filter((m) => m.productId === product.id)
+          .reverse(),
         low: !!stock && stock.qty < stock.min,
         topUp: stock
           ? Exact.max(new Exact(stock.min).minus(stock.qty), 0).toString()
@@ -90,12 +101,15 @@ export function inventoryItems(state: DemoState) {
       };
     });
 }
-export const inventoryCommandSchema = z
-  .object({
-    kind: z.literal("replenish"),
-    productId: z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/),
-  })
-  .strict();
+export const inventoryCommandSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("replenish"),
+      productId: z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/),
+    })
+    .strict(),
+  stockAdjustSchema,
+]);
 export type InventoryCommand = z.infer<typeof inventoryCommandSchema>;
 /** Creates an unapproved fictional proposal only; inventory is unchanged. */
 export function applyInventoryCommand(
@@ -103,6 +117,7 @@ export function applyInventoryCommand(
   input: InventoryCommand,
 ): DemoState {
   const command = inventoryCommandSchema.parse(input);
+  if (command.kind === "stock-adjust") return adjustStock(source, command);
   const product = productById(command.productId, source);
   if (product.stock === null || ("service" in product && product.service))
     throw new Error("Tato položka nemá evidovanou skladovou zásobu.");

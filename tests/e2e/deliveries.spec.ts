@@ -6,6 +6,8 @@ import { applyCaseCommand } from "../../src/domain/cases";
 const key = "businessHubV08Demo";
 function seed() {
   let state = ensureDemoQuote(createDemoState(), "demo-mail-1").state;
+  // Enough larch on stock so dispatch can issue the order's 22 m².
+  state.stock[0].qty = 30;
   for (const kind of ["approve-quote", "confirm"] as const)
     state = applyCaseCommand(state, { kind, quoteId: "N-1001" });
   return applyCaseCommand(state, {

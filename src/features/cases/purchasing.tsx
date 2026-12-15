@@ -46,8 +46,8 @@ export function CasePurchasing({
           );
         })}
         <p className="case-muted">
-          Fiktivní sklad, bez rezervací. Příjem nákupu se eviduje u zakázky;
-          stav skladu se tím nemění.
+          Nedostatek počítá se zásobou, kterou nedrží jiné zakázky. Příjem
+          nákupu navýší sklad a odeslání zakázky materiál odepíše.
         </p>
         {!quote.purchaseCreated && (
           <Button

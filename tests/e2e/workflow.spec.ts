@@ -153,7 +153,7 @@ for (const [width, height, shortage] of [
       ).status,
     ).toBe("Dokončeno");
     expect(state.purchases).toHaveLength(shortage ? 2 : 0);
-    expect(state.stock[0].qty).toBe(12);
+    expect(state.stock[0].qty).toBe(shortage ? 0 : 7);
     expect(state.routeOrderIds).not.toContain("order-N-1001");
     expect(legacyRequests).toEqual([]);
   });

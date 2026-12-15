@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Button, Card } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
 import { inventoryHref, inventoryItems, quantity } from "@/domain/inventory";
+import { movementLabels } from "@/domain/stock";
 import { purchaseHref } from "@/domain/purchasing";
 import { AddProductForm, ProductActions } from "@/features/catalog/add-forms";
 const filters = [
@@ -99,7 +100,9 @@ export function Inventory() {
           <p>Co je skladem, co chybí a které zakázky na materiál čekají.</p>
         </div>
         <div className="catalog-hero-actions">
-          <span className="inventory-demo">Fiktivní sklad · bez rezervací</span>
+          <span className="inventory-demo">
+            Sklad · příjmy, výdeje a rezervace
+          </span>
           {!repository.readOnly && (
             <Button
               primary
@@ -247,6 +250,12 @@ export function Inventory() {
                           ? "Zásoba není známá"
                           : `Minimum ${quantity(item.min)} ${item.unit}`}
                       </small>
+                      {item.reserved && item.reserved !== "0" && (
+                        <small>
+                          Rezervováno {quantity(item.reserved)} · dostupné{" "}
+                          {quantity(item.available!)}
+                        </small>
+                      )}
                       {item.low && (
                         <span className="inventory-badge warn">
                           Pod minimem
@@ -314,8 +323,8 @@ export function Inventory() {
             </div>
           )}
           <p className="inventory-muted inventory-footnote">
-            Skladové množství není rezervované. Potřeby různých zakázek mohou
-            využívat stejnou zásobu.
+            Potvrzené zakázky drží materiál v rezervaci až do odeslání. Příjem
+            nákupu zásobu navýší, odeslání zakázky ji sníží.
           </p>
         </Card>
         <div className="inventory-detail" aria-label="Detail materiálu">
@@ -355,6 +364,28 @@ export function Inventory() {
                       : `${quantity(selected.qty)} ${selected.unit}`}
                   </dd>
                 </div>
+                {selected.reserved !== null && (
+                  <>
+                    <div>
+                      <dt>Rezervováno</dt>
+                      <dd>
+                        {quantity(selected.reserved)} {selected.unit}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Dostupné</dt>
+                      <dd
+                        className={
+                          selected.available!.startsWith("-")
+                            ? "inventory-warning-text"
+                            : ""
+                        }
+                      >
+                        {quantity(selected.available!)} {selected.unit}
+                      </dd>
+                    </div>
+                  </>
+                )}
                 <div>
                   <dt>Minimum</dt>
                   <dd>
@@ -396,6 +427,14 @@ export function Inventory() {
                     Otevřít nákup ↗
                   </a>
                 </div>
+              )}
+              {selected.qty !== null && !repository.readOnly && (
+                <StockCount
+                  key={`${selected.id}-${selected.qty}`}
+                  productId={selected.id}
+                  qty={selected.qty}
+                  unit={selected.unit}
+                />
               )}
               {selected.qty === null && (
                 <p className="inventory-callout">
@@ -448,10 +487,50 @@ export function Inventory() {
               ))}
               {!!selected.cases.length && (
                 <p className="inventory-muted inventory-footnote">
-                  Nedostatek se počítá pro každou kalkulaci zvlášť. Příjem
-                  nákupu nemění zásobu; připravené zakázky mají materiál ověřený
-                  ručně.
+                  Nedostatek se počítá ze zásoby, kterou nedrží jiné zakázky.
+                  Příjem nákupu zásobu navýší, odeslání zakázky ji odepíše.
                 </p>
+              )}
+              {selected.qty !== null && (
+                <>
+                  <h4>Historie pohybů</h4>
+                  {selected.movements.length ? (
+                    <ul className="inventory-movements">
+                      {selected.movements.map((m) => (
+                        <li key={m.id}>
+                          <span>
+                            <strong>{movementLabels[m.kind]}</strong>{" "}
+                            <span
+                              className={
+                                m.quantity.startsWith("-")
+                                  ? "inventory-warning-text"
+                                  : ""
+                              }
+                            >
+                              {m.quantity.startsWith("-") ? "" : "+"}
+                              {quantity(m.quantity)} {selected.unit}
+                            </span>
+                          </span>
+                          <small>
+                            {new Date(m.at).toLocaleString("cs-CZ", {
+                              dateStyle: "short",
+                              timeStyle: "short",
+                            })}{" "}
+                            · stav {quantity(m.balance)} {selected.unit}
+                            {m.note ? ` · ${m.note}` : ""}
+                            {m.purchaseId ? " · příjem nákupu" : ""}
+                            {m.orderId ? " · odeslání zakázky" : ""}
+                          </small>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="inventory-muted">
+                      Zatím žádné pohyby. Zobrazuje se posledních 200 pohybů
+                      firmy.
+                    </p>
+                  )}
+                </>
               )}
             </Card>
           ) : (
@@ -475,5 +554,104 @@ export function Inventory() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Manual count (inventura): the new balance plus a required reason. */
+function StockCount({
+  productId,
+  qty,
+  unit,
+}: {
+  productId: string;
+  qty: number;
+  unit: string;
+}) {
+  const repository = useDemoRepository();
+  const [open, setOpen] = useState(false);
+  const [counted, setCounted] = useState(quantity(qty));
+  const [note, setNote] = useState("");
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState("");
+  if (!open)
+    return (
+      <div className="inventory-count-action">
+        <Button
+          onClick={() => {
+            setOpen(true);
+            setDone("");
+          }}
+          disabled={!!repository.error}
+        >
+          Opravit stav (inventura)
+        </Button>
+        {done && (
+          <p className="inventory-notice" role="status">
+            {done}
+          </p>
+        )}
+      </div>
+    );
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError("");
+    try {
+      const result = await repository.executeInventory({
+        kind: "stock-adjust",
+        requestId,
+        productId,
+        counted,
+        note,
+      });
+      if (result.error) setError(result.error);
+      else {
+        setRequestId(crypto.randomUUID());
+        setOpen(false);
+        setNote("");
+        setDone("Nový stav je uložen a zapsán do historie pohybů.");
+      }
+    } finally {
+      setPending(false);
+    }
+  };
+  return (
+    <form className="inventory-count-form" onSubmit={submit}>
+      <label>
+        Skutečný stav ({unit})
+        <input
+          inputMode="decimal"
+          required
+          value={counted}
+          onChange={(e) => setCounted(e.target.value)}
+        />
+      </label>
+      <label>
+        Důvod
+        <input
+          required
+          maxLength={200}
+          placeholder="Např. inventura, poškozené kusy"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      </label>
+      {error && (
+        <p className="inventory-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="inventory-count-buttons">
+        <Button primary type="submit" disabled={pending}>
+          {pending ? "Ukládání…" : "Uložit stav"}
+        </Button>
+        <Button type="button" onClick={() => setOpen(false)} disabled={pending}>
+          Zrušit
+        </Button>
+      </div>
+    </form>
   );
 }

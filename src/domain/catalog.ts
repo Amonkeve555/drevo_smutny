@@ -343,9 +343,21 @@ export function applyCatalogCommand(
       throw new Error(
         "Položku nelze smazat: je ve schválených nákupech, které se už nemění.",
       );
+    if (
+      state.stockMovements?.some(
+        (m) => m.productId === product.id && m.kind !== "adjustment",
+      )
+    )
+      throw new Error(
+        "Položku nelze smazat: má na skladě příjmy nebo výdeje zakázek.",
+      );
     // Remaining proposals keep the material as unresolved text.
     const slot = product.stock;
     state.products = state.products.filter((p) => p.id !== product.id);
+    if (state.stockMovements)
+      state.stockMovements = state.stockMovements.filter(
+        (m) => m.productId !== product.id,
+      );
     if (slot !== null) {
       state.stock.splice(slot, 1);
       for (const p of state.products)

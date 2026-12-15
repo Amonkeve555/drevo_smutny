@@ -434,3 +434,49 @@ button.catalog-danger {
 .catalog-actions .catalog-form .catalog-wide {
   grid-column: 1/-1;
 }
+.inventory-count-action {
+  margin: 14px 0 18px;
+}
+.inventory-count-form {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 12px;
+}
+.inventory-count-form label {
+  display: grid;
+  gap: 5px;
+  color: #535c75;
+  font-weight: 600;
+}
+.inventory-count-form input {
+  font: inherit;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+}
+.inventory-count-buttons {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.inventory-movements {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+}
+.inventory-movements li {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.inventory-movements small {
+  display: block;
+  color: #535c75;
+  margin-top: 4px;
+  line-height: 1.5;
+}

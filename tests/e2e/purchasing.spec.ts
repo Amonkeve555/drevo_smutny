@@ -118,7 +118,7 @@ test("overlap/source filters, links and receipt update one shared snapshot", asy
   const state = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("businessHubV08Demo")!),
   );
-  expect(state.stock[0].qty).toBe(12);
+  expect(state.stock[0].qty).toBe(22);
   expect(state.purchases).toHaveLength(4);
   await page.goto("/purchases");
   await expect(page).toHaveURL(/\/purchases$/);

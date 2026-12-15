@@ -5,6 +5,7 @@ import {
 } from "@/domain/workspace-access";
 import type { DemoState } from "@/demo/schema";
 import { sameOrigin } from "@/server/supabase/config";
+import { applyStockEffects } from "@/domain/stock";
 
 export type DemoCommandSnapshot = {
   tenantId: string;
@@ -26,6 +27,7 @@ export async function handleDemoCommand<Command>(
   persistence: DemoCommandPersistence,
   commandSchema: z.ZodType<Command>,
   apply: (state: DemoState, command: Command) => DemoState | Promise<DemoState>,
+  options: { stockEffects?: boolean } = {},
 ) {
   const schema = z
     .object({
@@ -91,6 +93,9 @@ export async function handleDemoCommand<Command>(
   let state: DemoState;
   try {
     state = await apply(current.data.state, parsed.command);
+    // Stock ledger: receipts, dispatch issues and balance edits (not resets).
+    if (options.stockEffects !== false)
+      state = applyStockEffects(current.data.state, state);
   } catch (error) {
     return reply(
       {

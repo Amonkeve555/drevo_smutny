@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { demoSchema, type DemoQuote, type DemoState } from "@/demo/schema";
+import { dispatchedStatuses, reservations } from "./stock";
 import {
   caseRecord,
   changeRoute,
@@ -96,15 +97,24 @@ export function caseTotals(quote: Pick<DemoQuote, "lines">) {
     ),
   };
 }
+/** Shortage per line against stock not reserved for other orders. */
 export function caseShortages(state: DemoState, quote: DemoQuote) {
   const remaining = new Map<string, Decimal>();
+  const order = state.orders.find((o) => o.quoteId === quote.id);
+  // Dispatched material has already been issued from stock.
+  if (order && dispatchedStatuses.includes(order.status))
+    return quote.lines.map(() => "0");
+  const reserved = reservations(state, quote.id);
   return quote.lines.map((line) => {
     const product = lineProduct(line, state);
     if ("service" in product && product.service) return "0";
     const available =
       remaining.get(product.id) ??
-      new ExactDecimal(
-        product.stock === null ? 0 : state.stock[product.stock].qty,
+      ExactDecimal.max(
+        new ExactDecimal(
+          product.stock === null ? 0 : state.stock[product.stock].qty,
+        ).minus(reserved.get(product.id) ?? 0),
+        0,
       );
     remaining.set(product.id, ExactDecimal.max(available.minus(line.qty), 0));
     return ExactDecimal.max(
