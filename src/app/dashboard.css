@@ -13,13 +13,9 @@
   background: #fdfdff;
 }
 .workspace-root .brand {
-  gap: 12px;
-}
-.workspace-root .brand h2 {
-  font-size: 19px;
-}
-.workspace-root .brand small {
-  color: var(--muted);
+  margin: 0;
+  min-height: 42px;
+  font-size: 27px;
 }
 .workspace-root nav {
   gap: 6px;
@@ -731,19 +727,9 @@
     z-index: 20;
   }
   .workspace-root .brand {
-    gap: 10px;
+    min-height: 57px;
     padding: 0 0 16px;
-  }
-  .workspace-root .logo {
-    width: 34px;
-    height: 34px;
-    border-radius: 11px;
-  }
-  .workspace-root .brand h2 {
-    font-size: 18px;
-  }
-  .workspace-root .brand small {
-    font-size: 10px;
+    font-size: 25px;
   }
   .workspace-root nav {
     display: grid;

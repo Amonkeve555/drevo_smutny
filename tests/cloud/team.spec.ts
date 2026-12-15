@@ -148,7 +148,7 @@ for (const width of [1440, 390])
     await expect(
       page.getByRole("heading", { name: "Členové", exact: true }),
     ).toBeVisible();
-    await expect(page).toHaveTitle("Business Hub v0.8 | Dřevo Smutný");
+    await expect(page).toHaveTitle("Untangle | Pracovní prostor");
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.getByLabel("Název", { exact: true }).focus();
     await expect(page.getByLabel("Název", { exact: true })).toBeFocused();

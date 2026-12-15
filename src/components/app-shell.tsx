@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { inboxHref } from "@/domain/inbox";
 import { useCloudStore } from "@/demo/cloud-provider";
+import { Wordmark } from "./wordmark";
 import { Icon } from "./icon";
 import { Button } from "./ui";
 import { AccountMenu } from "./account-menu";
@@ -106,6 +107,13 @@ export function AppShell({
   const companyName = cloud
     ? (cloud.snapshot?.workspaceName ?? "Pracovní prostor")
     : "Dřevo Smutný";
+  const companyInitials = companyName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => Array.from(part)[0])
+    .join("")
+    .toLocaleUpperCase("cs");
   const settingsSection = [
     "settings",
     "suppliers",
@@ -163,25 +171,9 @@ export function AppShell({
         Přejít k obsahu
       </a>
       <aside aria-label="Pracovní prostor">
-        <div className="brand">
-          <div className="logo">
-            <svg
-              width="23"
-              height="23"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              aria-hidden="true"
-            >
-              <path d="m12 3 9 5-9 5-9-5 9-5Z M3 12l9 5 9-5M3 16l9 5 9-5" />
-            </svg>
-          </div>
-          <div>
-            <h2>Business Hub</h2>
-            <small>Provozní pracovní prostor</small>
-          </div>
-        </div>
+        <h2 className="brand">
+          <Wordmark />
+        </h2>
         <nav aria-label="Hlavní navigace">
           <div className="navlabel">PRACOVNÍ PLOCHA</div>
           {navigation.map(([label, href], i) => (
@@ -247,7 +239,9 @@ export function AppShell({
           </div>
         </nav>
         <div className="workspace">
-          <div className="avatar">{cloud ? "BH" : "DS"}</div>
+          <div className="avatar" aria-hidden="true">
+            {companyInitials}
+          </div>
           <div>
             {cloud ? (
               <a

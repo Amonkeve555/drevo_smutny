@@ -1,6 +1,6 @@
-# Business Hub
+# Untangle
 
-Fictional-data workspace for Czech SMEs. First design partner: Dřevo Smutný.
+Untangle is the public site and the workspace for Czech SMEs. Dřevo Smutný is the first design partner and the example company in the local demo. The existing Vercel project, environment variables, storage keys and package identifiers retain their original technical names.
 
 ## Current implementation
 

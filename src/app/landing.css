@@ -162,71 +162,13 @@ body:has(.lp) {
   align-self: flex-start;
   margin-left: 4px;
 }
-.lp-wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.19em;
+:where(.lp) .untangle-wordmark {
   font-size: clamp(26px, 2.12vw, 32px);
-  letter-spacing: -0.067em;
-  font-weight: 800;
-  line-height: 1.15;
   color: var(--chalk);
 }
-.lp-wordmark svg {
-  color: var(--orange);
-  width: 1.36em;
-  height: 1.36em;
-  overflow: visible;
-  flex: none;
-}
-/* Five matching Bézier segments keep both free ends on one continuous thread. */
-.lp-logo path,
-.lp-stage[data-chapter="2"] .lp-hub path {
-  animation: lp-untangle 7.6s ease-in-out infinite;
-}
-.lp-logo:is(:hover, :focus-visible) path {
-  animation-play-state: paused;
-}
-@keyframes lp-untangle {
-  0%,
-  19%,
-  88%,
-  100% {
-    d: path(
-      "M2 16 C1 8 17 -2 19 8 C21 17 7 27 6 16 C5 5 10 1 17 11 C25 22 17 21 11 15 C3 6 10 3 22 16"
-    );
-  }
-  10%,
-  28%,
-  79% {
-    d: path(
-      "M2 13 C5 4 20 2 19 11 C18 20 5 23 6 14 C8 1 13 3 18 13 C24 23 11 20 9 13 C6 3 14 8 22 18"
-    );
-  }
-  36%,
-  72% {
-    d: path(
-      "M2 15 C7 3 19 5 18 14 C17 24 4 22 7 14 C11 4 19 7 20 16 C21 24 10 21 12 14 C14 8 17 19 24 20"
-    );
-  }
-  43%,
-  65% {
-    d: path(
-      "M2 17 C10 6 18 18 13 21 C7 25 7 10 16 15 C21 18 17 23 14 20 C10 16 19 14 24 21 C30 27 36 20 44 22"
-    );
-  }
-  48%,
-  62% {
-    d: path(
-      "M3 21 C8 16 12 16 17 21 C22 26 26 26 31 24 C37 21 42 23 47 25 C56 28 63 23 69 24 C74 25 77 26 84 26"
-    );
-  }
-  52%,
-  58% {
-    d: path(
-      "M3 26 C9 26 15 26 21 26 C27 26 33 26 39 26 C45 26 51 26 57 26 C63 26 69 26 75 26 C81 26 89 26 97 26"
-    );
-  }
+.lp-footer .untangle-wordmark path,
+.lp-stage:not([data-chapter="2"]) .lp-hub .untangle-wordmark path {
+  animation: none;
 }
 .lp .lp-toggle {
   display: none;
@@ -278,7 +220,7 @@ body:has(.lp) {
 /* The five panels use native document scroll, with a shorter fallback for landscape phones. */
 .lp-range {
   position: relative;
-  height: calc(var(--height) + 240svh);
+  height: calc(var(--height) + 300svh);
 }
 .lp-stage {
   height: var(--height);
@@ -404,17 +346,17 @@ body:has(.lp) {
   transform: rotate(4deg);
 }
 .lp-rescue[aria-hidden="false"] span {
-  animation: lp-appear 0.32s ease-out backwards;
-  animation-delay: 0.12s;
+  animation: lp-appear 0.48s ease-out backwards;
+  animation-delay: 0.18s;
 }
 .lp-rescue[aria-hidden="false"] span:nth-child(2) {
-  animation-delay: 0.2s;
+  animation-delay: 0.3s;
 }
 .lp-rescue[aria-hidden="false"] span:nth-child(3) {
-  animation-delay: 0.28s;
+  animation-delay: 0.42s;
 }
 .lp-rescue[aria-hidden="false"] span:nth-child(4) {
-  animation-delay: 0.36s;
+  animation-delay: 0.54s;
 }
 .lp-caption {
   grid-column: 2;
@@ -423,7 +365,7 @@ body:has(.lp) {
   max-width: 560px;
 }
 .lp-dialogue {
-  animation: lp-appear 0.4s ease both;
+  animation: lp-appear 0.6s ease both;
 }
 @keyframes lp-appear {
   from {
@@ -628,7 +570,7 @@ body:has(.lp) {
   stroke-dasharray: 6 6;
 }
 .lp-stage[data-chapter="2"] .lp-wire {
-  animation: lp-send 1.4s linear 3;
+  animation: lp-send 2.1s linear 3;
 }
 @keyframes lp-send {
   to {
@@ -671,7 +613,7 @@ body:has(.lp) {
   border: 2px solid var(--orange);
   border-radius: 1cqw;
 }
-.lp-hub .lp-wordmark {
+.lp-hub .untangle-wordmark {
   font-size: 4.65cqw;
 }
 .lp-agent {
@@ -710,7 +652,7 @@ body:has(.lp) {
   display: none;
 }
 .lp-result[data-ready="true"] {
-  animation: lp-stamp 0.35s ease-out;
+  animation: lp-stamp 0.52s ease-out;
 }
 @keyframes lp-stamp {
   from {
@@ -867,7 +809,7 @@ body:has(.lp) {
   font-weight: 650;
   font-size: 15px;
 }
-.lp-footer .lp-wordmark {
+.lp-footer .untangle-wordmark {
   font-size: 24px;
 }
 @media (min-width: 901px) and (max-aspect-ratio: 7/5),
@@ -900,7 +842,7 @@ body:has(.lp) {
     padding: 0 10px;
     font-size: 13px;
   }
-  .lp-wordmark {
+  :where(.lp) .untangle-wordmark {
     font-size: 25px;
   }
   .lp-stage {
@@ -1020,7 +962,7 @@ body:has(.lp) {
     margin: 0;
     align-self: center;
   }
-  .lp-wordmark {
+  :where(.lp) .untangle-wordmark {
     font-size: clamp(21px, 6.4vw, 26px);
   }
   .lp .lp-toggle {
@@ -1192,7 +1134,7 @@ body:has(.lp) {
     font-size: 13px;
     padding: 24px 0;
   }
-  .lp-footer .lp-wordmark {
+  .lp-footer .untangle-wordmark {
     font-size: 21px;
   }
 }

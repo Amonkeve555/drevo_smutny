@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Glyph, Wordmark } from "./graphics";
+import { Glyph } from "./graphics";
+import { Wordmark } from "@/components/wordmark";
 
 const links = [
   ["uvod", "Úvod", "home"],

@@ -39,6 +39,7 @@ for (const [width, height] of [
       await expect(
         page.getByRole("tab", { name, exact: true }),
       ).toHaveAttribute("aria-selected", "true");
+      await expect(page).toHaveTitle("Untangle | Pracovní prostor");
       expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       expect(
         await page.evaluate(

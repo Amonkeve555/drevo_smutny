@@ -1,4 +1,6 @@
-# Business Hub — Product specification
+# Untangle — Product specification
+
+Untangle is the name of the public website and the signed-in application. The selected company name is independent of the product identity. Earlier release notes preserve the historical name. See [visual identity and motion](docs/UNTANGLE_LANDING.md).
 
 ## Durable simulation processing and recovery — 2026-12-14
 

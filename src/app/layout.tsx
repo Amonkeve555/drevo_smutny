@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/manrope";
 import "./globals.css";
+import "./wordmark.css";
 import "./dashboard.css";
 import "./inbox.css";
 import "./cases.css";
@@ -15,7 +17,7 @@ import { cloudEnabled } from "@/server/supabase/config";
 import { currentAccount } from "@/server/supabase/account";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: "Business Hub v0.8 | Dřevo Smutný",
+  title: "Untangle | Pracovní prostor",
   description: "Provozní pracovní prostor · ukázková data",
 };
 export default async function RootLayout({

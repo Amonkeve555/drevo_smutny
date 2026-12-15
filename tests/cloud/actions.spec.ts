@@ -236,7 +236,7 @@ for (const width of [1440, 390])
       .click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await expect(page).toHaveTitle("Business Hub v0.8 | Dřevo Smutný");
+    await expect(page).toHaveTitle("Untangle | Pracovní prostor");
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await dialog
       .getByRole("button", { name: "Zpět bez změny", exact: true })

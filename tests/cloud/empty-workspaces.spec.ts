@@ -72,7 +72,7 @@ test("demo and empty companies are visible from the active name; creating/switch
   await expect(
     page.getByRole("heading", { name: "Sklad", exact: true }),
   ).toBeVisible();
-  await expect(page).toHaveTitle("Business Hub v0.8 | Dřevo Smutný");
+  await expect(page).toHaveTitle("Untangle | Pracovní prostor");
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.goto("/settings/suppliers");
   await expect(

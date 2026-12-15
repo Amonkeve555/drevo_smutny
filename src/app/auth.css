@@ -45,9 +45,9 @@
   align-items: center;
   min-height: 44px;
   margin: -12px 0 18px;
-  color: #5548ce;
+  color: var(--ink);
   text-decoration: none;
-  font-weight: 650;
+  font-size: 28px;
 }
 .account-control {
   position: relative;

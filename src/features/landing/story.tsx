@@ -11,7 +11,8 @@ import {
 } from "react";
 import chaos from "./art/chaos.webp";
 import calm from "./art/klid.webp";
-import { Crew, Glyph, Wordmark } from "./graphics";
+import { Crew, Glyph } from "./graphics";
+import { Wordmark } from "@/components/wordmark";
 
 const chapters = [
   {
@@ -57,6 +58,7 @@ const tasks = [
   ["file", "Ceník", "AI · Kalkulace", "890 Kč/m²"],
 ] as const;
 const last = chapters.length - 1;
+const chapterDurationMs = 7500;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const smooth = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -238,7 +240,7 @@ export function Story() {
       }
       const elapsed = Math.min(50, Math.max(1, now - previous));
       previous = now;
-      paint(progress.current + gap * (1 - Math.exp(-elapsed / 85)));
+      paint(progress.current + gap * (1 - Math.exp(-elapsed / 110)));
       glide = requestAnimationFrame(follow);
     }
 
@@ -328,7 +330,10 @@ export function Story() {
     const reduced = matchMedia(reduceMotion);
 
     function tick(now: number) {
-      const next = Math.min(last, from + Math.max(0, now - start) / 5200);
+      const next = Math.min(
+        last,
+        from + Math.max(0, now - start) / chapterDurationMs,
+      );
       seek(reduced.matches ? Math.round(next) : next);
       if (next < last) frame.current = requestAnimationFrame(tick);
       else setPlaying(false);

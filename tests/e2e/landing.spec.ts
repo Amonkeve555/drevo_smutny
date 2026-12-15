@@ -39,6 +39,15 @@ for (const width of [1440, 1024, 768, 390, 320]) {
     const capture = (name: string) =>
       page.screenshot({ path: `test-results/landing-${width}-${name}.png` });
     await capture("intro");
+    const logo = page.getByRole("link", { name: "Untangle – na začátek" });
+    await logo.hover();
+    await expect(logo).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(logo.locator("svg")).toHaveCSS("color", "rgb(255, 105, 46)");
+    await expect(logo.locator(".untangle-wordmark")).toHaveCSS(
+      "color",
+      "rgb(252, 250, 245)",
+    );
+    await page.mouse.move(0, 0);
     const login = page.getByRole("link", { name: "Přihlásit se", exact: true });
     await expect(login).toBeInViewport({ ratio: 1 });
     const bounds = await login.boundingBox();
@@ -136,7 +145,9 @@ for (const width of [1440, 1024, 768, 390, 320]) {
     await page.getByRole("link", { name: "Zpátky na začátek" }).click();
     await login.click();
     await expect(page).toHaveURL(/\/login$/);
-    await page.getByRole("link", { name: "← Untangle" }).click();
+    await page
+      .getByRole("link", { name: "Untangle – zpět na úvodní stránku" })
+      .click();
     await expect(page).toHaveURL(/\/welcome$/);
     expect(errors).toEqual([]);
   });
@@ -167,6 +178,7 @@ test("the knot straightens and the falling tasks follow scroll progress", async 
   await page.goto("/welcome");
   await page.evaluate(() => document.fonts.ready);
   const thread = page.locator(".lp-logo path");
+  await expect(thread).toHaveCSS("animation-duration", "11s");
   const sample = async (fraction: number) =>
     thread.evaluate((path, fraction) => {
       const motion = path.getAnimations()[0];
@@ -184,7 +196,7 @@ test("the knot straightens and the falling tasks follow scroll progress", async 
   await page.screenshot({ path: "test-results/thread.png" });
   await sample(0);
   await page.mouse.move(450, 400);
-  await page.mouse.wheel(0, 200);
+  await page.mouse.wheel(0, 250);
   const tasks = page.locator(".lp-loose span");
   await expect(tasks).toHaveCount(3);
   await expect(tasks.last()).toHaveCSS("opacity", "1");
@@ -192,4 +204,25 @@ test("the knot straightens and the falling tasks follow scroll progress", async 
   await page.screenshot({ path: "test-results/falling.png" });
   await page.mouse.wheel(0, -300);
   await expect(tasks).toHaveCount(0);
+});
+
+test("workspace and login share the animated Untangle wordmark", async ({
+  page,
+}) => {
+  for (const [url, title, region] of [
+    ["/", "Untangle | Pracovní prostor", "aside"],
+    ["/login", "Přihlášení | Untangle", ".login-home"],
+  ]) {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(url);
+    await expect(page).toHaveTitle(title);
+    const wordmark = page.locator(region).locator(".untangle-wordmark");
+    await expect(wordmark).toHaveText("Untangle");
+    await expect(wordmark).toBeInViewport();
+    const thread = wordmark.locator("path");
+    await expect(thread).toHaveCSS("animation-name", "untangle-thread");
+    await expect(thread).toHaveCSS("animation-duration", "11s");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(thread).toHaveCSS("animation-name", "none");
+  }
 });

@@ -1,0 +1,65 @@
+.untangle-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.19em;
+  font-family: "Manrope Variable", sans-serif;
+  letter-spacing: -0.067em;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.untangle-wordmark svg {
+  color: #ff692e;
+  width: 1.36em;
+  height: 1.36em;
+  overflow: visible;
+  flex: none;
+}
+.untangle-wordmark path {
+  animation: untangle-thread 11s ease-in-out infinite;
+}
+.untangle-wordmark:hover path,
+a:focus-visible .untangle-wordmark path {
+  animation-play-state: paused;
+}
+/* Five matching Bézier segments keep both free ends on one continuous thread. */
+@keyframes untangle-thread {
+  0%,
+  19%,
+  88%,
+  100% {
+    d: path(
+      "M2 16 C1 8 17 -2 19 8 C21 17 7 27 6 16 C5 5 10 1 17 11 C25 22 17 21 11 15 C3 6 10 3 22 16"
+    );
+  }
+  10%,
+  28%,
+  79% {
+    d: path(
+      "M2 13 C5 4 20 2 19 11 C18 20 5 23 6 14 C8 1 13 3 18 13 C24 23 11 20 9 13 C6 3 14 8 22 18"
+    );
+  }
+  36%,
+  72% {
+    d: path(
+      "M2 15 C7 3 19 5 18 14 C17 24 4 22 7 14 C11 4 19 7 20 16 C21 24 10 21 12 14 C14 8 17 19 24 20"
+    );
+  }
+  43%,
+  65% {
+    d: path(
+      "M2 17 C10 6 18 18 13 21 C7 25 7 10 16 15 C21 18 17 23 14 20 C10 16 19 14 24 21 C30 27 36 20 44 22"
+    );
+  }
+  48%,
+  62% {
+    d: path(
+      "M3 21 C8 16 12 16 17 21 C22 26 26 26 31 24 C37 21 42 23 47 25 C56 28 63 23 69 24 C74 25 77 26 84 26"
+    );
+  }
+  52%,
+  58% {
+    d: path(
+      "M3 26 C9 26 15 26 21 26 C27 26 33 26 39 26 C45 26 51 26 57 26 C63 26 69 26 75 26 C81 26 89 26 97 26"
+    );
+  }
+}

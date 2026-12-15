@@ -1,10 +1,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import consulting from "./art/cena.webp";
-import { Crew, Glyph, Wordmark } from "./graphics";
+import { Crew, Glyph } from "./graphics";
+import { Wordmark } from "@/components/wordmark";
 import { Navigation } from "./navigation";
 import { Story } from "./story";
-import "@fontsource-variable/manrope";
 import "@fontsource-variable/caveat";
 
 export const landingMetadata = {

@@ -40,21 +40,6 @@ aside {
   gap: 11px;
   padding: 0 6px;
 }
-.logo {
-  width: 39px;
-  height: 39px;
-  border-radius: 12px;
-  background: #5548ce;
-  color: white;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 3px 8px #5548ce20;
-}
-aside h2 {
-  font-size: 19px;
-  letter-spacing: -0.8px;
-  margin: 0 0 3px;
-}
 aside small {
   font-size: 11px;
   color: var(--muted);
@@ -457,10 +442,6 @@ aside {
   background: #fcfcfe;
   box-shadow: 4px 0 24px #23233d04;
 }
-.logo {
-  background: linear-gradient(145deg, #7867ed, #4638b7);
-  box-shadow: 0 6px 16px #5548ce35;
-}
 nav :is(button, a) {
   position: relative;
   transition:
@@ -468,7 +449,7 @@ nav :is(button, a) {
     color 0.18s ease,
     transform 0.18s ease;
 }
-nav :is(button, a):hover {
+:where(.workspace-root) nav :is(button, a):hover {
   transform: translateX(3px);
   background: #f0effa;
 }

@@ -8,7 +8,7 @@ import {
 import { getProducts, lineProduct } from "@/demo/case-adapter";
 
 /**
- * Business Hub is the source of truth for stock (decision 2026-12-15):
+ * Untangle is the source of truth for stock (decision 2026-12-15):
  * a received purchase adds stock, an order's material is reserved until it
  * is dispatched, dispatch issues it, and every other balance change is a
  * recorded adjustment. Movements are append-only.

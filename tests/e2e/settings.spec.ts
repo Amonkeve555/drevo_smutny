@@ -31,7 +31,7 @@ for (const [width, height] of [
     await expect(
       page.getByText("Živé připojení vypnuté", { exact: true }),
     ).toBeVisible();
-    await expect(page).toHaveTitle("Business Hub v0.8 | Dřevo Smutný");
+    await expect(page).toHaveTitle("Untangle | Pracovní prostor");
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(
       await page.evaluate(
@@ -61,7 +61,7 @@ for (const [width, height] of [
     await page.locator("#supplier-detail-heading").blur();
     await page.mouse.move(0, 0);
     await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(page).toHaveTitle("Business Hub v0.8 | Dřevo Smutný");
+    await expect(page).toHaveTitle("Untangle | Pracovní prostor");
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     expect(
       await page.evaluate(

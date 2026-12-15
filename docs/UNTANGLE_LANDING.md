@@ -1,6 +1,6 @@
 # Untangle public landing
 
-The public site uses the name Untangle. The authenticated product keeps its existing Business Hub identity. Open `/welcome` for the landing and `/welcome#cena` for the pricing section. Anonymous visitors in cloud mode also see the landing at `/`. The demo and authenticated dashboard routes are unchanged. The upper-right link opens `/login` for guests. For a verified account it links to the workspace instead.
+The public site, login and signed-in workspace share the Untangle name and [animated wordmark](../src/components/wordmark.tsx). Workspace initials are derived from the active company name. Open `/welcome` for the landing and `/welcome#cena` for the pricing section. Anonymous visitors in cloud mode also see the landing at `/`. The demo and authenticated dashboard routes are unchanged. The upper-right link opens `/login` for guests. For a verified account it links to the workspace instead.
 
 The comic adapts the author's earlier webdesign scroll prototype to React. Five stops share the same position for scrolling, explicit chapter controls and optional playback. Small landscape windows use manual steps. Reduced motion switches between discrete states. The three agents, elapsed times, example inputs and outcomes are fictional. The story is presentation only, with no business reads, AI requests, proposals or approvals. The public mailto links open the visitor's email application with a subject. No form, tracking or sending service is involved.
 
@@ -11,7 +11,7 @@ The comic adapts the author's earlier webdesign scroll prototype to React. Five 
 
 ## Motion and team
 
-The orange knot is a continuous SVG stroke inspired by the supplied drawing. Its five cubic segments ripple, straighten under the name and coil again. Hover or keyboard focus pauses the navigation mark. Reduced motion keeps the knot static. The comic follows native scroll with time-based interpolation for wheel input and fractional progress for playback. Three task cards fall at staggered intervals, bounce and separate, then the three agents report in sequence. The signed-in product and data access are unchanged.
+The orange knot is a continuous SVG stroke inspired by the supplied drawing. Its [11-second cycle](../src/app/wordmark.css) is shared by the public navigation, login and workspace. Its five cubic segments ripple, straighten under the name and coil again. Hover or keyboard focus pauses the navigation mark. Reduced motion keeps the knot static. The comic follows native scroll with time-based interpolation for wheel input and fractional progress for playback. Three task cards fall at staggered intervals, bounce and separate, then the three agents report in sequence. Playback takes 30 seconds from start to finish, with 7.5 seconds between each pair of stops. The scroll range covers three small viewport heights. Access controls and stored data are unchanged.
 
 The crew appears from left to right as Standa, Roman, Lukyn and Mára. Roman appears in the pricing illustration. The tattoo design and watch band color are illustrative.
 
