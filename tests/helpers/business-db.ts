@@ -3,34 +3,47 @@ import { readFile } from "node:fs/promises";
 import type { BusinessRpc } from "../../src/server/business/repository";
 export const firstActor = "00000000-0000-4000-8000-000000000001";
 export const secondActor = "00000000-0000-4000-8000-000000000002";
-export async function businessDb(
+/** Minimal SQL surface shared by PGlite and a real PostgreSQL connection. */
+export interface SqlDb {
+  query<T = Record<string, unknown>>(
+    text: string,
+    params?: unknown[],
+  ): Promise<{ rows: T[] }>;
+  exec(text: string): Promise<unknown>;
+}
+export const migrationNames = [
+  "20261212195436_business_hub_demo_workspaces.sql",
+  "20261213125814_business_records.sql",
+  "20261213193731_supply_records.sql",
+  "20261213204118_delivery_records.sql",
+  "20261214074617_mail_records.sql",
+  "20261214074634_assistant_records.sql",
+  "20261214082149_workspace_audit.sql",
+  "20261214092228_team_access.sql",
+  "20261214092441_team_selection_index.sql",
+  "20261214125241_action_approvals.sql",
+  "20261214125800_empty_workspaces.sql",
+  "20261214125923_approval_fk_indexes.sql",
+  "20261214142114_outbox_processing.sql",
+  "20261214152952_private_documents.sql",
+  "20261214161739_access_review_retention.sql",
+  "20261214164940_catalog_additions.sql",
+  "20261214173030_supplier_contacts.sql",
+  "20261214183616_catalog_editing.sql",
+  "20261214200116_quote_catalog_goods.sql",
+];
+/** Supabase-like roles and auth stubs; role creation tolerates a shared cluster. */
+export const authBootstrapSql = `do $r$ begin create role anon; exception when duplicate_object then null; end $r$;do $r$ begin create role authenticated; exception when duplicate_object then null; end $r$;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);create function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $f$;create function auth.jwt() returns jsonb language sql stable as $f$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $f$;grant usage on schema public,auth to anon,authenticated;grant execute on function auth.uid(),auth.jwt() to anon,authenticated;`;
+export async function businessDb<D extends SqlDb = PGlite>(
   options: { emptyWorkspaces?: boolean; outboxProcessing?: boolean } = {},
+  existing?: D,
 ) {
-  const db = new PGlite();
+  const db = (existing ?? new PGlite()) as D;
   await db.exec(
-    `create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);create function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $f$;create function auth.jwt() returns jsonb language sql stable as $f$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $f$;grant usage on schema public,auth to anon,authenticated;grant execute on function auth.uid(),auth.jwt() to anon,authenticated;insert into auth.users values ('${firstActor}','owner@example.test',now()),('${secondActor}','member@example.test',now());`,
+    authBootstrapSql +
+      `insert into auth.users values ('${firstActor}','owner@example.test',now()),('${secondActor}','member@example.test',now());`,
   );
-  for (const name of [
-    "20261212195436_business_hub_demo_workspaces.sql",
-    "20261213125814_business_records.sql",
-    "20261213193731_supply_records.sql",
-    "20261213204118_delivery_records.sql",
-    "20261214074617_mail_records.sql",
-    "20261214074634_assistant_records.sql",
-    "20261214082149_workspace_audit.sql",
-    "20261214092228_team_access.sql",
-    "20261214092441_team_selection_index.sql",
-    "20261214125241_action_approvals.sql",
-    "20261214125800_empty_workspaces.sql",
-    "20261214125923_approval_fk_indexes.sql",
-    "20261214142114_outbox_processing.sql",
-    "20261214152952_private_documents.sql",
-    "20261214161739_access_review_retention.sql",
-    "20261214164940_catalog_additions.sql",
-    "20261214173030_supplier_contacts.sql",
-    "20261214183616_catalog_editing.sql",
-    "20261214200116_quote_catalog_goods.sql",
-  ]) {
+  for (const name of migrationNames) {
     if (
       options.emptyWorkspaces === false &&
       (name === "20261214164940_catalog_additions.sql" ||
@@ -56,6 +69,11 @@ export async function businessDb(
       ),
     );
   }
+  return bindBusinessDb(db);
+}
+
+/** Login/RPC helpers over an already migrated database. */
+export function bindBusinessDb<D extends SqlDb>(db: D) {
   const login = async (actor = firstActor, role = "authenticated") => {
     await db.exec("reset role");
     await db.query(
