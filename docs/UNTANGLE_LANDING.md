@@ -1,13 +1,19 @@
-# AIhub public landing
+# Untangle public landing
 
-The public site uses AIhub as a working brand. The authenticated product keeps its existing Business Hub identity. Open `/welcome` for the landing and `/welcome#cena` for the pricing section. Anonymous visitors in cloud mode also see the landing at `/`. The demo and authenticated dashboard routes are unchanged. Sign-in remains at `/login` without a public sign-in button. A verified account can return to the workspace from the team section.
+The public site uses the name Untangle. The authenticated product keeps its existing Business Hub identity. Open `/welcome` for the landing and `/welcome#cena` for the pricing section. Anonymous visitors in cloud mode also see the landing at `/`. The demo and authenticated dashboard routes are unchanged. The upper-right link opens `/login` for guests. For a verified account it links to the workspace instead.
 
 The comic adapts the author's earlier webdesign scroll prototype to React. Five stops share the same position for scrolling, explicit chapter controls and optional playback. Small landscape windows use manual steps. Reduced motion switches between discrete states. The three agents, elapsed times, example inputs and outcomes are fictional. The story is presentation only, with no business reads, AI requests, proposals or approvals. The public mailto links open the visitor's email application with a subject. No form, tracking or sending service is involved.
 
-- [Desktop preview](aihub-desktop.png) and [mobile preview](aihub-mobile.png)
+- [Desktop preview](untangle-desktop.png) and [mobile preview](untangle-mobile.png)
 - [Components and local artwork](../src/features/landing) and [scoped styles](../src/app/landing.css)
 - [Keyboard, motion, contrast and contact checks](../tests/e2e/landing.spec.ts) and [fake cloud checks](../tests/cloud/auth.spec.ts)
 - [Previous design](landing-preview.png)
+
+## Motion and team
+
+The orange knot is a continuous SVG stroke inspired by the supplied drawing. Its five cubic segments ripple, straighten under the name and coil again. Hover or keyboard focus pauses the navigation mark. Reduced motion keeps the knot static. The comic follows native scroll with time-based interpolation for wheel input and fractional progress for playback. Three task cards fall at staggered intervals, bounce and separate, then the three agents report in sequence. The signed-in product and data access are unchanged.
+
+The crew appears from left to right as Standa, Roman, Lukyn and Mára. Roman appears in the pricing illustration. The tattoo design and watch band color are illustrative.
 
 ## Artwork
 
@@ -19,7 +25,7 @@ Original illustration.
 
 Use case: illustration-story. A high end hand drawn satirical editorial comic illustration, standalone artwork for a Czech website, square composition, full bleed. The Monday from hell at a small office. In the center foreground a single stressed Czech small business owner about forty, very tousled dark hair, short stubble, white button-down rolled sleeves and loosened bright vermilion orange tie, both hands clutching the sides of his head with his elbows on his desk. Funny wide exhausted eyes, desperately peering at his laptop, expressive relatable face. Behind him slightly higher on the left a woman with glasses and hair in a bun at another desk holding her forehead, on right a younger male coworker also clutching his head. All three are overwhelmed. Above the central head a bold expressive messy looping tangle of brilliant orange freehand marker lines floats like a comic thought cloud, tails spiralling wildly through the office. Several loose sheets of paper flying in the air. High piles of files, sticky notes, open dark laptop, bright orange mug in foreground. Deep atmospheric contemporary office receding into shadows, pale backlit venetian blinds in center. Gorgeous detailed confident black ink graphic novel linework with scratchy hatching, cinematic chiaroscuro, screen print grain on paper, painterly ink washes. Strict limited palette of nearly black charcoal, cool slate-gray, warm ivory paper and vivid orange-red pops. Mostly dark, with creamy highlights on faces, sleeves and sheets of paper. Composition: hero face large and centered at x=50%, y=51%, clear silhouette and readable emotion. Keep all faces in the middle 60 percent of frame. Strong dark vignette with the edges fading into charcoal black especially on the right, bottom and corners. Fill the image. No text, no legible letters or numbers anywhere, no speech bubbles, no typography, no border, no UI, no logo.
 
-### [posila.webp](../src/features/landing/art/posila.webp)
+### Original [posila.webp](../src/features/landing/art/posila.webp)
 
 Reference image was chaos.
 
@@ -31,8 +37,25 @@ Reference image was chaos.
 
 The supplied image is style and character reference. Illustrate the final panel of the exact same comic. New full bleed square art. Same Czech business owner, hair still messy, face with light stubble, white shirt sleeves rolled up and a loose orange necktie, same two colleagues and office, same camera angle as reference. But today the work is all sorted and they are all HAPPY and relaxed! Center owner leaning back in his office chair with one arm behind his head and the other hand lifted holding a single vivid orange ceramic mug of coffee in a toast, an extremely satisfied slightly cheeky grin on his face, relaxed. The backlit man and woman with glasses in background are happy and smiling at each other over a calm well organized office with no paper flying. The desk is clean with a closed laptop and a single neat stack of papers. Golden morning light through the venetian blinds behind the characters, potted plant. Bold chiaroscuro, charcoal black vignette on all sides. Same detailed comic book style with vintage hand inked hatching and grain with limited charcoal black, warm ivory, vivid vermilion orange spot color. No messy scribble above head, no wires, no flying sheets, no clutter. No words, no letters, no numbers, no logos, no speech bubbles, no typography or border.
 
-### [cena.webp](../src/features/landing/art/cena.webp)
+### Original [cena.webp](../src/features/landing/art/cena.webp)
 
 Reference images were klid and posila, in that order.
 
 Use the two supplied comic images as character and style references. Create a NEW wide 3:2 horizontal comic panel for a Czech website's pricing section. Exact same visual style, characters and palette. Medium close two shot. The relaxed smiling owner with messy black hair, white shirt sleeves rolled up and loose orange necktie from reference 1 is sitting, in profile from the left, explaining a routine piece of work on a dark laptop at his office desk. The clean shaven young consultant in the bright orange hoodie and brown quiff from reference 2 is standing behind him, leaning over his shoulder with a friendly smile and paying close attention. They look at the same laptop to the right, with a pen and single open notebook on the table and the orange coffee mug. Just those two adult men, no other people. They are figuring it out together, easygoing, not silly, relaxed human expressions. Three-quarter view from table height. Background the same office with bright backlighting through blinds. Deep charcoal black vignette fading ALL sides, angled speed lines, strong shadows, energetic natural hand-drawn black ink hatching, retro screenprint comic on ivory paper, only warm ivory white, dark charcoal black and vivid vermilion orange pops. Full bleed, no frames. No writing or legible text anywhere, no numbers, no logos or speech bubbles. No messy scribble or chaos.
+
+## ImageGen edits for Untangle
+
+The two original panels are preserved in Git revision `c737551`. The built-in ImageGen tool edited each panel separately, using the corresponding original as its edit target. The WebP files linked below contain the final artwork.
+
+### [Team](../src/features/landing/art/posila.webp)
+
+Edit the supplied comic panel in place. Preserve the exact wide 3:2 composition, four adult men in their existing positions sprinting straight toward us in a chaotic office. Same dark scratchy hand-drawn ink art, scratchboard grain, cinematic backlight, orange cable, papers, confident expressions, clothing and camera angle. Correct the FOUR characters from left to right with these very specific localized edits:
+1. Far left, black T-shirt: give him very short dark crew cut hair, completely clean shaven smooth face and bare wrists, remove all his beard, moustache, stubble and watch.
+2. Second from left wearing the bright orange hoodie: much shorter neat brown crop haircut with faded sides, add a small distinct thin dark moustache on his upper lip, otherwise clean shaven. Keep his huge grin and orange hoodie.
+3. Third, carrying laptop over a white T-shirt and black overshirt: REMOVE THE GLASSES completely, his eyes are unobstructed. Shorter softly wavy brown hair, short sides, no glasses, no beard or moustache.
+4. Far right, keep the same bald shaved head, thick full dark beard and black hoodie. Roll up his sleeve and place a bold highly visible black geometric tattoo sleeve on his visible front forearm, plus an Apple Watch Ultra with a silver rounded rectangular titanium case, black glass face and orange sports strap around that same wrist, drawn large enough to see. Make sure both watch and tattoo clearly visible on the rightmost man, no watch on anyone else.
+Keep faces readable and equally spaced, each hand anatomically natural, no letters, words, labels, logos or borders. Exactly four men.
+
+### [Pricing](../src/features/landing/art/cena.webp)
+
+Edit this exact wide 3:2 hand-inked comic image in place. Only change the standing man in the bright orange hoodie leaning over the boss's shoulder. Give him very short neat brown crop haircut with faded sides and a small distinctive thin dark moustache on his upper lip, otherwise clean shaven. Keep his big warm grin, orange hoodie and same face. Preserve the seated boss, entire composition and camera, window lighting, colors and brushwork, screen print grain, hands, desk, mug and laptop. No text.

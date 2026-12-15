@@ -25,12 +25,15 @@ test("login gates data, cookie sessions persist drafts across browsers, stable R
   expect((await page.request.post("/api/cases", { data: {} })).status()).toBe(
     401,
   );
-  await expect(page.locator('a[href="/login"]')).toHaveCount(0);
+  const login = page.getByRole("link", { name: "Přihlásit se", exact: true });
+  await expect(login).toBeInViewport();
+  await expect(login).toHaveAttribute("href", "/login");
   await page.getByRole("link", { name: "Kolik to stojí?" }).click();
   await expect(
     page.getByRole("link", { name: "Pojďme to probrat" }),
   ).toBeInViewport();
-  await page.goto("/login");
+  await login.click();
+  await expect(page).toHaveURL(/\/login$/);
   await expect(
     page.getByRole("heading", { name: "Vítejte zpět" }),
   ).toBeVisible();

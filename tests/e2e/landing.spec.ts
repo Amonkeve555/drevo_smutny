@@ -12,6 +12,11 @@ for (const width of [1440, 1024, 768, 390, 320]) {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto("/welcome");
+    await expect(page).toHaveTitle(/Untangle/);
+    await expect(page.locator(".lp-logo path")).toHaveCSS(
+      "animation-name",
+      "none",
+    );
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toHaveText(/Máte práce\s*nad hlavu/);
     await page.evaluate(() => document.fonts.ready);
@@ -34,10 +39,17 @@ for (const width of [1440, 1024, 768, 390, 320]) {
     const capture = (name: string) =>
       page.screenshot({ path: `test-results/landing-${width}-${name}.png` });
     await capture("intro");
+    const login = page.getByRole("link", { name: "Přihlásit se", exact: true });
+    await expect(login).toBeInViewport({ ratio: 1 });
+    const bounds = await login.boundingBox();
+    expect(bounds!.x + bounds!.width / 2).toBeGreaterThan(width / 2);
+    expect(bounds!.y).toBeLessThan(80);
     await page.keyboard.press("Tab");
     await expect(
       page.getByRole("link", { name: "Přejít k obsahu" }),
     ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(login).toBeFocused();
     const chapters = page.getByRole("group", { name: "Kapitoly příběhu" });
     for (const [name, title] of [
       ["Posila", "Volal někdo"],
@@ -51,6 +63,19 @@ for (const width of [1440, 1024, 768, 390, 320]) {
       await expect(step).toHaveAttribute("aria-current", "step");
       await expect(heading).toContainText(title);
       await expect(heading).toBeInViewport({ ratio: 1 });
+      if (name === "Posila") {
+        const crew = page
+          .getByRole("main")
+          .getByRole("img", { name: /Čtyři parťáci/ })
+          .first();
+        await crew.evaluate((img) => (img as HTMLImageElement).decode());
+        await expect(page.locator(".lp-rescue .lp-crew span")).toHaveText([
+          "Standa",
+          "Roman",
+          "Lukyn",
+          "Mára",
+        ]);
+      }
       if (name === "Výsledky") {
         await expect(page.getByText("Chybí 10 m²")).toBeVisible();
         await expect(
@@ -98,18 +123,20 @@ for (const width of [1440, 1024, 768, 390, 320]) {
     await expect(
       page.getByRole("heading", { name: /A kolik to jako bude stát/ }),
     ).toBeInViewport();
-    await expect(page.locator('a[href="/login"]')).toHaveCount(0);
+    await expect(login).toHaveAttribute("href", "/login");
     const contact = page.getByRole("link", { name: "Pojďme to probrat" });
     await expect(contact).toHaveAttribute(
       "href",
       /^mailto:marek\.sedlak555@gmail\.com\?subject=/,
     );
     await page
-      .getByRole("img", { name: /Mára se dívá/ })
+      .getByRole("img", { name: /Roman v oranžové mikině/ })
       .evaluate((img) => (img as HTMLImageElement).decode());
     await capture("cena");
-    await page.goto("/login");
-    await page.getByRole("link", { name: "← Business Hub" }).click();
+    await page.getByRole("link", { name: "Zpátky na začátek" }).click();
+    await login.click();
+    await expect(page).toHaveURL(/\/login$/);
+    await page.getByRole("link", { name: "← Untangle" }).click();
     await expect(page).toHaveURL(/\/welcome$/);
     expect(errors).toEqual([]);
   });
@@ -130,4 +157,39 @@ test("scroll controls the story in both directions and interrupts playback", asy
   await expect(heading).toContainText("Jeden e-mail");
   await page.mouse.wheel(0, -1400);
   await expect(heading).toContainText("Máte práce");
+});
+
+test("the knot straightens and the falling tasks follow scroll progress", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/welcome");
+  await page.evaluate(() => document.fonts.ready);
+  const thread = page.locator(".lp-logo path");
+  const sample = async (fraction: number) =>
+    thread.evaluate((path, fraction) => {
+      const motion = path.getAnimations()[0];
+      motion.pause();
+      motion.currentTime =
+        Number(motion.effect!.getTiming().duration) * fraction;
+      const rect = path.getBoundingClientRect();
+      return { width: rect.width, height: rect.height };
+    }, fraction);
+  const knot = await sample(0);
+  expect(knot.height).toBeGreaterThan(15);
+  const straight = await sample(0.55);
+  expect(straight.height).toBeLessThan(1);
+  expect(straight.width).toBeGreaterThan(knot.width * 3);
+  await page.screenshot({ path: "test-results/thread.png" });
+  await sample(0);
+  await page.mouse.move(450, 400);
+  await page.mouse.wheel(0, 200);
+  const tasks = page.locator(".lp-loose span");
+  await expect(tasks).toHaveCount(3);
+  await expect(tasks.last()).toHaveCSS("opacity", "1");
+  await expect(tasks.first()).toHaveCSS("opacity", "1");
+  await page.screenshot({ path: "test-results/falling.png" });
+  await page.mouse.wheel(0, -300);
+  await expect(tasks).toHaveCount(0);
 });

@@ -38,7 +38,7 @@ export function Navigation({ contact }: { contact: string }) {
   return (
     <nav
       className="lp-nav"
-      aria-label="Navigace AIhub"
+      aria-label="Navigace Untangle"
       onKeyDown={(event) => {
         if (event.key === "Escape" && open) {
           setOpen(false);
@@ -53,7 +53,7 @@ export function Navigation({ contact }: { contact: string }) {
         href="#uvod"
         className="lp-logo"
         onClick={() => setOpen(false)}
-        aria-label="AIhub – na začátek"
+        aria-label="Untangle – na začátek"
       >
         <Wordmark />
       </a>

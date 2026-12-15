@@ -2,6 +2,7 @@ import Image from "next/image";
 import team from "./art/posila.webp";
 
 const paths = {
+  account: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 7 0 0 1 16 0",
   home: "M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z",
   knot: "M2 16C0 7 20-2 17 10S3 25 6 11s18-1 14 6S4 14 8 8s9 13 14 8",
   price: "M3 3h9l10 10-9 9L3 12zM9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0",
@@ -46,21 +47,20 @@ export function Glyph({ name }: { name: keyof typeof paths }) {
 export function Wordmark() {
   return (
     <span className="lp-wordmark">
-      <svg viewBox="0 0 44 44" width="40" height="40" aria-hidden="true">
-        {[0, 45, 90, 135].map((degree) => (
-          <rect
-            key={degree}
-            x="19"
-            y="1"
-            width="6"
-            height="42"
-            rx="1"
-            transform={`rotate(${degree} 22 22)`}
-            fill="currentColor"
-          />
-        ))}
+      <svg
+        viewBox="0 0 24 24"
+        width="40"
+        height="40"
+        aria-hidden="true"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.95"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M2 16 C1 8 17 -2 19 8 C21 17 7 27 6 16 C5 5 10 1 17 11 C25 22 17 21 11 15 C3 6 10 3 22 16" />
       </svg>
-      AIhub
+      Untangle
     </span>
   );
 }
@@ -71,10 +71,10 @@ export function Crew() {
       <Image
         src={team}
         sizes="(max-width: 900px) 100vw, 55vw"
-        alt="Čtyři parťáci z AIhubu běží do kanceláře."
+        alt="Čtyři parťáci z Untangle běží do kanceláře."
       />
       <div>
-        {["Roman", "Mára", "Lukyn", "Standa"].map((name) => (
+        {["Standa", "Roman", "Lukyn", "Mára"].map((name) => (
           <span key={name}>{name}</span>
         ))}
       </div>

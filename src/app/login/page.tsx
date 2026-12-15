@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { cloudEnabled } from "@/server/supabase/config";
+
+export const metadata = { title: "Přihlášení | Untangle" };
+
 export default async function Login({
   searchParams,
 }: {
@@ -10,7 +13,7 @@ export default async function Login({
     <main className="login-page">
       <section className="card login-card" aria-labelledby="login-title">
         <Link className="login-home" href="/welcome">
-          ← Business Hub
+          ← Untangle
         </Link>
         <div className="eyebrow">BUSINESS HUB · UKÁZKOVÉ PROSTŘEDÍ</div>
         <h1 id="login-title">Vítejte zpět</h1>

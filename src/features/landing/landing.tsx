@@ -8,13 +8,13 @@ import "@fontsource-variable/manrope";
 import "@fontsource-variable/caveat";
 
 export const landingMetadata = {
-  title: "AIhub | Máte práce nad hlavu?",
+  title: "Untangle | Máte práce nad hlavu?",
   description:
     "Jak můžou AI agenti pomoct s poptávkami, nabídkami a skladem? Projdi si s námi jedno pondělí v malé firmě.",
 };
 
 const email = "marek.sedlak555@gmail.com";
-const contact = `mailto:${email}?subject=${encodeURIComponent("AIhub – pojďme to probrat")}`;
+const contact = `mailto:${email}?subject=${encodeURIComponent("Untangle – pojďme to probrat")}`;
 
 const problems = [
   [
@@ -61,12 +61,29 @@ export function Landing({
       <a className="lp-skip" href="#uvod">
         Přejít k obsahu
       </a>
-      <Navigation contact={contact} />
-      {signedOut && (
-        <p className="lp-signed-out" role="status">
-          Jste odhlášeni.
-        </p>
-      )}
+      <header>
+        <Link
+          className="lp-account"
+          href={signedIn ? "/" : "/login"}
+          prefetch={false}
+          aria-label={signedIn ? "Otevřít pracovní prostor" : undefined}
+        >
+          <Glyph name="account" />
+          {signedIn ? (
+            <span>
+              <span>Otevřít pracovní </span>prostor
+            </span>
+          ) : (
+            "Přihlásit se"
+          )}
+        </Link>
+        <Navigation contact={contact} />
+        {signedOut && (
+          <p className="lp-signed-out" role="status">
+            Jste odhlášeni.
+          </p>
+        )}
+      </header>
       <main className="lp-main">
         <Story />
         <section
@@ -127,7 +144,7 @@ export function Landing({
               Proč <em>my?</em>
             </h2>
             <p>
-              Jsme Roman, Mára, Lukyn a Standa. Když nám řekneš, že faktury řeší
+              Jsme Standa, Roman, Lukyn a Mára. Když nám řekneš, že faktury řeší
               jen Jana, první schůzku chceme s Janou. Právě ona ví, proč každou
               třetí musí přepsat ručně.
             </p>
@@ -135,11 +152,6 @@ export function Landing({
               Postavíme ukázku podle toho, jak pracujete. Co smí agent připravit
               a co musí vždycky schválit člověk, domluvíme spolu.
             </p>
-            {signedIn && (
-              <Link prefetch={false} href="/" className="lp-button">
-                Otevřít pracovní prostor <Glyph name="expand" />
-              </Link>
-            )}
           </div>
         </section>
         <section
@@ -170,7 +182,7 @@ export function Landing({
           </div>
           <Image
             src={consulting}
-            alt="Mára se dívá majiteli přes rameno, když spolu procházejí zakázku na notebooku."
+            alt="Roman v oranžové mikině se dívá majiteli přes rameno, když spolu procházejí zakázku na notebooku."
             sizes="(max-width: 1100px) 90vw, 41vw"
           />
         </section>
