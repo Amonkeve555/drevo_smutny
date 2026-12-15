@@ -12,4 +12,5 @@ export const handleSettingsCommand = (
     persistence,
     settingsCommandSchema,
     applySettingsCommand,
+    { stockEffects: false },
   );

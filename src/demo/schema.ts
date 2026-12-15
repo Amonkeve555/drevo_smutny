@@ -150,6 +150,24 @@ export const supplySupplierSchema = z.object({
     .refine((v) => new Set(v.map((c) => c.id)).size === v.length)
     .optional(),
 });
+const signedDecimal = z
+  .string()
+  .max(40)
+  .regex(/^-?\d{1,13}(?:\.\d{1,4})?$/);
+/** One stock ledger entry; the balance is the product's quantity after it. */
+export const stockMovementSchema = z
+  .object({
+    id: z.string().regex(/^[A-Za-z0-9_-]{1,160}$/),
+    productId: z.string().regex(/^[A-Za-z0-9_-]{1,120}$/),
+    kind: z.enum(["receipt", "issue", "adjustment"]),
+    quantity: signedDecimal,
+    balance: signedDecimal,
+    at: z.string().max(40),
+    purchaseId: z.string().max(120).optional(),
+    orderId: z.string().max(120).optional(),
+    note: z.string().max(200).optional(),
+  })
+  .strict();
 const chatId = z.string().regex(/^[A-Za-z0-9_-]{1,120}$/);
 export const assistantTurnSchema = z
   .object({
@@ -185,6 +203,7 @@ export const demoSchema = z
       .optional(),
     mails: z.array(mail),
     orders: z.array(order),
+    stockMovements: z.array(stockMovementSchema).max(1000).optional(),
     stock: z
       .array(
         z

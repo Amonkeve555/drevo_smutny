@@ -77,6 +77,22 @@ export const supplyRecordsSchema = businessRecordsSchema.extend({
       extras: z.record(z.string(), z.unknown()),
     }),
   ),
+  // Recent ledger entries; absent in payloads read before the stock migration.
+  stock_movements: z
+    .array(
+      z.object({
+        id: z.string().regex(/^[A-Za-z0-9_-]{1,160}$/),
+        product_id: id,
+        kind: z.enum(["receipt", "issue", "adjustment"]),
+        quantity: z.string().max(40),
+        balance: z.string().max(40),
+        purchase_id: z.string().nullable(),
+        order_id: z.string().nullable(),
+        note: z.string().nullable(),
+        recorded_at: z.string().nullable(),
+      }),
+    )
+    .default([]),
   purchase_items: z.array(
     z.object({
       purchase_id: id,
@@ -95,6 +111,8 @@ export const supplyRecordsSchema = businessRecordsSchema.extend({
     }),
   ),
 });
+const canonicalDecimal = (v: string) =>
+  new Decimal(v).toDecimalPlaces(4).toFixed();
 export type SupplyRecords = z.infer<typeof supplyRecordsSchema>;
 const omit = (o: Record<string, unknown>, keys: string[]) =>
   Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
@@ -211,6 +229,7 @@ export function toSupplyRecords(source: DemoState): SupplyRecords {
   return supplyRecordsSchema.parse({
     ...core,
     remainder: omit(core.remainder, [
+      "stockMovements",
       "stock",
       "purchases",
       "products",
@@ -221,6 +240,17 @@ export function toSupplyRecords(source: DemoState): SupplyRecords {
     products,
     purchases,
     purchase_items: items,
+    stock_movements: (state.stockMovements ?? []).map((m) => ({
+      id: m.id,
+      product_id: m.productId,
+      kind: m.kind,
+      quantity: m.quantity,
+      balance: m.balance,
+      purchase_id: m.purchaseId ?? null,
+      order_id: m.orderId ?? null,
+      note: m.note ?? null,
+      recorded_at: m.at,
+    })),
   });
 }
 export function fromSupplyRecords(input: unknown): DemoState {
@@ -284,8 +314,32 @@ export function fromSupplyRecords(input: unknown): DemoState {
       ...(p.source ? { source: p.source } : {}),
     };
   });
+  const stockMovements = [...r.stock_movements]
+    .sort(
+      (a, b) =>
+        (a.recorded_at ?? "").localeCompare(b.recorded_at ?? "") ||
+        a.id.localeCompare(b.id),
+    )
+    .map((m) => ({
+      id: m.id,
+      productId: m.product_id,
+      kind: m.kind,
+      quantity: canonicalDecimal(m.quantity),
+      balance: canonicalDecimal(m.balance),
+      at: m.recorded_at ?? "",
+      ...(m.purchase_id ? { purchaseId: m.purchase_id } : {}),
+      ...(m.order_id ? { orderId: m.order_id } : {}),
+      ...(m.note ? { note: m.note } : {}),
+    }));
   return fromBusinessRecords({
-    remainder: { ...r.remainder, stock, purchases, products, suppliers },
+    remainder: {
+      ...r.remainder,
+      stock,
+      purchases,
+      products,
+      suppliers,
+      ...(stockMovements.length ? { stockMovements } : {}),
+    },
     quotes: r.quotes,
     lines: r.lines,
     revisions: r.revisions,

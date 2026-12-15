@@ -1,5 +1,9 @@
 # Business Hub — Incremental migration and testing
 
+## Stock ledger and reservations — 2026-12-15
+
+Business Hub now keeps the real stock (owner decision): receiving a catalog-linked purchase adds stock, confirmed orders reserve their material until dispatch, dispatch issues it (blocked when stock is short), and manual counts or edits are recorded adjustments with a reason. The inventory shows reserved/available quantities, a count form and movement history. The database keeps the ledger append-only and rejects balance changes without movements. This completes the v0.11 inventory-rules item; multiple locations, partial receipts and source-system reconciliation remain later work. See [rules and limits](docs/STOCK_LEDGER.md). Earlier entries below describe preceding slices.
+
 ## Access review and data retention — 2026-12-14
 
 Owners get `/settings/access`: members with role, verified e-mail and last recorded change, pending invitations, findings (overdue review, unverified or inactive members, single owner, expired invitations) and an explicit review confirmation bound to the team revision. A fixed retention policy removes aged invitations (30 days), deleted-document tombstones and download events (365 days) only after the owner confirms the exact previewed counts; each run is recorded. Business records and audit history are kept. No scheduler. See [scope and boundaries](docs/ACCESS_REVIEW.md). Earlier entries below describe preceding slices.

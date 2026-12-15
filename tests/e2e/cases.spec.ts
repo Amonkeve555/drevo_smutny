@@ -208,7 +208,7 @@ test("full case workflow, documents and pipeline share one saved state", async (
     (key) => JSON.parse(localStorage.getItem(key)!),
     key,
   );
-  expect(state.stock[0].qty).toBe(12);
+  expect(state.stock[0].qty).toBe(0);
   expect(state.purchases).toHaveLength(2);
 });
 test("failed saves preserve the field and prevent approval; unknown case IDs fail safely", async ({

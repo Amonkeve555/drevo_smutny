@@ -302,7 +302,7 @@ test("purchasing commands persist manual proposals and simulation states while f
   ).toHaveText("Přijato (demo)");
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
   const saved = await (await page.request.get("/api/workspace")).json();
-  expect(saved.state.stock[0].qty).toBe(12);
+  expect(saved.state.stock[0].qty).toBe(13.5);
   await page.getByRole("button", { name: "+ Nový návrh" }).click();
   await page.getByLabel("Množství", { exact: true }).fill("6");
   await page.route("**/api/purchases", (route) =>
@@ -609,7 +609,7 @@ test("normalized cloud quotation workflow persists revisions, purchasing, delive
   expect(
     saved.state.purchases.every((p: { received: boolean }) => p.received),
   ).toBe(true);
-  expect(saved.state.stock[0].qty).toBe(12);
+  expect(saved.state.stock[0].qty).toBe(0);
   expect(saved.state.routeOrderIds).not.toContain("order-N-1001");
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
   expect(saved.state.products).toHaveLength(6);
