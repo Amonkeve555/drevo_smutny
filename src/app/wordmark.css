@@ -17,35 +17,31 @@
 .untangle-wordmark path {
   animation: untangle-thread 11s ease-in-out infinite;
 }
-.untangle-wordmark:hover path,
-a:focus-visible .untangle-wordmark path {
-  animation-play-state: paused;
-}
-/* Five matching Bézier segments keep both free ends on one continuous thread. */
+/* The hover interaction scrubs the 20–52% segment. The return mirrors it. */
 @keyframes untangle-thread {
   0%,
-  19%,
-  88%,
+  20%,
+  90%,
   100% {
     d: path(
       "M2 16 C1 8 17 -2 19 8 C21 17 7 27 6 16 C5 5 10 1 17 11 C25 22 17 21 11 15 C3 6 10 3 22 16"
     );
   }
   10%,
-  28%,
-  79% {
+  30%,
+  80% {
     d: path(
       "M2 13 C5 4 20 2 19 11 C18 20 5 23 6 14 C8 1 13 3 18 13 C24 23 11 20 9 13 C6 3 14 8 22 18"
     );
   }
   36%,
-  72% {
+  74% {
     d: path(
       "M2 15 C7 3 19 5 18 14 C17 24 4 22 7 14 C11 4 19 7 20 16 C21 24 10 21 12 14 C14 8 17 19 24 20"
     );
   }
   43%,
-  65% {
+  67% {
     d: path(
       "M2 17 C10 6 18 18 13 21 C7 25 7 10 16 15 C21 18 17 23 14 20 C10 16 19 14 24 21 C30 27 36 20 44 22"
     );

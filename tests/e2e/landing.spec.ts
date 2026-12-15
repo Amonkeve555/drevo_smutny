@@ -41,6 +41,7 @@ for (const width of [1440, 1024, 768, 390, 320]) {
     await capture("intro");
     const logo = page.getByRole("link", { name: "Untangle – na začátek" });
     await logo.hover();
+    await expect(logo.locator("path")).toHaveCSS("animation-name", "none");
     await expect(logo).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     await expect(logo.locator("svg")).toHaveCSS("color", "rgb(255, 105, 46)");
     await expect(logo.locator(".untangle-wordmark")).toHaveCSS(
@@ -204,6 +205,41 @@ test("the knot straightens and the falling tasks follow scroll progress", async 
   await page.screenshot({ path: "test-results/falling.png" });
   await page.mouse.wheel(0, -300);
   await expect(tasks).toHaveCount(0);
+});
+
+test("the logo uncoils on hover or keyboard focus and rewinds on exit", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/welcome");
+  await page.evaluate(() => document.fonts.ready);
+  const logo = page.locator(".lp-logo");
+  const thread = logo.locator("path");
+  const pose = () =>
+    thread.evaluate((path) => {
+      const { width, height } = path.getBoundingClientRect();
+      return {
+        straight: height < 1 && width > 100,
+        state: path.getAnimations()[0]?.playState,
+      };
+    });
+  const line = { straight: true, state: "paused" };
+  const knot = { straight: false, state: "running" };
+  await logo.hover();
+  await expect.poll(pose).toEqual(line);
+  await page.mouse.move(450, 400);
+  await expect.poll(pose).toEqual({ straight: false, state: "paused" });
+  // Reverse in mid-flight without waiting for the thread to coil fully.
+  await logo.hover();
+  await expect.poll(pose).toEqual(line);
+  await page.mouse.move(450, 400);
+  await expect.poll(pose).toEqual(knot);
+  await page.getByRole("link", { name: "Přihlásit se", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  await expect(logo).toBeFocused();
+  await expect.poll(pose).toEqual(line);
+  await page.keyboard.press("Tab");
+  await expect.poll(pose).toEqual(knot);
 });
 
 test("workspace and login share the animated Untangle wordmark", async ({
