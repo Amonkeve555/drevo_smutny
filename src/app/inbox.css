@@ -565,6 +565,12 @@
   font-size: 12px;
   color: var(--muted);
 }
+.workspace-root .mail-triage label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
 .workspace-root .mail-triage select {
   margin-left: 4px;
   font: inherit;
