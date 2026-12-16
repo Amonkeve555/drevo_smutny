@@ -11,6 +11,7 @@ import { fromSupplyRecords } from "./supply-records";
 import { fromDeliveryRecords } from "./delivery-records";
 import { fromMailRecords } from "./mail-records";
 import { toAssistantRecords, fromAssistantRecords } from "./assistant-records";
+import { topLevelChanges } from "@/demo/state-changes";
 
 export class TeamRepository {
   constructor(private rpc: BusinessRpc) {}
@@ -54,19 +55,31 @@ export class TeamRepository {
     state: DemoState,
     scope: WorkspaceScope,
     reset = false,
+    /** The state stored at `revision`. When given, only changed record sections are sent. */
+    base?: DemoState,
   ) {
     try {
       const payload = toAssistantRecords(state),
         canonical = fromAssistantRecords(payload);
-      const response = await this.rpc(
-        reset ? "reset_team_workspace" : "save_team_workspace",
-        {
-          expected_tenant: scope.tenantId,
-          expected_selection: scope.selectionVersion,
-          expected_revision: revision,
-          payload,
-        },
-      );
+      const target = {
+        expected_tenant: scope.tenantId,
+        expected_selection: scope.selectionVersion,
+        expected_revision: revision,
+      };
+      let response =
+        base && !reset
+          ? await this.rpc("save_team_workspace_changes", {
+              ...target,
+              changes: topLevelChanges(toAssistantRecords(base), payload)
+                .changes,
+            })
+          : null;
+      // Before the partial-save migration is installed, fall back to the full save.
+      if (!response || missingFunction(response.error))
+        response = await this.rpc(
+          reset ? "reset_team_workspace" : "save_team_workspace",
+          { ...target, payload },
+        );
       if (response.error) return { revision: null, error: true };
       if (response.data === null) return { revision: null, error: false };
       if (response.data !== revision + 1)
@@ -80,4 +93,13 @@ export class TeamRepository {
       return { revision: null, error: true };
     }
   }
+}
+
+/** PostgREST answers PGRST202 when an RPC is not in its schema cache (not installed). */
+function missingFunction(error: unknown) {
+  return (
+    !!error &&
+    typeof error === "object" &&
+    (error as { code?: unknown }).code === "PGRST202"
+  );
 }
