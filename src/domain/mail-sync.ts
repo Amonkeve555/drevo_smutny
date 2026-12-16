@@ -120,8 +120,42 @@ export const mailCommandSchema = z.discriminatedUnion("kind", [
       trash: z.boolean(),
     })
     .strict(),
+  z
+    .object({
+      kind: z.literal("mail-sync-settings"),
+      mailboxId: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
+      gmailPrimaryOnly: z.boolean(),
+    })
+    .strict(),
 ]);
 export type MailCommand = z.infer<typeof mailCommandSchema>;
+
+/** Gmail: read only the Primary tab unless the owner turned it off (default on). */
+export function gmailPrimaryOnly(state: DemoState, mailboxId: string) {
+  const settings = (state as { mailSyncSettings?: unknown }).mailSyncSettings;
+  const value =
+    settings && typeof settings === "object"
+      ? (settings as Record<string, { gmailPrimaryOnly?: unknown }>)[mailboxId]
+          ?.gmailPrimaryOnly
+      : undefined;
+  return value !== false;
+}
+export function setGmailPrimaryOnly(
+  state: DemoState,
+  mailboxId: string,
+  value: boolean,
+): DemoState {
+  if (!(state.mailboxes ?? []).some((box) => box.id === mailboxId))
+    throw new Error("Schránka nebyla nalezena.");
+  const current = (state as { mailSyncSettings?: unknown }).mailSyncSettings;
+  return {
+    ...state,
+    mailSyncSettings: {
+      ...(current && typeof current === "object" ? current : {}),
+      [mailboxId]: { gmailPrimaryOnly: value },
+    },
+  } as DemoState;
+}
 
 /** Remembered so a deleted message is not synchronized again. */
 const DELETED_MEMORY = 1000;

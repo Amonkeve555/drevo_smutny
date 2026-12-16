@@ -7,6 +7,8 @@ import {
   mailCommandSchema,
   markReplySent,
   mergeFetchedMail,
+  gmailPrimaryOnly,
+  setGmailPrimaryOnly,
   storedAttachments,
   deleteMail,
   deletedMailIds,
@@ -363,6 +365,15 @@ export async function handleMailCommand(
       };
       return next;
     }
+    if (command.kind === "mail-sync-settings") {
+      if (snapshot.role !== "owner")
+        throw new Error("Nastavení schránky mění jen vlastník firmy.");
+      return setGmailPrimaryOnly(
+        state,
+        command.mailboxId,
+        command.gmailPrimaryOnly,
+      );
+    }
     if (command.kind === "mail-delete") {
       const mail = state.mails.find((item) => item.id === command.mailId);
       if (!mail) throw new Error("Zpráva nebyla nalezena.");
@@ -589,6 +600,7 @@ export async function handleMailCommand(
             },
             box.id,
             known,
+            { gmailPrimaryOnly: gmailPrimaryOnly(state, box.id) },
           );
           return { mailboxId: box.id, error: null, fetched };
         } catch (error) {
