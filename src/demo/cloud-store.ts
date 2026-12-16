@@ -9,6 +9,11 @@ import type { CatalogCommand } from "@/domain/catalog";
 import type { AssistantCommand } from "@/domain/assistant";
 import type { CaseCommand } from "@/domain/cases";
 import type { MailCommand } from "@/domain/mail-sync";
+import { applyTopLevelChanges, stateChecksum } from "./state-changes";
+
+// Header name shared with src/server/demo/command-handler.ts (server-only module).
+const changesHeader = "x-business-hub-changes";
+const canMergeChanges = () => !!globalThis.crypto?.subtle;
 export type CloudSnapshot = {
   selectionVersion?: number;
   role?: "owner" | "operator" | "viewer";
@@ -232,7 +237,13 @@ export class CloudStore {
           {
             method: demoCommand ? "POST" : "PUT",
             signal: AbortSignal.timeout(15000),
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              // Commands can answer with only the changed sections of the state.
+              ...(demoCommand && canMergeChanges()
+                ? { [changesHeader]: "1" }
+                : {}),
+            },
             body: JSON.stringify(
               demoCommand
                 ? {
@@ -264,15 +275,37 @@ export class CloudStore {
           return { state: null, error: this.error };
         }
         const result = await response.json();
-        if (result.revision !== this.snapshot.revision + 1)
+        if (
+          result.revision !== this.snapshot.revision + 1 &&
+          // A command that changed nothing keeps the revision.
+          !(result.changes && result.revision === this.snapshot.revision)
+        )
           throw new Error("Neplatná verze uložených dat.");
+        let next: DemoState;
+        if (result.changes && typeof result.changes === "object") {
+          next = demoSchema.parse(
+            applyTopLevelChanges(this.snapshot.state, {
+              changes: result.changes,
+              removed: Array.isArray(result.removed) ? result.removed : [],
+            }),
+          );
+          // Never keep a merged state that differs from what the server saved.
+          if ((await stateChecksum(next)) !== result.checksum) {
+            this.loaded = false;
+            await this.load();
+            return this.error
+              ? { state: null, error: this.error }
+              : { state: this.snapshot!.state, error: null };
+          }
+        } else
+          next =
+            demoCommand || result.state
+              ? demoSchema.parse(result.state)
+              : state;
         this.snapshot = {
           ...this.snapshot,
           revision: result.revision,
-          state:
-            demoCommand || result.state
-              ? demoSchema.parse(result.state)
-              : state,
+          state: next,
         };
         this.notify();
         return { state: this.snapshot.state, error: null };

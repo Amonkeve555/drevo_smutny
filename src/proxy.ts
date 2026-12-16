@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { cloudEnabled, supabaseConfig } from "./server/supabase/config";
 import { isWorkspacePath } from "./workspace-path";
+import { verifiedUser } from "./server/supabase/verified-user";
 
 // This reserved URL deliberately has no route. Let Next render not-found
 // directly even when a local rewrite re-enters the proxy.
@@ -47,17 +48,15 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const {
-    data: { user },
-    error,
-  } = await client.auth.getUser();
+  // Local signature check (no Auth round trip); also refreshes an expired session.
+  const user = await verifiedUser(client);
   const publicRoute =
     pathname === "/" ||
     pathname === "/welcome" ||
     pathname === "/login" ||
     pathname.startsWith("/auth/") ||
     pathname === "/api/auth";
-  if ((!user || error || user.is_anonymous) && !publicRoute) {
+  if (!user && !publicRoute) {
     // Unknown guest URLs go to a fixed missing route, never through to an
     // unrecognized application page. Private modules keep their login redirect.
     const denied = pathname.startsWith("/api/")

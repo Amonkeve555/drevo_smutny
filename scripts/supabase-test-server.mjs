@@ -37,6 +37,7 @@ for (const name of [
   "20261215181819_ai_requests.sql",
   "20261216112457_mail_connections.sql",
   "20261216173205_mail_sending.sql",
+  "20261216202843_workspace_changes.sql",
 ]) {
   await db.exec(
     await readFile(
@@ -78,9 +79,12 @@ const tokens = users.map((u) =>
         sub: u.id,
         exp: Math.floor(Date.now() / 1000) + 3600,
         role: "authenticated",
+        email: u.email,
+        is_anonymous: false,
       }),
     ).toString("base64url"),
-    "fixture-signature",
+    // Must be valid base64url: auth-js getClaims decodes it before falling back to getUser.
+    Buffer.from("fixture-signature").toString("base64url"),
   ].join("."),
 );
 let recovery;
@@ -271,6 +275,12 @@ createServer(async (req, res) => {
       "expected_revision",
       "payload",
     ],
+    save_team_workspace_changes: [
+      "expected_tenant",
+      "expected_selection",
+      "expected_revision",
+      "changes",
+    ],
     migrate_team_workspace: [
       "expected_tenant",
       "expected_selection",
@@ -364,7 +374,7 @@ createServer(async (req, res) => {
       await tx.exec("set local role authenticated");
       const args = scopedKeys[name]
         ? scopedKeys[name].map((k) =>
-            ["payload", "command", "settings", "results"].includes(k)
+            ["payload", "command", "settings", "results", "changes"].includes(k)
               ? JSON.stringify(body[k])
               : (body[k] ?? null),
           )

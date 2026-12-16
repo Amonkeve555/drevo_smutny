@@ -35,6 +35,7 @@ export const migrationNames = [
   "20261215181819_ai_requests.sql",
   "20261216112457_mail_connections.sql",
   "20261216173205_mail_sending.sql",
+  "20261216202843_workspace_changes.sql",
 ];
 /** Supabase-like roles and auth stubs; role creation tolerates a shared cluster. */
 export const authBootstrapSql = `do $r$ begin create role anon; exception when duplicate_object then null; end $r$;do $r$ begin create role authenticated; exception when duplicate_object then null; end $r$;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);create function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $f$;create function auth.jwt() returns jsonb language sql stable as $f$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $f$;grant usage on schema public,auth to anon,authenticated;grant execute on function auth.uid(),auth.jwt() to anon,authenticated;`;
@@ -183,6 +184,7 @@ export function bindBusinessDb<D extends SqlDb>(db: D) {
     if (
       [
         "save_team_workspace",
+        "save_team_workspace_changes",
         "migrate_team_workspace",
         "reset_team_workspace",
         "list_team_audit",
@@ -210,17 +212,24 @@ export function bindBusinessDb<D extends SqlDb>(db: D) {
                     "before_revision",
                     "page_size",
                   ]
-                : [
-                    "expected_tenant",
-                    "expected_selection",
-                    "expected_revision",
-                    "payload",
-                  ];
+                : name === "save_team_workspace_changes"
+                  ? [
+                      "expected_tenant",
+                      "expected_selection",
+                      "expected_revision",
+                      "changes",
+                    ]
+                  : [
+                      "expected_tenant",
+                      "expected_selection",
+                      "expected_revision",
+                      "payload",
+                    ];
       try {
         const result = await db.query<{ data: unknown }>(
           `select public.${name}(${keys.map((_, i) => `$${i + 1}`).join(",")}) as data`,
           keys.map((k) =>
-            ["payload", "command"].includes(k)
+            ["payload", "command", "changes"].includes(k)
               ? JSON.stringify(args[k])
               : (args[k] ?? null),
           ),

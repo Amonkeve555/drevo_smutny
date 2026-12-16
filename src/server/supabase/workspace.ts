@@ -8,6 +8,7 @@ import { demoSchema } from "@/demo/schema";
 import { TeamRepository } from "@/server/business/team-repository";
 import type { DemoState } from "@/demo/schema";
 import { serverSupabase } from "./client";
+import { verifiedUser } from "./verified-user";
 
 export const workspaceEnvelope = z.object({
   ...workspaceScopeSchema.shape,
@@ -20,11 +21,7 @@ export const workspaceEnvelope = z.object({
 
 export async function readCloudWorkspace() {
   const client = await serverSupabase();
-  const {
-    data: { user },
-    error: authError,
-  } = await client.auth.getUser();
-  if (!user || authError || user.is_anonymous)
+  if (!(await verifiedUser(client)))
     return { status: 401 as const, data: null };
   try {
     const repository = new TeamRepository((name, args) =>
@@ -43,7 +40,8 @@ export async function saveCloudWorkspace(
   revision: number,
   state: DemoState,
   scope?: WorkspaceScope,
-  reset = false,
+  /** `true` = reviewed reset; `{ base }` = the stored state, so only changes are sent. */
+  options: boolean | { base?: DemoState } = false,
 ) {
   if (!scope) return { revision: null, error: true };
   const client = await serverSupabase();
@@ -51,6 +49,7 @@ export async function saveCloudWorkspace(
     revision,
     state,
     scope,
-    reset,
+    options === true,
+    typeof options === "object" ? options.base : undefined,
   );
 }
