@@ -1,22 +1,22 @@
 "use client";
 
 import Image from "next/image";
-import {
-  type CSSProperties,
-  memo,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type CSSProperties, memo, useEffect, useRef, useState } from "react";
 import chaos from "./art/chaos.webp";
 import calm from "./art/klid.webp";
 import { ContactLink } from "./contact";
 import { Crew, Glyph } from "./graphics";
 import { Wordmark } from "@/components/wordmark";
 
+// Integer positions are resting poses. A scene takes over at the midpoint
+// of its fade, or when the agents hand the draft over for review.
+const rescueCut = 0.75;
+const routingCut = 1.5;
+const resultCut = 2.68;
+const calmCut = 3.5;
 const chapters = [
   {
+    start: 0,
     label: "Chaos",
     time: "08:42",
     title: ["Máš práce", "nad hlavu?"],
@@ -24,13 +24,15 @@ const chapters = [
     text: "Poptávky v e-mailech, ceny v tabulkách a termíny v hlavě. Ukážeme ti, jak si AI agenti můžou tuhle rutinu rozdělit.",
   },
   {
+    start: rescueCut,
     label: "Posila",
     time: "08:45",
     title: ["Volal někdo", "posily?"],
     note: "Tak ukaž ten uzel.",
-    text: "Přibíhají Standa, Roman, Lukyn a Mára. Zrovna přišla poptávka na terasu. Kdo zase bude lovit cenu v tabulce a volat do skladu?",
+    text: "Přibíhají Standa, Roman, Lukyn a Mára. Poptávku na terasu rozdělí mezi tři AI agenty.",
   },
   {
+    start: routingCut,
     label: "AI agenti",
     time: "08:50",
     title: ["Jeden e-mail.", "Tři agenti."],
@@ -38,13 +40,15 @@ const chapters = [
     text: "První agent z e-mailu vyčte rozměry terasy. Druhý porovná množství se skladem. Třetí najde cenu prken v ceníku.",
   },
   {
-    label: "Výsledky",
+    start: resultCut,
+    label: "Tvá práce?",
     time: "08:54",
-    title: ["Nabídka je", "na stole."],
-    note: "Teď rozhoduješ ty.",
-    text: "Zákazník chce 22 m² prken. Na skladě je jen 12 m². V návrhu hned vidíš, co chybí, a před odesláním zkontroluješ cenu i termín.",
+    title: ["Tvá", "práce?"],
+    note: "Poslední slovo máš ty.",
+    text: "Agenti připravili návrh nabídky. Na skladě chybí 10 m² prken. Ty ověříš cenu, upravíš termín a rozhodneš, jestli nabídku pošleš.",
   },
   {
+    start: calmCut,
     label: "Klid",
     time: "08:55",
     title: ["Kafe je ještě", "teplý."],
@@ -59,17 +63,49 @@ const tasks = [
   ["file", "Ceník", "AI · Kalkulace", "890 Kč/m²"],
 ] as const;
 const last = chapters.length - 1;
-const chapterDurationMs = 7500;
+// Keep the opening and closing beats, with shorter crew and agent transitions.
+// Both playback modes follow this clock, including when resuming mid-scene.
+const stopTimes = [0];
+for (const duration of [2700, 1680, 2040, 2700]) {
+  stopTimes.push(stopTimes[stopTimes.length - 1] + duration);
+}
+const playbackRate = 0.24;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const smooth = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const reduceMotion = "(prefers-reduced-motion: reduce)";
 
-// The five stops, scattered tasks and staged handover adapt the webdesign prototype.
-// All connectors and cards share a single coordinate system, including on mobile.
+const chapterAt = (value: number) =>
+  chapters.findLastIndex(({ start }) => value >= start);
+
+function timeAt(position: number) {
+  const i = Math.min(Math.floor(position), last - 1);
+  return mix(stopTimes[i], stopTimes[i + 1], position - i);
+}
+
+function positionAt(time: number) {
+  const i = Math.min(
+    stopTimes.findLastIndex((stop) => stop <= time),
+    last - 1,
+  );
+  return i + (time - stopTimes[i]) / (stopTimes[i + 1] - stopTimes[i]);
+}
+
+// Land the longest drops first. The space in the middle stays clear for the face.
+const problems = [
+  // icon, label, horizontal offset from center, height, tilt
+  ["mail", "Poptávka", -28, 77, -8],
+  ["box", "Stav skladu", 30, 76, 6],
+  ["file", "Reklamace", -30, 48, 5],
+  ["phone", "Volá klient", 30, 47, -6],
+  ["file", "Ceník", -31, 17, -8],
+  ["file", "Faktura", 30, 16, 7],
+  ["bolt", "Hoří termín!", 0, 23, -4],
+] as const;
+
 function LooseEnds({ position }: { position: number }) {
-  if (position <= 0 || position >= 0.7) return null;
-  const clear = smooth((position - 0.51) / 0.17);
+  if (position <= 0 || position >= rescueCut) return null;
+  const clear = smooth((position - 0.63) / (rescueCut - 0.63));
   return (
     <div className="lp-loose" aria-hidden="true">
       {[-1, 1, -1, 1, 1, -1, 1, -1].map((side, i) => {
@@ -86,22 +122,21 @@ function LooseEnds({ position }: { position: number }) {
           />
         );
       })}
-      {tasks.map(([icon, title], i) => {
-        // Each card accelerates into the boss's hair, rebounds, then slips to one side.
-        const time = position - i * 0.125;
-        const fall = clamp(time / 0.16);
-        const rebound = clamp((time - 0.16) / (i === 2 ? 0.36 : 0.22));
-        const side = i === 1 ? 1 : -1;
-        const impact = [-7, 9, 0][i];
-        const x = impact + side * (13 * (1 - fall) + 23 * rebound);
-        const y = -9 + 35 * fall ** 2 + rebound * (80 * rebound - 42);
-        const angle = side * (22 - 30 * fall + 21 * rebound);
+      {problems.map(([icon, title, left, top, tilt], i) => {
+        const time = position - i * 0.027;
+        const duration = 0.1 + top * 0.0015;
+        const fall = clamp(time / duration);
+        const rebound = clamp((time - duration) / 0.085);
+        const bounce = 4 * rebound * (1 - rebound);
+        const x = left * (0.45 + 0.55 * smooth(fall));
+        const y = mix(-3, top, fall ** 2) - bounce * 4;
+        const angle = tilt * (2 - fall - 0.45 * bounce);
         return (
           <span
             key={title}
             style={{
-              opacity: smooth(fall * 2) * (1 - clear),
-              transform: `translate3d(calc(${x}cqw - 50%),calc(${y + 22 * clear}cqh - 50%),0) rotate(${angle}deg)`,
+              opacity: smooth(fall * 3) * (1 - clear),
+              transform: `translate3d(calc(${x}cqw - 50%),calc(${y}cqh - 50%),0) rotate(${angle}deg)`,
             }}
           >
             <Glyph name={icon} />
@@ -115,7 +150,7 @@ function LooseEnds({ position }: { position: number }) {
 
 const Handover = memo(function Handover({ position }: { position: number }) {
   const routed = smooth((position - 1.53) / 0.47);
-  const done = position >= 2.68;
+  const done = position >= resultCut;
   return (
     <div className="lp-flow">
       <svg viewBox="0 0 600 400" aria-hidden="true">
@@ -180,8 +215,8 @@ const Handover = memo(function Handover({ position }: { position: number }) {
         );
       })}
       <div className="lp-result" data-ready={done}>
-        <Glyph name="check" />
-        Návrh nabídky ke schválení
+        <Glyph name="review" />
+        Návrh čeká na tvoji kontrolu
       </div>
     </div>
   );
@@ -192,164 +227,250 @@ export function Story() {
   const stage = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const playFrom = useRef(0);
-  const frame = useRef(0);
-  const progress = useRef(0);
-  const metrics = useRef({ start: 0, length: 0 });
-  const index = position < 0.6 ? 0 : Math.round(position);
-  const rescue = smooth((position - 0.49) / 0.22);
-  const routing = smooth((position - 1.39) / 0.22);
-  const calmOffice = smooth((position - 3.39) / 0.22);
+  const controls = useRef<{
+    jump: (step: number) => void;
+    toggle: () => void;
+  } | null>(null);
+  const index = chapterAt(position);
+  // A short dip towards the dark background keeps the two groups
+  // of faces from competing during the handoff.
+  const chaosOut = smooth((position - (rescueCut - 0.18)) / 0.26);
+  const rescue = smooth((position - (rescueCut - 0.08)) / 0.26);
+  // Fade through the background, never stack the agents on the crew.
+  const crewOut = smooth(1 + (position - routingCut) / 0.12);
+  const routing = smooth((position - routingCut) / 0.12);
+  const calmOffice = smooth((position - calmCut) / 0.3 + 0.5);
   const chapter = chapters[index];
-
-  const paint = useCallback((value: number) => {
-    progress.current = value;
-    setPosition(value);
-  }, []);
-
-  const seek = useCallback(
-    (value: number, animate = false) => {
-      const { start, length } = metrics.current;
-      // Drive playback with fractional time, independent of browser scroll rounding.
-      if (!animate || !length) paint(value);
-      if (!length) return;
-      window.scrollTo({
-        top: start + (length * value) / last,
-        behavior:
-          animate && !matchMedia(reduceMotion).matches ? "smooth" : "instant",
-      });
-    },
-    [paint],
-  );
 
   useEffect(() => {
     const rail = range.current!;
     const panel = stage.current!;
     const reduced = matchMedia(reduceMotion);
-    let glide = 0;
-    let previous = 0;
-    let target = 0;
+    let start = 0,
+      stride = 0,
+      current = 0;
+    let frame = 0;
+    let mode: "idle" | "step" | "auto" = "idle";
 
-    // Interpolate coarse wheel deltas without intercepting native scroll or touch.
-    function follow(now: number) {
-      glide = 0;
-      if (frame.current) return;
-      const gap = target - progress.current;
-      if (Math.abs(gap) < 0.001) {
-        paint(target);
-        return;
-      }
-      const elapsed = Math.min(50, Math.max(1, now - previous));
-      previous = now;
-      paint(progress.current + gap * (1 - Math.exp(-elapsed / 110)));
-      glide = requestAnimationFrame(follow);
-    }
-
-    function draw() {
-      const { start, length } = metrics.current;
-      if (frame.current) return;
-      if (!length) {
-        if (window.scrollY === 0) paint(0);
-        return;
-      }
-      const offset = window.scrollY - start;
-      // Fractional sticky offsets can differ from scrollY by a subpixel at rest.
-      target =
-        offset < 1 ? 0 : offset > length - 1 ? last : last * (offset / length);
-      if (reduced.matches || offset > length + 2 || offset < -2) {
-        cancelAnimationFrame(glide);
-        glide = 0;
-        paint(reduced.matches ? Math.round(target) : target);
-      } else if (!glide && target !== progress.current) {
-        previous = performance.now() - 10;
-        glide = requestAnimationFrame(follow);
-      }
-    }
-
-    function measure() {
-      metrics.current = {
-        length: rail.offsetHeight - panel.offsetHeight,
-        start:
-          rail.getBoundingClientRect().top +
-          window.scrollY -
-          parseFloat(getComputedStyle(panel).top),
-      };
-      draw();
+    function paint(value: number) {
+      current = value;
+      setPosition(value);
     }
 
     function stop() {
-      cancelAnimationFrame(frame.current);
-      frame.current = 0;
+      cancelAnimationFrame(frame);
+      mode = "idle";
       setPlaying(false);
+      panel.removeAttribute("data-stepping");
     }
+
+    // Keep a real document position for each chapter so anchors, scrollbars
+    // and browser history keep working. It never sets the speed of a cut.
+    function align(step: number) {
+      if (stride)
+        window.scrollTo({ top: start + step * stride, behavior: "instant" });
+    }
+
+    function animate(to: number, auto = false) {
+      stop();
+      const from = current;
+      if (!auto) align(to);
+      if (
+        from === to ||
+        (!auto && (reduced.matches || Math.abs(chapterAt(from) - to) > 1))
+      ) {
+        paint(to);
+        return;
+      }
+      mode = auto ? "auto" : "step";
+      if (auto) setPlaying(true);
+      else panel.setAttribute("data-stepping", "");
+      const began = performance.now();
+      const startTime = timeAt(from);
+      const endTime = timeAt(to);
+      const duration =
+        Math.abs(endTime - startTime) / (auto ? playbackRate : 1);
+      function tick(now: number) {
+        const progress = clamp((now - began) / duration);
+        const value =
+          progress === 1 ? to : positionAt(mix(startTime, endTime, progress));
+        if (auto && chapterAt(current) !== chapterAt(value))
+          align(chapterAt(value));
+        paint(reduced.matches ? chapterAt(value) : value);
+        if (progress < 1) frame = requestAnimationFrame(tick);
+        else stop();
+      }
+      frame = requestAnimationFrame(tick);
+    }
+
+    controls.current = {
+      jump: (step) => animate(step),
+      toggle() {
+        if (mode === "auto") return stop();
+        if (chapterAt(current) === last) {
+          paint(0);
+          align(0);
+        }
+        animate(last, true);
+      },
+    };
+
+    function syncScroll() {
+      if (!stride) return;
+      const offset = (window.scrollY - start) / stride;
+      if (mode !== "idle" && offset >= -0.01 && offset <= last + 0.01) return;
+      if (mode !== "idle") stop();
+      paint(Math.round(clamp(offset / last) * last));
+    }
+    function measure() {
+      stride = (rail.offsetHeight - panel.offsetHeight) / last;
+      start =
+        rail.getBoundingClientRect().top +
+        window.scrollY -
+        parseFloat(getComputedStyle(panel).top);
+      syncScroll();
+    }
+
+    function canStep(direction: number) {
+      if (
+        !stride ||
+        window.scrollY < start - 1 ||
+        window.scrollY > start + last * stride + 1 ||
+        (window.visualViewport?.scale ?? 1) !== 1 ||
+        document.querySelector("dialog[open]")
+      )
+        return false;
+      const next = chapterAt(current) + direction;
+      return mode === "step" || (next >= 0 && next <= last);
+    }
+    function step(direction: number) {
+      if (mode !== "step") animate(chapterAt(current) + direction);
+    }
+
+    // A trackpad can send a long tail of wheel events for one gesture.
+    let lastWheel = -Infinity,
+      accumulated = 0,
+      consumed = false;
+    function wheel(event: WheelEvent) {
+      if (
+        !event.cancelable ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        Math.abs(event.deltaY) <= Math.abs(event.deltaX) ||
+        (event.target instanceof Element &&
+          event.target.closest(".lp-links[data-open=true]"))
+      )
+        return;
+      const direction = Math.sign(event.deltaY);
+      if (!canStep(direction)) return;
+      event.preventDefault();
+      if (
+        event.timeStamp - lastWheel > 180 ||
+        Math.sign(accumulated) !== direction
+      ) {
+        accumulated = 0;
+        consumed = false;
+      }
+      lastWheel = event.timeStamp;
+      accumulated += event.deltaY;
+      if (consumed || (event.deltaMode === 0 && Math.abs(accumulated) < 12))
+        return;
+      consumed = true;
+      step(direction);
+    }
+
+    let finger: Touch | null = null;
+    let handled = false;
+    function touchStart(event: TouchEvent) {
+      finger = event.touches.length === 1 ? event.touches[0] : null;
+      handled = false;
+    }
+    function touchMove(event: TouchEvent) {
+      if (!finger || !event.cancelable || event.touches.length !== 1) return;
+      const point = event.touches[0];
+      const delta = finger.clientY - point.clientY;
+      const direction = Math.sign(delta);
+      if (
+        !handled &&
+        (Math.abs(delta) <= Math.abs(point.clientX - finger.clientX) ||
+          !canStep(direction))
+      ) {
+        finger = null;
+        return;
+      }
+      event.preventDefault();
+      if (!handled && Math.abs(delta) >= 32) {
+        handled = true;
+        step(direction);
+      }
+    }
+
     function onNavigate(event: MouseEvent) {
       if (event.target instanceof Element && event.target.closest("a")) stop();
     }
     function onKey(event: KeyboardEvent) {
       if (
-        [
-          "ArrowDown",
-          "ArrowUp",
-          "PageDown",
-          "PageUp",
-          "Home",
-          "End",
-          "Escape",
-        ].includes(event.key) ||
-        (event.key === " " && !(event.target instanceof HTMLButtonElement))
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        (event.target instanceof Element &&
+          event.target.closest(
+            "textarea, input, select, [contenteditable], dialog, .lp-links[data-open=true]",
+          ))
       )
+        return;
+      if (event.key === "Escape") {
+        if (mode === "step") finish();
+        else if (mode === "auto") stop();
+        return;
+      }
+      if (["Home", "End"].includes(event.key)) {
         stop();
+        return;
+      }
+      const space =
+        event.key === " " && !(event.target instanceof HTMLButtonElement);
+      const direction = space
+        ? event.shiftKey
+          ? -1
+          : 1
+        : ["ArrowDown", "PageDown"].includes(event.key)
+          ? 1
+          : ["ArrowUp", "PageUp"].includes(event.key)
+            ? -1
+            : 0;
+      if (direction && canStep(direction)) {
+        event.preventDefault();
+        if (!event.repeat) step(direction);
+      }
     }
+    function finish() {
+      stop();
+      syncScroll();
+    }
+
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(rail);
     observer.observe(panel);
-    window.addEventListener("scroll", draw, { passive: true });
-    window.addEventListener("wheel", stop, { passive: true });
-    window.addEventListener("touchmove", stop, { passive: true });
-    window.addEventListener("keydown", onKey);
-    document.addEventListener("click", onNavigate);
-    document.addEventListener("visibilitychange", stop);
-    reduced.addEventListener("change", draw);
+    const events = new AbortController();
+    const { signal } = events;
+    window.addEventListener("scroll", syncScroll, { passive: true, signal });
+    window.addEventListener("wheel", wheel, { passive: false, signal });
+    rail.addEventListener("touchstart", touchStart, { passive: true, signal });
+    rail.addEventListener("touchmove", touchMove, { passive: false, signal });
+    window.addEventListener("keydown", onKey, { signal });
+    document.addEventListener("click", onNavigate, { signal });
+    document.addEventListener("visibilitychange", finish, { signal });
+    reduced.addEventListener("change", finish, { signal });
     return () => {
+      events.abort();
       observer.disconnect();
-      cancelAnimationFrame(glide);
-      window.removeEventListener("scroll", draw);
-      window.removeEventListener("wheel", stop);
-      window.removeEventListener("touchmove", stop);
-      window.removeEventListener("keydown", onKey);
-      document.removeEventListener("click", onNavigate);
-      document.removeEventListener("visibilitychange", stop);
-      reduced.removeEventListener("change", draw);
+      cancelAnimationFrame(frame);
+      controls.current = null;
     };
-  }, [paint]);
-
-  useEffect(() => {
-    if (!playing) return;
-    const start = performance.now();
-    const from = playFrom.current;
-    const reduced = matchMedia(reduceMotion);
-
-    function tick(now: number) {
-      const next = Math.min(
-        last,
-        from + Math.max(0, now - start) / chapterDurationMs,
-      );
-      seek(reduced.matches ? Math.round(next) : next);
-      if (next < last) frame.current = requestAnimationFrame(tick);
-      else setPlaying(false);
-    }
-    frame.current = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(frame.current);
-      frame.current = 0;
-    };
-  }, [playing, seek]);
-
-  function jump(step: number) {
-    setPlaying(false);
-    seek(step, true);
-  }
+  }, []);
 
   return (
     <section
@@ -362,7 +483,7 @@ export function Story() {
         <div className="lp-art">
           <div
             className="lp-panel lp-chaos"
-            style={{ opacity: 1 - rescue }}
+            style={{ opacity: 1 - chaosOut }}
             aria-hidden={index !== 0}
           >
             <Image
@@ -375,10 +496,14 @@ export function Story() {
           <LooseEnds position={position} />
           <div
             className="lp-panel lp-rescue"
-            style={{ opacity: rescue - routing }}
+            style={{ opacity: rescue - crewOut }}
             aria-hidden={index !== 1}
           >
-            <Crew />
+            <Crew
+              nameReveal={(i) =>
+                smooth((position - rescueCut - i * 0.04) / 0.12)
+              }
+            />
           </div>
           <div
             className="lp-panel lp-routing"
@@ -438,10 +563,7 @@ export function Story() {
             <button
               type="button"
               className={index === last ? "lp-replay" : "lp-button"}
-              onClick={() => {
-                playFrom.current = index === last ? 0 : position;
-                setPlaying(!playing);
-              }}
+              onClick={() => controls.current?.toggle()}
             >
               <Glyph
                 name={playing ? "pause" : index === last ? "replay" : "play"}
@@ -455,7 +577,7 @@ export function Story() {
                     : "Pokračovat"}
             </button>
             {index !== last && (
-              <a href="#co-vas-stve" onClick={() => setPlaying(false)}>
+              <a href="#co-vas-stve">
                 Co tě štve? <Glyph name="down" />
               </a>
             )}
@@ -465,7 +587,9 @@ export function Story() {
           <button
             type="button"
             className="lp-scroll"
-            onClick={() => jump(index === last ? 0 : index + 1)}
+            onClick={() =>
+              controls.current?.jump(index === last ? 0 : index + 1)
+            }
           >
             <Glyph name={index === last ? "replay" : "mouse"} />
             {index === last ? "Na začátek" : "Roluj dál"}
@@ -475,13 +599,20 @@ export function Story() {
             aria-label="Kapitoly příběhu"
             className="lp-chapters"
           >
-            {chapters.map(({ label }, i) => (
+            {chapters.map(({ label, start }, i) => (
               <button
                 type="button"
                 key={label}
                 aria-current={index === i ? "step" : undefined}
-                style={{ "--fill": clamp(position - i + 1) } as CSSProperties}
-                onClick={() => jump(i)}
+                style={
+                  {
+                    "--fill": clamp(
+                      (position - start) /
+                        ((chapters[i + 1]?.start ?? last) - start),
+                    ),
+                  } as CSSProperties
+                }
+                onClick={() => controls.current?.jump(i)}
               >
                 <span>0{i + 1}</span> {label}
               </button>

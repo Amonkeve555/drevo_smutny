@@ -19,9 +19,12 @@ const paths = {
   replay: "M4 10a8.3 8.3 0 1 1 .8 7M4 4v6h6",
   plus: "M4 12h16M12 4v16",
   mail: "M2 5h20v14H2zM2 6l10 8L22 6",
+  phone:
+    "M7 3H4a2 2 0 0 0-2 2c1 9 8 16 17 17a2 2 0 0 0 2-2v-3l-5-2-2 2a16 16 0 0 1-7-7l2-2zM14 3a7 7 0 0 1 7 7m-7-3a3 3 0 0 1 3 3",
   file: "M5 2h10l4 4v16H5zM9 10h6m-6 4h6m-6 4h4",
   box: "M2 7l10-5 10 5v10l-10 5-10-5zm0 0 10 5 10-5M7 4.5l10 5M12 12v10",
-  check: "m4 12 5 5L20 6",
+  review:
+    "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z",
   mouse: "M5 9a7 7 0 0 1 14 0v6a7 7 0 0 1-14 0zM12 7v3",
 };
 
@@ -44,7 +47,7 @@ export function Glyph({ name }: { name: keyof typeof paths }) {
   );
 }
 
-export function Crew() {
+export function Crew({ nameReveal }: { nameReveal?: (i: number) => number }) {
   return (
     <div className="lp-crew">
       <Image
@@ -53,9 +56,17 @@ export function Crew() {
         alt="Čtyři parťáci z Untangle běží do kanceláře."
       />
       <div>
-        {["Standa", "Roman", "Lukyn", "Mára"].map((name) => (
-          <span key={name}>{name}</span>
-        ))}
+        {["Standa", "Roman", "Lukyn", "Mára"].map((name, i) => {
+          const reveal = nameReveal?.(i) ?? 1;
+          return (
+            <span
+              key={name}
+              style={{ opacity: reveal, translate: `0 ${7 * (1 - reveal)}px` }}
+            >
+              {name}
+            </span>
+          );
+        })}
       </div>
     </div>
   );
