@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { Card, Button } from "@/components/ui";
 import { useAiConnection } from "./client";
@@ -101,9 +102,9 @@ export function AiSettings() {
           </div>
         )}
       </Card>
-      <a className="button" href="/settings">
+      <Link className="button" href="/settings">
         ← Ostatní integrace
-      </a>
+      </Link>
     </section>
   );
 }

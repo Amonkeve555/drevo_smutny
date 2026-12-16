@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { inboxHref } from "@/domain/inbox";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { DemoState } from "@/demo/schema";
@@ -12,7 +13,7 @@ import {
 import { Card, Button } from "@/components/ui";
 function PipelineItem({ row }: { row: PipelineRow }) {
   return (
-    <a className="pipeline-item" href={row.href}>
+    <Link className="pipeline-item" href={row.href}>
       <span className="meta">
         <span>{row.id}</span>
         <span>{row.meta}</span>
@@ -23,7 +24,7 @@ function PipelineItem({ row }: { row: PipelineRow }) {
         <span>{row.net === null ? "Bez kalkulace" : formatMoney(row.net)}</span>
         <span aria-hidden="true">↗</span>
       </span>
-    </a>
+    </Link>
   );
 }
 export function Pipeline({
@@ -118,9 +119,9 @@ export function Pipeline({
         >
           Seznam
         </Button>
-        <a className="button primary" href={inboxHref()}>
+        <Link className="button primary" href={inboxHref()}>
           + Nová poptávka
-        </a>
+        </Link>
       </div>
       <p className="pipeline-hint" role="status">
         {rows.length} z {all.length} případů · Hodnoty bez DPH, pouze evidované
@@ -215,13 +216,13 @@ export function Pipeline({
                     <td>{stages[row.stage][0]}</td>
                     <td>{row.net === null ? "—" : formatMoney(row.net)}</td>
                     <td>
-                      <a
+                      <Link
                         className="button"
                         href={row.href}
                         aria-label={`Otevřít ${row.id}`}
                       >
                         Otevřít
-                      </a>
+                      </Link>
                     </td>
                   </tr>
                 ))}

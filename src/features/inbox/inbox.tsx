@@ -1,6 +1,7 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useDemoRepository } from "@/demo/repository";
 import {
   approveDemoReply,
@@ -40,6 +41,7 @@ import {
   todoMails,
 } from "@/domain/mail-flags";
 export function Inbox() {
+  const router = useRouter();
   const repository = useDemoRepository(),
     params = useSearchParams();
   const recipientAddress = params.get("recipient") ?? undefined;
@@ -246,9 +248,7 @@ export function Inbox() {
     setPending(false);
     setError(result.error ?? "");
     if (!result.error && index >= 0)
-      window.location.assign(
-        caseHref(result.state!.quotes[index].id, "calculation"),
-      );
+      router.push(caseHref(result.state!.quotes[index].id, "calculation"));
   };
   const requestSuggestion = async () => {
     if (!selected) return;
@@ -730,7 +730,7 @@ export function Inbox() {
                       {ai.pending ? "Připravuji návrh…" : "Navrhnout přes AI"}
                     </Button>
                   ) : (
-                    <a href="/settings/ai">Připojení AI</a>
+                    <Link href="/settings/ai">Připojení AI</Link>
                   )}
                 </div>
                 {(error || ai.error) && (

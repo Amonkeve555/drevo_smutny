@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import type { CaseViewProps } from "./types";
 import { Button, Card } from "@/components/ui";
 import { deliveriesHref } from "@/domain/deliveries";
@@ -69,9 +70,9 @@ export function CaseDelivery({
             Potvrdit doručení (demo)
           </Button>
         )}
-        <a className="button" href={deliveriesHref(order?.id)}>
+        <Link className="button" href={deliveriesHref(order?.id)}>
           Otevřít plán rozvozů ↗
-        </a>
+        </Link>
       </div>
       <p className="case-muted">
         Mapy.com není připojeno. Doručení je simulované. Pro zahájení rozvozu je

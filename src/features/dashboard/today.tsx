@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { inboxHref } from "@/domain/inbox";
 import { needsAttention } from "@/domain/mail-flags";
 import type { DemoState } from "@/demo/schema";
@@ -47,7 +48,11 @@ export function Today({
     <>
       <div className="grid compact-kpis">
         {metrics.map((metric) => (
-          <a key={metric.label} className="card metric-card" href={metric.href}>
+          <Link
+            key={metric.label}
+            className="card metric-card"
+            href={metric.href}
+          >
             <div className="metric-top">
               <small>{metric.label}</small>
               <span className="metric-icon">
@@ -61,7 +66,7 @@ export function Today({
                 ↗
               </span>
             </div>
-          </a>
+          </Link>
         ))}
       </div>
       <div className="today-grid">
@@ -85,7 +90,7 @@ export function Today({
             {state.mails.map(
               (mail) =>
                 needsAttention(mail) && (
-                  <a
+                  <Link
                     className="attention-row"
                     key={mail.id}
                     href={inboxHref(mail.id)}
@@ -107,17 +112,17 @@ export function Today({
                     <span className="attention-arrow" aria-hidden="true">
                       ↗
                     </span>
-                  </a>
+                  </Link>
                 ),
             )}
           </div>
           {firstPending >= 0 ? (
-            <a
+            <Link
               className="button primary attention-primary"
               href={inboxHref(state.mails[firstPending].id)}
             >
               Vyřídit první poptávku <span aria-hidden="true">→</span>
-            </a>
+            </Link>
           ) : (
             <div className="attention-empty">
               <span aria-hidden="true">✓</span>
@@ -129,7 +134,7 @@ export function Today({
           <div className="eyebrow">PROVOZNÍ PŘEHLED</div>
           <h2 className="card-heading">Další na řadě</h2>
           <p>Materiál a doprava pod kontrolou.</p>
-          <a className="operation-link" href={"/inventory"}>
+          <Link className="operation-link" href={"/inventory"}>
             <span className="operation-icon amber">
               <Icon index={3} />
             </span>
@@ -138,8 +143,8 @@ export function Today({
               <small>Pod minimem: {summary.lowStock}</small>
             </span>
             <span aria-hidden="true">↗</span>
-          </a>
-          <a className="operation-link" href={"/deliveries"}>
+          </Link>
+          <Link className="operation-link" href={"/deliveries"}>
             <span className="operation-icon">
               <Icon index={5} />
             </span>
@@ -148,7 +153,7 @@ export function Today({
               <small>Vybrané zastávky: {summary.stops}</small>
             </span>
             <span aria-hidden="true">↗</span>
-          </a>
+          </Link>
           <div className="operations-note">
             <span aria-hidden="true">✦</span>
             <p>

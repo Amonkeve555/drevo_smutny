@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAccount, useCloudStore } from "@/demo/cloud-provider";
 import { Button } from "./ui";
@@ -74,10 +75,10 @@ export function AccountMenu() {
         >
           <small>PŘIHLÁŠENÝ ÚČET</small>
           <strong>{account.email}</strong>
-          <a href="/settings/team">Firma a tým</a>
-          <a href="/welcome">
+          <Link href="/settings/team">Firma a tým</Link>
+          <Link href="/welcome">
             Úvodní stránka <span aria-hidden="true">↗</span>
-          </a>
+          </Link>
           <form ref={form} action="/api/auth" method="post" onSubmit={logout}>
             <input type="hidden" name="action" value="logout" />
             <button type="submit" disabled={pending}>
