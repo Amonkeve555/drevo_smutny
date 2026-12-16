@@ -113,6 +113,8 @@ test("synchronized mail is appended once, clipped and keeps existing positions",
       body: "x".repeat(MAIL_BODY_LIMIT + 50),
       receivedAt: "2026-12-16T09:00:00.000Z",
       attachmentCount: 1,
+      messageId: "<b@x>",
+      replyTo: "obchod@zakaznik.cz",
     },
     {
       id: stableMailId(mailboxId, "<a@x>", "1:1"),
@@ -135,6 +137,12 @@ test("synchronized mail is appended once, clipped and keeps existing positions",
   assert.equal(added[1].recipientAddress, "poptavky@firma.cz");
   assert.equal(added[1].mailboxId, mailboxId);
   assert.equal(added[1].draft, "");
+  assert.equal((added[1] as { read?: boolean }).read, false, "new mail unread");
+  assert.equal((added[1] as { messageId?: string }).messageId, "<b@x>");
+  assert.equal(
+    (added[1] as { replyTo?: string }).replyTo,
+    "obchod@zakaznik.cz",
+  );
   const twice = mergeFetchedMail(once.state, mailboxId, fetched);
   assert.equal(twice.added, 0);
   assert.equal(twice.state.mails.length, once.state.mails.length);
@@ -535,9 +543,14 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
   assert.equal(response.status, 200);
   assert.equal((await response.json()).added, 1);
   assert.equal(state.mails.length, count + 1);
+  const before = revision;
   response = await send({ kind: "mail-sync" });
-  assert.equal((await response.json()).added, 0);
+  const unchanged = await response.json();
+  assert.equal(unchanged.added, 0);
   assert.equal(state.mails.length, count + 1);
+  // Nothing new: no save, so other open windows stay current.
+  assert.equal(revision, before);
+  assert.equal(unchanged.revision, before);
   assert.equal(recorded.length, 2);
   // Viewers cannot synchronize.
   role = "viewer";

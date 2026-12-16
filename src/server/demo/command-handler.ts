@@ -27,7 +27,7 @@ export async function handleDemoCommand<Command>(
   persistence: DemoCommandPersistence,
   commandSchema: z.ZodType<Command>,
   apply: (state: DemoState, command: Command) => DemoState | Promise<DemoState>,
-  options: { stockEffects?: boolean } = {},
+  options: { stockEffects?: boolean; skipUnchanged?: boolean } = {},
 ) {
   const schema = z
     .object({
@@ -107,6 +107,9 @@ export async function handleDemoCommand<Command>(
       400,
     );
   }
+  // A command that returns the very same state object changed nothing: no save, same revision.
+  if (options.skipUnchanged && state === current.data.state)
+    return reply({ state, revision: current.data.revision });
   const saved = await persistence.save(parsed.revision, state, parsed.scope);
   if (saved.error)
     return reply({ error: "Změnu se nepodařilo potvrdit." }, 503);

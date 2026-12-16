@@ -9,6 +9,7 @@ import {
 import { usePathname } from "next/navigation";
 import { isWorkspacePath } from "@/workspace-path";
 import { CloudStore } from "./cloud-store";
+const MAIL_SYNC_INTERVAL = 5 * 60_000;
 type Account = { id: string; email: string } | null;
 const Context = createContext<{
   store: CloudStore | null;
@@ -54,6 +55,22 @@ export function CloudProvider({
     };
     window.addEventListener("beforeunload", protectDraft);
     return () => window.removeEventListener("beforeunload", protectDraft);
+  }, [store]);
+  useEffect(() => {
+    if (!store) return;
+    // New mail arrives on its own while the app is open in a visible tab.
+    let last = 0;
+    const tick = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - last < MAIL_SYNC_INTERVAL) return;
+      if (store.autoSyncMail()) last = Date.now();
+    };
+    const timer = setInterval(tick, 30_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [store]);
   return (
     <Context.Provider value={{ store, version, account }}>

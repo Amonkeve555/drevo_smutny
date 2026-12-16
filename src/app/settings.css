@@ -565,3 +565,214 @@
 .mail-settings .purchase-form fieldset .primary {
   justify-self: start;
 }
+/* Gmail help (v0.13): four looping frames, static under reduced motion. */
+.gmail-guide summary {
+  cursor: pointer;
+  list-style: revert;
+}
+.gmail-guide summary h2 {
+  display: inline;
+  margin: 0;
+}
+.gmail-guide-body {
+  display: grid;
+  grid-template-columns: minmax(200px, 260px) 1fr;
+  gap: 20px;
+  margin-top: 16px;
+  align-items: start;
+}
+.gmail-guide-body > .settings-muted {
+  grid-column: 1 / -1;
+}
+.gmail-guide ol {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+}
+.gmail-guide ol p {
+  margin: 2px 0 0;
+}
+.gmail-guide code {
+  font-size: 0.95em;
+  background: var(--surface-soft);
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.gmail-guide-demo {
+  position: relative;
+  height: 150px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+.gg-frame {
+  position: absolute;
+  inset: 16px 16px 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  animation: gg-show 16s infinite;
+  font-size: 13px;
+}
+.gg-f2 {
+  animation-delay: 4s;
+}
+.gg-f3 {
+  animation-delay: 8s;
+}
+.gg-f4 {
+  animation-delay: 12s;
+}
+@keyframes gg-show {
+  0%,
+  23% {
+    opacity: 1;
+    transform: none;
+  }
+  25%,
+  100% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.gg-label {
+  color: var(--muted);
+}
+.gg-switch {
+  width: 44px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--line);
+  position: relative;
+  animation: gg-switch-bg 16s infinite;
+}
+.gg-switch span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--paper);
+  animation: gg-switch 16s infinite;
+}
+@keyframes gg-switch-bg {
+  0%,
+  8% {
+    background: var(--line);
+  }
+  12%,
+  100% {
+    background: var(--accent);
+  }
+}
+@keyframes gg-switch {
+  0%,
+  8% {
+    transform: none;
+  }
+  12%,
+  100% {
+    transform: translateX(20px);
+  }
+}
+.gg-password,
+.gg-field {
+  font-family: ui-monospace, monospace;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 8px;
+  white-space: nowrap;
+}
+.gg-password {
+  overflow: hidden;
+  width: 0;
+  animation: gg-type 16s steps(19) infinite 4s;
+}
+@keyframes gg-type {
+  0% {
+    width: 2ch;
+  }
+  12%,
+  100% {
+    width: 21ch;
+  }
+}
+.gg-button {
+  background: var(--accent);
+  color: var(--chalk);
+  border-radius: 6px;
+  padding: 6px 14px;
+  font-weight: 600;
+}
+.gg-check {
+  color: #416850;
+  font-weight: 600;
+}
+.gg-dots {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.gg-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--line);
+  animation: gg-dot 16s infinite;
+}
+.gg-dots span:nth-child(2) {
+  animation-delay: 4s;
+}
+.gg-dots span:nth-child(3) {
+  animation-delay: 8s;
+}
+.gg-dots span:nth-child(4) {
+  animation-delay: 12s;
+}
+@keyframes gg-dot {
+  0%,
+  23% {
+    background: var(--accent);
+  }
+  25%,
+  100% {
+    background: var(--line);
+  }
+}
+@media (max-width: 760px) {
+  .gmail-guide-body {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gg-frame,
+  .gg-switch,
+  .gg-switch span,
+  .gg-password,
+  .gg-dots span {
+    animation: none;
+  }
+  .gg-f1 {
+    opacity: 1;
+  }
+  .gg-switch {
+    background: var(--accent);
+  }
+  .gg-switch span {
+    transform: translateX(20px);
+  }
+  .gg-password {
+    width: auto;
+  }
+}

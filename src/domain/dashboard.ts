@@ -1,3 +1,4 @@
+import { isInquiry, needsAttention } from "./mail-flags";
 import Decimal from "decimal.js";
 import { caseTotals } from "./cases";
 import { caseHref, normalizeCaseState, orderHref } from "@/demo/case-adapter";
@@ -70,6 +71,7 @@ export function pipelineRows(source: DemoState): PipelineRow[] {
     })[status] as Stage;
   state.mails.forEach((mail, i) => {
     if (
+      isInquiry(mail) &&
       !state.quotes.some((q) =>
         q.mailId ? q.mailId === mail.id : q.mail === i,
       )
@@ -117,7 +119,7 @@ export function pipelineRows(source: DemoState): PipelineRow[] {
 export function dashboardSummary(state: DemoState) {
   const rows = pipelineRows(state);
   return {
-    pending: state.mails.filter((mail) => !mail.sent).length,
+    pending: state.mails.filter(needsAttention).length,
     active: rows.filter((row) => row.stage < 6).length,
     lowStock: state.stock.filter((product) => product.qty < product.min).length,
     stops: (state.routeOrderIds ?? state.route).length,

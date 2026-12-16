@@ -49,6 +49,27 @@ export class CloudStore {
     await this.queue;
     return !this.failedWrite;
   }
+  /**
+   * Background mail check while the app is open. Runs only when nothing else is
+   * waiting or failed, for roles that may sync, and only with a connected mailbox.
+   */
+  autoSyncMail() {
+    const snapshot = this.snapshot;
+    if (
+      !snapshot ||
+      this.error ||
+      this.failedWrite ||
+      this.pending > 0 ||
+      (snapshot.role !== undefined &&
+        snapshot.role !== "owner" &&
+        snapshot.role !== "operator") ||
+      !(snapshot.state.mailboxes ?? []).some(
+        (box) => box.connection === "connected",
+      )
+    )
+      return null;
+    return this.executeMail({ kind: "mail-sync" });
+  }
   allowDiscardAndLeave() {
     this.failedWrite = false;
   }
@@ -271,7 +292,11 @@ export class CloudStore {
                   : "Akci se nepodařilo dokončit.",
             report: {},
           };
-        if (data.revision !== this.snapshot.revision + 1)
+        // Same revision: the command changed nothing (e.g. no new mail).
+        if (
+          data.revision !== this.snapshot.revision + 1 &&
+          data.revision !== this.snapshot.revision
+        )
           throw new Error("Neplatná verze uložených dat.");
         const { state, revision, error, ...report } = data;
         this.snapshot = {

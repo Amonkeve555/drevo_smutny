@@ -1,4 +1,5 @@
 import { inboxHref } from "@/domain/inbox";
+import { needsAttention } from "@/domain/mail-flags";
 import type { DemoState } from "@/demo/schema";
 import { dashboardSummary, stages } from "@/domain/dashboard";
 import { Card, Button } from "@/components/ui";
@@ -41,7 +42,7 @@ export function Today({
       caption: "Ve vašem rozvozovém plánu",
     },
   ];
-  const firstPending = state.mails.findIndex((mail) => !mail.sent);
+  const firstPending = state.mails.findIndex(needsAttention);
   return (
     <>
       <div className="grid compact-kpis">
@@ -83,7 +84,7 @@ export function Today({
           <div className="attention-list">
             {state.mails.map(
               (mail) =>
-                !mail.sent && (
+                needsAttention(mail) && (
                   <a
                     className="attention-row"
                     key={mail.id}
