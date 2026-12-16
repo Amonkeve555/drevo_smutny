@@ -254,3 +254,28 @@ test("mail commands reload and retry once after another window saved; reply send
   assert.match(sent.error ?? "", /jiném okně/);
   assert.equal(posts.length, 1);
 });
+
+test("an edit after another window saved is applied to the newer data once", async () => {
+  let revision = 3;
+  let saved = createDemoState();
+  const sent: number[] = [];
+  const store = new CloudStore(async (_url, init) => {
+    if (!init?.method)
+      return Response.json({ tenantId: "tenant-a", revision, state: saved });
+    const body = JSON.parse(String(init.body));
+    sent.push(body.revision);
+    if (body.revision !== revision) return Response.json({}, { status: 409 });
+    saved = body.state;
+    return Response.json({ revision: ++revision, state: saved });
+  });
+  await store.load();
+  // Another window changes km and saves.
+  saved = { ...saved, km: 77 };
+  revision++;
+  const result = await store.update((state) => ({ ...state, chat: [] }));
+  assert.equal(result.error, null);
+  assert.deepEqual(sent, [3, 4]);
+  assert.equal(store.snapshot?.state.km, 77, "kept the other window's change");
+  assert.equal(store.snapshot?.revision, 5);
+  assert.equal(store.error, null);
+});

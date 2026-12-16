@@ -116,7 +116,7 @@ export class CloudStore {
         data.tenantId !== current.tenantId ||
         data.selectionVersion !== current.selectionVersion ||
         !Number.isSafeInteger(data.revision) ||
-        data.revision < current.revision
+        data.revision <= current.revision
       )
         return false;
       this.snapshot = { ...data, state: demoSchema.parse(data.state) };
@@ -207,54 +207,60 @@ export class CloudStore {
       )
         return { state: null, error: "Pro tuto změnu nemáte oprávnění." };
       try {
-        const scope = this.snapshot.selectionVersion
-          ? {
-              tenantId: this.snapshot.tenantId,
-              selectionVersion: this.snapshot.selectionVersion,
-            }
-          : undefined;
-        const state = demoSchema.parse(
-          command(structuredClone(this.snapshot.state)),
-        );
-        const response = await this.fetcher(
-          demoCommand
-            ? demoCommand.kind.startsWith("assistant-")
-              ? "/api/assistant"
-              : demoCommand.kind === "replenish"
-                ? "/api/inventory"
-                : demoCommand.kind.startsWith("catalog-")
-                  ? "/api/catalog"
-                  : demoCommand.kind.startsWith("purchase-")
-                    ? "/api/purchases"
-                    : demoCommand.kind.startsWith("delivery-")
-                      ? "/api/deliveries"
-                      : demoCommand.kind.startsWith("order-")
-                        ? "/api/orders"
-                        : demoCommand.kind === "demo-reset"
-                          ? "/api/settings"
-                          : "/api/cases"
-            : "/api/workspace",
-          {
-            method: demoCommand ? "POST" : "PUT",
-            signal: AbortSignal.timeout(15000),
-            headers: {
-              "Content-Type": "application/json",
-              // Commands can answer with only the changed sections of the state.
-              ...(demoCommand && canMergeChanges()
-                ? { [changesHeader]: "1" }
-                : {}),
+        // The change is applied to the latest data on every attempt.
+        let state = this.snapshot.state;
+        const send = async (snapshot: CloudSnapshot) => {
+          const scope = snapshot.selectionVersion
+            ? {
+                tenantId: snapshot.tenantId,
+                selectionVersion: snapshot.selectionVersion,
+              }
+            : undefined;
+          state = demoSchema.parse(command(structuredClone(snapshot.state)));
+          return this.fetcher(
+            demoCommand
+              ? demoCommand.kind.startsWith("assistant-")
+                ? "/api/assistant"
+                : demoCommand.kind === "replenish"
+                  ? "/api/inventory"
+                  : demoCommand.kind.startsWith("catalog-")
+                    ? "/api/catalog"
+                    : demoCommand.kind.startsWith("purchase-")
+                      ? "/api/purchases"
+                      : demoCommand.kind.startsWith("delivery-")
+                        ? "/api/deliveries"
+                        : demoCommand.kind.startsWith("order-")
+                          ? "/api/orders"
+                          : demoCommand.kind === "demo-reset"
+                            ? "/api/settings"
+                            : "/api/cases"
+              : "/api/workspace",
+            {
+              method: demoCommand ? "POST" : "PUT",
+              signal: AbortSignal.timeout(15000),
+              headers: {
+                "Content-Type": "application/json",
+                // Commands can answer with only the changed sections of the state.
+                ...(demoCommand && canMergeChanges()
+                  ? { [changesHeader]: "1" }
+                  : {}),
+              },
+              body: JSON.stringify(
+                demoCommand
+                  ? {
+                      revision: snapshot.revision,
+                      command: demoCommand,
+                      scope,
+                    }
+                  : { revision: snapshot.revision, state, scope },
+              ),
             },
-            body: JSON.stringify(
-              demoCommand
-                ? {
-                    revision: this.snapshot.revision,
-                    command: demoCommand,
-                    scope,
-                  }
-                : { revision: this.snapshot.revision, state, scope },
-            ),
-          },
-        );
+          );
+        };
+        let response = await send(this.snapshot);
+        // Another window saved first: apply the same change to its newer data once.
+        if (response.status === 409 && (await this.refresh()))
+          response = await send(this.snapshot);
         if (!response.ok) {
           if (demoCommand && [400, 404].includes(response.status)) {
             const data = await response.json();
