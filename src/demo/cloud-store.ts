@@ -78,6 +78,49 @@ export class CloudStore {
     private fetcher: typeof fetch = (...args) => fetch(...args),
     private notify = () => {},
   ) {}
+  private async postMail(payload: string, files: File[]) {
+    let body: string | FormData = payload;
+    if (files.length) {
+      body = new FormData();
+      body.set("request", payload);
+      for (const file of files) body.append("files", file);
+    }
+    const response = await this.fetcher("/api/mail", {
+      method: "POST",
+      signal: AbortSignal.timeout(65000),
+      ...(files.length
+        ? {}
+        : { headers: { "Content-Type": "application/json" } }),
+      body,
+    });
+    const data = await response.json().catch(() => ({}));
+    return { response, data };
+  }
+  /** Reloads the latest saved data of the same company; false if that is not possible. */
+  private async refresh() {
+    const current = this.snapshot;
+    if (!current) return false;
+    try {
+      const response = await this.fetcher("/api/workspace", {
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) return false;
+      const data = await response.json();
+      if (
+        data.tenantId !== current.tenantId ||
+        data.selectionVersion !== current.selectionVersion ||
+        !Number.isSafeInteger(data.revision) ||
+        data.revision < current.revision
+      )
+        return false;
+      this.snapshot = { ...data, state: demoSchema.parse(data.state) };
+      this.notify();
+      return true;
+    } catch {
+      return false;
+    }
+  }
   async load() {
     if (this.loaded) return;
     this.loaded = true;
@@ -277,21 +320,21 @@ export class CloudStore {
               }
             : undefined,
         });
-        let body: string | FormData = payload;
-        if (files.length) {
-          body = new FormData();
-          body.set("request", payload);
-          for (const file of files) body.append("files", file);
+        let { response, data } = await this.postMail(payload, files);
+        // Another window saved first (e.g. its own mail check). Mail commands are
+        // re-checked by the server against the latest data, so load it and try
+        // once more. A reply send is never retried: it was reviewed on this data.
+        if (response.status === 409 && command.kind !== "mail-send") {
+          if (await this.refresh()) {
+            ({ response, data } = await this.postMail(
+              JSON.stringify({
+                ...JSON.parse(payload),
+                revision: this.snapshot.revision,
+              }),
+              files,
+            ));
+          }
         }
-        const response = await this.fetcher("/api/mail", {
-          method: "POST",
-          signal: AbortSignal.timeout(65000),
-          ...(files.length
-            ? {}
-            : { headers: { "Content-Type": "application/json" } }),
-          body,
-        });
-        const data = await response.json().catch(() => ({}));
         if (!response.ok)
           return {
             state: null,
