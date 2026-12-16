@@ -2,15 +2,19 @@
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
+import { mailIcons } from "./mail-icons";
 
 /** Delete a synchronized message: from Business Hub only, or also to the mailbox's Trash. */
 export function DeleteMail({
   mailId,
   provider,
+  icon = false,
   onResult,
 }: {
   mailId: string;
   provider: string;
+  /** Compact trash icon for the message list. */
+  icon?: boolean;
   onResult(result: { error?: string; notice?: string }): void;
 }) {
   const repository = useDemoRepository();
@@ -37,12 +41,25 @@ export function DeleteMail({
   };
   return (
     <>
-      <Button
-        disabled={pending || repository.readOnly || !!repository.error}
-        onClick={() => dialog.current?.showModal()}
-      >
-        {pending ? "Mažu…" : "Smazat"}
-      </Button>
+      {icon ? (
+        <button
+          type="button"
+          className="mail-icon-button"
+          aria-label="Smazat e-mail"
+          title="Smazat"
+          disabled={pending || repository.readOnly || !!repository.error}
+          onClick={() => dialog.current?.showModal()}
+        >
+          {mailIcons.trash}
+        </button>
+      ) : (
+        <Button
+          disabled={pending || repository.readOnly || !!repository.error}
+          onClick={() => dialog.current?.showModal()}
+        >
+          {pending ? "Mažu…" : "Smazat"}
+        </Button>
+      )}
       <dialog
         ref={dialog}
         className="mail-send-dialog"
