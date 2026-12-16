@@ -108,3 +108,23 @@ test("real e-mail is an inquiry only when marked; samples keep the pipeline", as
   );
   assert.equal(dashboardSummary(state).pending, pending);
 });
+
+test("sender name and address are shown separately", async () => {
+  const { senderParts } = await import("../../src/domain/mail-flags");
+  assert.deepEqual(senderParts("Jana Nová <jana@zakaznik.cz>"), {
+    name: "Jana Nová",
+    address: "jana@zakaznik.cz",
+  });
+  assert.deepEqual(senderParts('"Firma, s.r.o." <obchod@firma.cz>'), {
+    name: "Firma, s.r.o.",
+    address: "obchod@firma.cz",
+  });
+  assert.deepEqual(senderParts("petr@zakaznik.cz"), {
+    name: "petr@zakaznik.cz",
+    address: "petr@zakaznik.cz",
+  });
+  assert.deepEqual(senderParts("Petr Novák"), {
+    name: "Petr Novák",
+    address: null,
+  });
+});

@@ -25,6 +25,7 @@ import {
   mailPriority,
   markMailRead,
   priorityLabels,
+  senderParts,
   setMailInquiry,
   setMailPriority,
   todoMails,
@@ -219,6 +220,16 @@ export function Inbox() {
   // A message from a connected mailbox gets a real reply instead of the demo approval.
   const live = !!selected && !!replyEnvelope(repository.state, selected.id);
   const liveSent = live && !!selected?.sent;
+  const sender = senderParts(selected?.from ?? "");
+  const receivedAt = (selected as { receivedAt?: unknown } | undefined)
+    ?.receivedAt;
+  const received =
+    typeof receivedAt === "string" && !Number.isNaN(Date.parse(receivedAt))
+      ? new Date(receivedAt).toLocaleString("cs-CZ", {
+          dateStyle: "short",
+          timeStyle: "short",
+        })
+      : null;
   return (
     <section className="inbox-workspace" aria-label="E-mailová schránka">
       <div className="inbox-toolbar">
@@ -296,7 +307,7 @@ export function Inbox() {
                             <span className="sr-only">Nepřečteno: </span>
                           </span>
                         )}
-                        {mail.from}
+                        {senderParts(mail.from).name}
                       </strong>
                       {mailPriority(mail) && (
                         <span className={`mail-priority ${mailPriority(mail)}`}>
@@ -427,17 +438,25 @@ export function Inbox() {
                 </h2>
                 <div className="mail-sender">
                   <span className="sender-avatar" aria-hidden="true">
-                    {selected.from
-                      .split(" ")
+                    {sender.name
+                      .split(/[\s@.]+/)
+                      .filter(Boolean)
                       .slice(0, 2)
-                      .map((word) => word[0])
+                      .map((word) => word[0].toUpperCase())
                       .join("")}
                   </span>
                   <div>
-                    <strong>{selected.from}</strong>
+                    <span className="mail-sender-label">Od</span>
+                    <strong>{sender.name}</strong>
+                    {sender.address && sender.address !== sender.name && (
+                      <span className="mail-sender-address">
+                        {sender.address}
+                      </span>
+                    )}
                     <small>
                       Komu: {recipient(selected)}
                       {live ? "" : " · ukázka"}
+                      {received && ` · přijato ${received}`}
                     </small>
                   </div>
                 </div>
