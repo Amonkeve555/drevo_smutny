@@ -1029,3 +1029,30 @@
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+/* Badges sit at the bottom of the row, so the hover icons at the top never cover them. */
+.workspace-root .mail-list-row .mail-list-top {
+  padding-right: 150px;
+}
+.workspace-root .mail-list-row .mail-list-top strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.workspace-root .mail-list-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.workspace-root .mail-list-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: none;
+}
+.workspace-root .mail-list-badges:empty {
+  display: none;
+}
