@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
 import type { DemoState } from "@/demo/schema";
@@ -16,30 +16,46 @@ import {
 
 type Mail = DemoState["mails"][number];
 
-const filterOptions = {
-  priority: [
-    ["all", "Priorita: vše"],
-    ...mailPriorities.map((value) => [value, priorityLabels[value]]),
-    ["none", "Bez priority"],
-  ],
-  read: [
-    ["all", "Přečtení: vše"],
-    ["unread", "Nepřečtené"],
-    ["read", "Přečtené"],
-  ],
-  handled: [
-    ["all", "Vyřízení: vše"],
-    ["open", "Nevyřízené"],
-    ["done", "Vyřízené (odpovězeno)"],
-  ],
-  inquiry: [
-    ["all", "Poptávka: vše"],
-    ["yes", "Poptávky"],
-    ["no", "Bez poptávek"],
-  ],
-} as const;
+const filterGroups = [
+  {
+    key: "priority",
+    title: "Priorita",
+    options: [
+      ["all", "Vše"],
+      ...mailPriorities.map((value) => [value, priorityLabels[value]]),
+      ["none", "Bez priority"],
+    ],
+  },
+  {
+    key: "read",
+    title: "Přečtení",
+    options: [
+      ["all", "Vše"],
+      ["unread", "Nepřečtené"],
+      ["read", "Přečtené"],
+    ],
+  },
+  {
+    key: "handled",
+    title: "Vyřízení",
+    options: [
+      ["all", "Vše"],
+      ["open", "Nevyřízené"],
+      ["done", "Vyřízené (odpovězeno)"],
+    ],
+  },
+  {
+    key: "inquiry",
+    title: "Poptávka",
+    options: [
+      ["all", "Vše"],
+      ["yes", "Poptávky"],
+      ["no", "Bez poptávek"],
+    ],
+  },
+] as const;
 
-/** Filters over the message list: priority, read, handled (replied) and inquiry. */
+/** Search box plus one "Filtr" button that opens the filter options (Outlook-style). */
 export function MailFiltersBar({
   filters,
   onChange,
@@ -47,56 +63,101 @@ export function MailFiltersBar({
   filters: MailFilters;
   onChange(filters: MailFilters): void;
 }) {
-  const active = Object.values(filters).some(
-    (value) => value && value !== "all",
-  );
+  const box = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  // A click anywhere else closes the filter options.
+  useEffect(() => {
+    const close = (event: PointerEvent) => {
+      if (!box.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
+  const count = filterGroups.filter(
+    ({ key }) => filters[key] && filters[key] !== "all",
+  ).length;
   return (
-    <div className="mail-filters" role="group" aria-label="Filtry zpráv">
+    <div className="mail-filters" ref={box}>
       <input
         type="search"
         className="mail-search"
         aria-label="Hledat podle předmětu nebo odesílatele"
-        placeholder="Hledat předmět nebo odesílatele…"
+        placeholder="Hledat v e-mailech…"
         value={filters.search ?? ""}
         onChange={(event) =>
           onChange({ ...filters, search: event.target.value })
         }
       />
-      {(Object.keys(filterOptions) as (keyof typeof filterOptions)[]).map(
-        (key) => (
-          <select
-            key={key}
-            aria-label={`Filtr: ${filterOptions[key][0][1].split(":")[0]}`}
-            className={`mail-filter${filters[key] && filters[key] !== "all" ? " active" : ""}`}
-            value={filters[key] ?? "all"}
-            onChange={(event) =>
-              onChange({ ...filters, [key]: event.target.value })
-            }
-          >
-            {filterOptions[key].map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        ),
-      )}
-      {active && (
-        <button
-          type="button"
-          className="mail-filter-reset"
-          onClick={() =>
-            onChange({
-              priority: "all",
-              read: "all",
-              handled: "all",
-              inquiry: "all",
-              search: "",
-            })
-          }
+      <button
+        type="button"
+        className={`mail-filter-button${count || open ? " active" : ""}`}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        aria-label={count ? `Filtr, aktivní: ${count}` : "Filtr"}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="15"
+          height="15"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
         >
-          Zrušit filtry
-        </button>
+          <path d="M4 5h16l-6 7.5V19l-4 1.5v-8z" />
+        </svg>
+        Filtr
+        {count > 0 && <span className="mail-filter-count">{count}</span>}
+      </button>
+      {open && (
+        <div
+          className="mail-filter-panel"
+          role="group"
+          aria-label="Filtry zpráv"
+        >
+          {filterGroups.map((group) => (
+            <div
+              key={group.key}
+              className="mail-filter-group"
+              role="group"
+              aria-label={`Filtr: ${group.title}`}
+            >
+              <span>{group.title}</span>
+              <div>
+                {group.options.map(([value, label]) => (
+                  <button
+                    type="button"
+                    key={value}
+                    className="mail-filter-chip"
+                    aria-pressed={(filters[group.key] ?? "all") === value}
+                    onClick={() => onChange({ ...filters, [group.key]: value })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {count > 0 && (
+            <button
+              type="button"
+              className="mail-filter-reset"
+              onClick={() =>
+                onChange({
+                  ...filters,
+                  priority: "all",
+                  read: "all",
+                  handled: "all",
+                  inquiry: "all",
+                })
+              }
+            >
+              Zrušit filtry
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

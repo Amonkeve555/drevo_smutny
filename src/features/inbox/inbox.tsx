@@ -343,11 +343,15 @@ export function Inbox() {
       <div className="inbox-layout" data-detail={explicit}>
         <div className="card inbox-list">
           <div className="inbox-list-heading">
-            {messages.length > 0 && (
-              <label className="mail-check" title="Vybrat vše">
+            <h2>Zprávy</h2>
+            <span>{messages.length}</span>
+          </div>
+          <MailFiltersBar filters={filters} onChange={setFilters} />
+          {messages.length > 0 && (
+            <label className="mail-check-all">
+              <span className="mail-check">
                 <input
                   type="checkbox"
-                  aria-label="Vybrat všechny zobrazené zprávy"
                   checked={allChecked}
                   ref={(input) => {
                     if (input)
@@ -362,12 +366,10 @@ export function Inbox() {
                   }}
                 />
                 <span aria-hidden="true" />
-              </label>
-            )}
-            <h2>Zprávy</h2>
-            <span>{messages.length}</span>
-          </div>
-          <MailFiltersBar filters={filters} onChange={setFilters} />
+              </span>
+              Označit vše
+            </label>
+          )}
           {checkedMails.length > 0 && (
             <MailBulkBar
               selected={checkedMails}
@@ -427,28 +429,6 @@ export function Inbox() {
                         )}
                         {senderParts(mail.from).name}
                       </strong>
-                      {mailPriority(mail) && (
-                        <span className={`mail-priority ${mailPriority(mail)}`}>
-                          {priorityLabels[mailPriority(mail)!]}
-                        </span>
-                      )}
-                      {isRealMail(mail) ? (
-                        mail.sent ? (
-                          <span className="mail-state approved">
-                            Odpovězeno
-                          </span>
-                        ) : (
-                          isInquiry(mail) && (
-                            <span className="mail-state">Poptávka</span>
-                          )
-                        )
-                      ) : (
-                        <span
-                          className={`mail-state${mail.sent ? " approved" : ""}`}
-                        >
-                          {mail.sent ? "Vyřízeno" : "Čeká"}
-                        </span>
-                      )}
                     </span>
                     <span className="mail-list-subject">
                       {mail.subject}
@@ -464,9 +444,37 @@ export function Inbox() {
                     <span className="mail-list-preview">
                       {splitQuoted(mail.body).text}
                     </span>
-                    <span className="mail-provider">
-                      <Icon index={1} />
-                      {recipient(mail)}
+                    <span className="mail-list-bottom">
+                      <span className="mail-provider">
+                        <Icon index={1} />
+                        {recipient(mail)}
+                      </span>
+                      <span className="mail-list-badges">
+                        {mailPriority(mail) && (
+                          <span
+                            className={`mail-priority ${mailPriority(mail)}`}
+                          >
+                            {priorityLabels[mailPriority(mail)!]}
+                          </span>
+                        )}
+                        {isRealMail(mail) ? (
+                          mail.sent ? (
+                            <span className="mail-state approved">
+                              Odpovězeno
+                            </span>
+                          ) : (
+                            isInquiry(mail) && (
+                              <span className="mail-state">Poptávka</span>
+                            )
+                          )
+                        ) : (
+                          <span
+                            className={`mail-state${mail.sent ? " approved" : ""}`}
+                          >
+                            {mail.sent ? "Vyřízeno" : "Čeká"}
+                          </span>
+                        )}
+                      </span>
                     </span>
                   </button>
                   <MailListActions

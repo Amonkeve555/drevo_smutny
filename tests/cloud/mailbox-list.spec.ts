@@ -62,9 +62,16 @@ test("list: inquiry icon, filters and bulk actions on real mail", async ({
     "Poptávka",
   );
   // Filter: inquiries only.
-  await page.getByLabel("Filtr: Poptávka").selectOption("yes");
+  await page.getByRole("button", { name: "Filtr", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Filtr: Poptávka" })
+    .getByRole("button", { name: "Poptávky" })
+    .click();
   await expect(page.locator(".mail-list-row")).toHaveCount(1);
   await page.getByRole("button", { name: "Zrušit filtry" }).click();
+  // A click outside closes the filter panel.
+  await page.locator("h2", { hasText: "Zprávy" }).click();
+  await expect(page.locator(".mail-filter-panel")).toBeHidden();
   await expect(page.locator(".mail-list-row")).toHaveCount(3);
   // Search by subject or sender.
   const search = page.getByLabel("Hledat podle předmětu nebo odesílatele");
@@ -76,13 +83,21 @@ test("list: inquiry icon, filters and bulk actions on real mail", async ({
   await search.fill("");
   await expect(page.locator(".mail-list-row")).toHaveCount(3);
   // Bulk: select all, mark read.
-  await page.getByLabel("Vybrat všechny zobrazené zprávy").check();
+  await page.getByLabel("Označit vše").check();
   await expect(page.getByText("Vybráno 3")).toBeVisible();
   await page.getByRole("button", { name: "Přečteno", exact: true }).click();
   await expect(page.locator(".mail-list-row.unread")).toHaveCount(0);
-  await page.getByLabel("Filtr: Přečtení").selectOption("unread");
+  await page.getByRole("button", { name: "Filtr", exact: true }).click();
+  await page
+    .getByRole("group", { name: "Filtr: Přečtení" })
+    .getByRole("button", { name: "Nepřečtené" })
+    .click();
   await expect(page.locator(".mail-list-row")).toHaveCount(0);
-  await page.getByLabel("Filtr: Přečtení").selectOption("all");
+  await page
+    .getByRole("group", { name: "Filtr: Přečtení" })
+    .getByRole("button", { name: "Vše" })
+    .click();
+  await page.locator("h2", { hasText: "Zprávy" }).click();
   // Bulk delete two from the app only.
   await page.getByRole("button", { name: "Zrušit výběr" }).click();
   await page.getByLabel("Vybrat: Newsletter prosinec").check();
