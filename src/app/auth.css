@@ -18,6 +18,19 @@
 }
 .login-card > p {
   color: #596174;
+  line-height: 1.55;
+}
+.login-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--accent);
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+.login-link:hover {
+  color: #382fac;
 }
 .login-card form {
   display: grid;

@@ -7,7 +7,7 @@ export const metadata = { title: "Přihlášení | Untangle" };
 export default async function Login({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; reset?: string }>;
 }) {
   const params = await searchParams;
   return (
@@ -22,7 +22,11 @@ export default async function Login({
         </Link>
         <div className="eyebrow">UKÁZKOVÉ PROSTŘEDÍ</div>
         <h1 id="login-title">Vítej zpět</h1>
-        <p>Přihlas se do svého pracovního prostoru.</p>
+        {cloudEnabled() && params.reset === "done" ? (
+          <p role="status">Heslo je změněné. Přihlas se novým heslem.</p>
+        ) : (
+          <p>Přihlas se do svého pracovního prostoru.</p>
+        )}
         {cloudEnabled() ? (
           <form action="/api/auth" method="post">
             <label htmlFor="email">E-mail</label>
@@ -51,6 +55,9 @@ export default async function Login({
             <button type="submit" className="primary">
               Přihlásit se
             </button>
+            <Link href="/auth/password" className="login-link">
+              Zapomenuté heslo
+            </Link>
           </form>
         ) : (
           <Link className="button primary" href="/">

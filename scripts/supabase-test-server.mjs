@@ -1,5 +1,6 @@
 // Isolated fake auth/provider contract for browser tests. No real credentials or email.
 import { createServer } from "node:http";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 const db = new PGlite();
@@ -79,6 +80,9 @@ const tokens = users.map((u) =>
     "fixture-signature",
   ].join("."),
 );
+let recovery;
+let passwordUpdated = false;
+let recoverySession = false;
 createServer(async (req, res) => {
   let raw = "";
   for await (const chunk of req) raw += chunk;
@@ -110,6 +114,53 @@ createServer(async (req, res) => {
     return reply({ ok: true });
   }
 
+  if (path === "/__test/recovery") {
+    return reply({ link: recovery?.link, passwordUpdated, recoverySession });
+  }
+  if (path === "/auth/v1/recover" && req.method === "POST") {
+    const redirect = new URL(req.url, "http://127.0.0.1").searchParams.get(
+      "redirect_to",
+    );
+    if (
+      redirect !== "http://127.0.0.1:3000/auth/recovery" ||
+      body.code_challenge_method !== "s256" ||
+      !body.code_challenge
+    )
+      return reply({ message: "Invalid recovery parameters" }, 500);
+    if (body.email === user.email) {
+      const code = randomUUID();
+      recovery = {
+        challenge: body.code_challenge,
+        code,
+        link: redirect + "?code=" + code,
+      };
+      passwordUpdated = false;
+    }
+    return reply({});
+  }
+  if (
+    path === "/auth/v1/token" &&
+    new URL(req.url, "http://127.0.0.1").searchParams.get("grant_type") ===
+      "pkce"
+  ) {
+    if (
+      !recovery ||
+      body.auth_code !== recovery.code ||
+      createHash("sha256")
+        .update(body.code_verifier ?? "")
+        .digest("base64url") !== recovery.challenge
+    )
+      return reply({ message: "Invalid or expired link" }, 400);
+    recovery = undefined;
+    recoverySession = true;
+    return reply({
+      access_token: tokens[0],
+      refresh_token: "fixture-refresh-token",
+      expires_in: 3600,
+      token_type: "bearer",
+      user,
+    });
+  }
   if (path === "/auth/v1/token") {
     const index = users.findIndex((u) => u.email === body.email);
     if (index < 0 || body.password !== "fixture-password-only")
@@ -132,8 +183,21 @@ createServer(async (req, res) => {
     (t) => req.headers.authorization === `Bearer ${t}`,
   );
   if (index < 0) return reply({ message: "Unauthorized" }, 401);
+  if (path === "/auth/v1/user" && req.method === "PUT") {
+    if (
+      !recoverySession ||
+      index !== 0 ||
+      body.password !== "fictional-new-password"
+    )
+      return reply({ message: "Invalid password" }, 422);
+    passwordUpdated = true;
+    return reply(user);
+  }
   if (path === "/auth/v1/user") return reply(users[index]);
-  if (path === "/auth/v1/logout") return reply({});
+  if (path === "/auth/v1/logout") {
+    recoverySession = false;
+    return reply({});
+  }
   const name = path.replace("/rest/v1/rpc/", "");
   const signatures = {
     get_team_workspace: "",
