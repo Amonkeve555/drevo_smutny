@@ -76,6 +76,13 @@ export const connectMailboxSchema = z
   .strict();
 export const mailCommandSchema = z.discriminatedUnion("kind", [
   connectMailboxSchema,
+  // Finishes "Sign in with Microsoft": the tokens come only from the server's OAuth callback.
+  z
+    .object({
+      kind: z.literal("mail-connect-microsoft"),
+      label: z.string().trim().max(200).optional(),
+    })
+    .strict(),
   z
     .object({
       kind: z.literal("mail-disconnect"),
@@ -273,6 +280,7 @@ export function providerLabel(imapHost: string) {
   if (host.endsWith("seznam.cz")) return "Seznam";
   if (host.endsWith("gmail.com")) return "Gmail";
   if (host.endsWith("centrum.cz")) return "Centrum";
+  if (host === "outlook.office365.com") return "Outlook";
   return host.replace(/^(imap|mail)\./, "");
 }
 

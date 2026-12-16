@@ -839,3 +839,23 @@
     transition: none;
   }
 }
+/* Outlook / Microsoft 365 sign-in card. */
+.mail-microsoft a.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  text-decoration: none;
+}
+.mail-microsoft-admin {
+  margin-top: 14px;
+  font-size: 13px;
+}
+.mail-microsoft-admin summary {
+  cursor: pointer;
+  color: var(--muted, #6b6b6b);
+}
+.mail-microsoft-admin input {
+  width: 100%;
+  font-size: 12px;
+}

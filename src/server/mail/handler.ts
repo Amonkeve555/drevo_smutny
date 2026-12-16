@@ -24,8 +24,23 @@ import {
   type DemoCommandSnapshot,
 } from "@/server/demo/command-handler";
 import { MailSetupError, normalizeMailHost } from "./host";
-import { friendlyImapError, type MailReader } from "./imap";
+import { friendlyImapError, type MailAuth, type MailReader } from "./imap";
 import { openMailSecret, sealMailSecret } from "./secret";
+import {
+  MICROSOFT_IMAP_HOST,
+  MICROSOFT_SMTP_HOST,
+  MICROSOFT_SMTP_PORT,
+  microsoftRefreshToken,
+  microsoftSecret,
+  type MicrosoftAuth,
+} from "./microsoft";
+
+/** Result of the Microsoft sign-in, passed only by the server's own OAuth callback. */
+export type MicrosoftGrant = {
+  address: string;
+  accessToken: string;
+  refreshToken: string;
+};
 import {
   classifySmtpError,
   MailSendError,
@@ -41,8 +56,9 @@ export interface MailCredentialStore {
     settings: {
       imapHost: string;
       imapPort: 993;
-      smtpHost: string;
-      smtpPort: 465 | 587;
+      /** Null: the mailbox can only be read (sending is not allowed by its provider). */
+      smtpHost: string | null;
+      smtpPort: 465 | 587 | null;
       username: string;
       secret: string;
     },
@@ -77,6 +93,13 @@ export interface MailCredentialStore {
     results: { mailboxId: string; error: string | null }[],
   ): Promise<void>;
   remove(scope: WorkspaceScope, mailboxId: string): Promise<void>;
+  /** Replaces a rotated OAuth refresh token; only when the stored secret is still `previous`. */
+  updateSecret(
+    scope: WorkspaceScope,
+    mailboxId: string,
+    previous: string,
+    secret: string,
+  ): Promise<void>;
 }
 export type MailDependencies = {
   persistence: DemoCommandPersistence;
@@ -84,7 +107,50 @@ export type MailDependencies = {
   reader: MailReader;
   sender: MailSender;
   key: Buffer | null;
+  /** Sign-in with Microsoft (Outlook/Microsoft 365); null when not configured. */
+  microsoft?: MicrosoftAuth | null;
 };
+
+/**
+ * Login for a stored mailbox: the app password, or for Microsoft mailboxes a fresh access
+ * token from the stored refresh token. A rotated refresh token is saved back (best effort;
+ * the previous one stays valid until it expires).
+ */
+async function credentialAuth(
+  deps: MailDependencies,
+  key: Buffer,
+  scope: WorkspaceScope,
+  credential: { mailboxId: string; secret: string },
+): Promise<MailAuth> {
+  const opened = openMailSecret(
+    key,
+    scope.tenantId,
+    credential.mailboxId,
+    credential.secret,
+  );
+  const refreshToken = microsoftRefreshToken(opened);
+  if (refreshToken === null) return { password: opened };
+  if (!deps.microsoft)
+    throw new MailSetupError(
+      "Přihlášení přes Microsoft není na serveru zapnuté. Kontaktujte správce.",
+    );
+  const tokens = await deps.microsoft.refresh(refreshToken);
+  if (tokens.refreshToken && tokens.refreshToken !== refreshToken)
+    await deps.credentials
+      .updateSecret(
+        scope,
+        credential.mailboxId,
+        credential.secret,
+        sealMailSecret(
+          key,
+          scope.tenantId,
+          credential.mailboxId,
+          microsoftSecret(tokens.refreshToken),
+        ),
+      )
+      .catch(() => {});
+  return { accessToken: tokens.accessToken };
+}
 
 const credentialList = z.array(
   z.object({
@@ -139,7 +205,11 @@ const scopeOf = (snapshot: DemoCommandSnapshot | null) =>
         selectionVersion: snapshot.selectionVersion,
       };
 
-export async function handleMailStatus(deps: MailDependencies) {
+export async function handleMailStatus(
+  deps: MailDependencies,
+  /** Microsoft sign-in callback address of this deployment (for the admin approval link). */
+  microsoftCallback?: string,
+) {
   const current = await deps.persistence.read();
   const scope = scopeOf(current.data);
   if (!current.data || !scope)
@@ -153,7 +223,18 @@ export async function handleMailStatus(deps: MailDependencies) {
   try {
     const connections = statusList.parse(await deps.credentials.status(scope));
     const sends = sendList.parse(await deps.credentials.listSends(scope));
-    return reply({ enabled: !!deps.key, connections, sends });
+    return reply({
+      enabled: !!deps.key,
+      connections,
+      sends,
+      microsoft:
+        deps.microsoft && microsoftCallback
+          ? {
+              adminConsentUrl:
+                deps.microsoft.adminConsentUrl(microsoftCallback),
+            }
+          : null,
+    });
   } catch {
     return reply({ error: "Stav schránek nelze načíst." }, 503);
   }
@@ -231,12 +312,7 @@ export async function handleMailAttachment(
   const settings = {
     imapHost: credential.imapHost,
     username: credential.username,
-    password: openMailSecret(
-      deps.key,
-      scope.tenantId,
-      credential.mailboxId,
-      credential.secret,
-    ),
+    ...(await credentialAuth(deps, deps.key, scope, credential)),
   };
   try {
     if (!part) {
@@ -289,6 +365,8 @@ export async function handleMailCommand(
   deps: MailDependencies,
   /** Files uploaded with a reply (multipart request), checked against the command. */
   files: ReplyFile[] = [],
+  /** Set only by the Microsoft OAuth callback route, never from the request body. */
+  grant: MicrosoftGrant | null = null,
 ) {
   let snapshot: DemoCommandSnapshot | null = null;
   let after: (() => Promise<string | null>) | null = null;
@@ -371,6 +449,67 @@ export async function handleMailCommand(
       report = { mailboxId: connected.mailboxId };
       return connected.state;
     }
+    if (command.kind === "mail-connect-microsoft") {
+      if (snapshot.role !== "owner")
+        throw new Error("Schránku může připojit jen vlastník firmy.");
+      if (!grant)
+        throw new Error(
+          "Přihlášení přes Microsoft se nepodařilo dokončit. Zkuste to znovu.",
+        );
+      const auth = { accessToken: grant.accessToken };
+      try {
+        await deps.reader.verify({
+          imapHost: MICROSOFT_IMAP_HOST,
+          username: grant.address,
+          ...auth,
+        });
+      } catch (error) {
+        throw new MailSetupError(
+          (error as { authenticationFailed?: boolean })?.authenticationFailed
+            ? "Přihlášení proběhlo, ale schránka nepovoluje čtení přes IMAP. U firemního účtu ho musí správce Microsoft 365 pro schránku zapnout."
+            : friendlyImapError(error),
+        );
+      }
+      // Many Microsoft 365 companies switch SMTP sending off; the mailbox then stays read-only.
+      let canSend = true;
+      try {
+        await deps.sender.verify({
+          smtpHost: MICROSOFT_SMTP_HOST,
+          smtpPort: MICROSOFT_SMTP_PORT,
+          username: grant.address,
+          ...auth,
+        });
+      } catch {
+        canSend = false;
+      }
+      const connected = connectMailbox(
+        state,
+        {
+          address: grant.address,
+          label: command.label,
+          provider: "Outlook",
+        },
+        `mbx-${randomUUID().replaceAll("-", "").slice(0, 16)}`,
+      );
+      after = async () => {
+        await deps.credentials.save(scope, connected.mailboxId, {
+          imapHost: MICROSOFT_IMAP_HOST,
+          imapPort: 993,
+          smtpHost: canSend ? MICROSOFT_SMTP_HOST : null,
+          smtpPort: canSend ? MICROSOFT_SMTP_PORT : null,
+          username: grant.address,
+          secret: sealMailSecret(
+            key,
+            scope.tenantId,
+            connected.mailboxId,
+            microsoftSecret(grant.refreshToken),
+          ),
+        });
+        return null;
+      };
+      report = { mailboxId: connected.mailboxId, canSend };
+      return connected.state;
+    }
     if (command.kind === "mail-disconnect") {
       if (snapshot.role !== "owner")
         throw new Error("Schránku může odpojit jen vlastník firmy.");
@@ -415,12 +554,7 @@ export async function handleMailCommand(
             {
               imapHost: credential.imapHost,
               username: credential.username,
-              password: openMailSecret(
-                key,
-                scope.tenantId,
-                credential.mailboxId,
-                credential.secret,
-              ),
+              ...(await credentialAuth(deps, key, scope, credential)),
             },
             credential.mailboxId,
             deleted
@@ -464,12 +598,7 @@ export async function handleMailCommand(
             {
               imapHost: credential.imapHost,
               username: credential.username,
-              password: openMailSecret(
-                key,
-                scope.tenantId,
-                credential.mailboxId,
-                credential.secret,
-              ),
+              ...(await credentialAuth(deps, key, scope, credential)),
             },
             credential.mailboxId,
             conversation.deleted
@@ -504,12 +633,7 @@ export async function handleMailCommand(
             {
               imapHost: credential.imapHost,
               username: credential.username,
-              password: openMailSecret(
-                key,
-                scope.tenantId,
-                credential.mailboxId,
-                credential.secret,
-              ),
+              ...(await credentialAuth(deps, key, scope, credential)),
             },
             credential.mailboxId,
             mail.id,
@@ -633,18 +757,13 @@ export async function handleMailCommand(
       );
       let sent: { messageId: string; raw: Buffer };
       try {
-        const password = openMailSecret(
-          key,
-          scope.tenantId,
-          envelope.mailboxId,
-          credential.secret,
-        );
+        const auth = await credentialAuth(deps, key, scope, credential);
         sent = await deps.sender.send(
           {
             smtpHost: credential.smtpHost,
             smtpPort: credential.smtpPort,
             username: credential.username,
-            password,
+            ...auth,
           },
           { ...envelope, fromName: box?.label },
           command.body,
@@ -664,7 +783,7 @@ export async function handleMailCommand(
             {
               imapHost: credential.imapHost,
               username: credential.username,
-              password,
+              ...auth,
             },
             sent.raw,
           );
@@ -702,17 +821,12 @@ export async function handleMailCommand(
             fetched: [],
           };
         try {
-          const password = openMailSecret(
-            key,
-            scope.tenantId,
-            box.id,
-            credential.secret,
-          );
+          const auth = await credentialAuth(deps, key, scope, credential);
           const fetched = await deps.reader.fetchRecent(
             {
               imapHost: credential.imapHost,
               username: credential.username,
-              password,
+              ...auth,
             },
             box.id,
             known,

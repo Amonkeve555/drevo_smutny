@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button, Card } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
 import {
@@ -26,13 +27,53 @@ const time = (value: string | null) =>
       })
     : "zatím ne";
 
+const outlookResults: Record<string, { ok: boolean; text: string }> = {
+  connected: {
+    ok: true,
+    text: "Outlook je připojený. Nové zprávy načtete tlačítkem Načíst nové e-maily.",
+  },
+  "read-only": {
+    ok: true,
+    text: "Outlook je připojený jen pro čtení: vaše firma má vypnuté odesílání přes SMTP. Správce Microsoft 365 ho může pro schránku zapnout (Authenticated SMTP), pak schránku připojte znovu.",
+  },
+  cancelled: { ok: false, text: "Přihlášení přes Microsoft bylo zrušeno." },
+  admin: {
+    ok: false,
+    text: "Vaše firma vyžaduje, aby aplikaci nejdřív schválil správce Microsoft 365. Pošlete mu odkaz níže.",
+  },
+  "admin-ok": {
+    ok: true,
+    text: "Správce aplikaci schválil. Teď se můžete přihlásit přes Microsoft.",
+  },
+  imap: {
+    ok: false,
+    text: "Přihlášení proběhlo, ale schránka nepovoluje čtení přes IMAP. Správce Microsoft 365 ho musí pro schránku zapnout.",
+  },
+  expired: {
+    ok: false,
+    text: "Přihlášení vypršelo nebo bylo zahájeno v jiném okně či firmě. Zkuste to znovu.",
+  },
+  owner: { ok: false, text: "Schránku může připojit jen vlastník firmy." },
+  disabled: {
+    ok: false,
+    text: "Přihlášení přes Microsoft zatím není na serveru zapnuté.",
+  },
+  error: {
+    ok: false,
+    text: "Outlook se nepodařilo připojit. Zkuste to znovu.",
+  },
+};
+
 /** Owner connects the company's existing mailbox over IMAP (read-only). */
 export function MailSettings() {
   const repository = useDemoRepository();
   const [status, setStatus] = useState<{
     enabled: boolean;
     connections: Connection[];
+    microsoft?: { adminConsentUrl: string } | null;
   } | null>(null);
+  // Result of "Přihlásit přes Microsoft": a fixed code in the address after returning.
+  const outlook = useSearchParams().get("outlook");
   const [loadError, setLoadError] = useState("");
   const [address, setAddress] = useState(""),
     [label, setLabel] = useState(""),
@@ -123,13 +164,22 @@ export function MailSettings() {
             se nikde nezobrazí.
           </li>
           <li>
-            Schránky Microsoft (Outlook, Office 365) přihlášení heslem přes IMAP
-            nepodporují.
+            Outlook a Microsoft 365 heslo nepovolují. Tyto schránky připojíte
+            tlačítkem <strong>Přihlásit přes Microsoft</strong> níže.
           </li>
         </ul>
       </Card>
       <GmailGuide />
       <div role="status">
+        {outlook && outlookResults[outlook] && (
+          <p
+            className={
+              outlookResults[outlook].ok ? "settings-notice" : "settings-error"
+            }
+          >
+            {outlookResults[outlook].text}
+          </p>
+        )}
         {(error || loadError) && (
           <p className="settings-error">{error || loadError}</p>
         )}
@@ -237,6 +287,45 @@ export function MailSettings() {
             </Button>
           )}
       </Card>
+      {owner && (
+        <Card className="mail-microsoft">
+          <h2>Outlook a Microsoft 365</h2>
+          <p>
+            Přihlásíte se přímo u Microsoftu a potvrdíte, že aplikace smí číst a
+            odesílat poštu. Heslo aplikace nevidí; uloží se jen šifrovaný
+            přístupový klíč, který můžete kdykoli zrušit odpojením schránky.
+          </p>
+          {status?.microsoft ? (
+            <>
+              <a className="button primary" href="/api/mail/microsoft/start">
+                Přihlásit přes Microsoft
+              </a>
+              <details className="mail-microsoft-admin">
+                <summary>
+                  Firemní účet hlásí, že je potřeba souhlas správce?
+                </summary>
+                <p>
+                  Pošlete správci Microsoft 365 ve vaší firmě tento odkaz. Po
+                  přihlášení aplikaci jednou schválí pro celou firmu a pak se
+                  připojíte běžně.
+                </p>
+                <input
+                  readOnly
+                  aria-label="Odkaz pro správce"
+                  value={status.microsoft.adminConsentUrl}
+                  onFocus={(event) => event.currentTarget.select()}
+                />
+              </details>
+            </>
+          ) : (
+            status && (
+              <p className="settings-error">
+                Přihlášení přes Microsoft zatím není na serveru zapnuté.
+              </p>
+            )
+          )}
+        </Card>
+      )}
       {owner ? (
         <Card className="purchase-form">
           <h2>Připojit schránku</h2>

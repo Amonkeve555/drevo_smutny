@@ -39,6 +39,7 @@ for (const name of [
   "20261216173205_mail_sending.sql",
   "20261216202843_workspace_changes.sql",
   "20261216214444_workspace_rows.sql",
+  "20261216220000_mail_oauth.sql",
 ]) {
   await db.exec(
     await readFile(
@@ -322,6 +323,13 @@ createServer(async (req, res) => {
       "settings",
     ],
     read_mail_credentials: ["expected_tenant", "expected_selection"],
+    update_mail_secret: [
+      "expected_tenant",
+      "expected_selection",
+      "mailbox",
+      "previous",
+      "secret",
+    ],
     mail_connection_status: ["expected_tenant", "expected_selection"],
     record_mail_sync: ["expected_tenant", "expected_selection", "results"],
     delete_mail_credential: [

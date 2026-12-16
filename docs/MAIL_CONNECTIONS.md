@@ -8,7 +8,7 @@ The owner asked (2026-12-16) for companies to connect their **own existing mailb
 - Inbox toolbar: "Načíst nové e-maily" (owners and operators) downloads new messages from INBOX of every connected mailbox. Viewers can read only. With a connected mailbox the list shows newest first; fictional samples keep their order.
 - Disconnect (owner) marks the mailbox disconnected and deletes the stored password. Downloaded messages stay.
 
-Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-only open). The only additions are sent replies (below). Microsoft 365/Outlook.com do not allow password IMAP logins and are not supported by this adapter.
+Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-only open). The only additions are sent replies (below). Microsoft 365/Outlook.com do not allow password logins; they connect with "Přihlásit přes Microsoft" (below) and then use the same IMAP/SMTP code with XOAUTH2.
 
 ## Sending replies (SMTP)
 
@@ -20,6 +20,19 @@ Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-onl
 - After sending, a copy is appended to the IMAP folder marked `\Sent` (skipped for Gmail, which stores it itself). Failure to copy does not affect the result.
 - Gmail: by default only the **Primary** tab is synchronized (IMAP search `X-GM-RAW "category:primary"`, used only when the server advertises `X-GM-EXT-1`). The owner can turn this off per mailbox in Settings → E-mail (`mail-sync-settings`, stored in `state.mailSyncSettings`). Messages already synchronized are not removed. Other providers read the whole INBOX.
 - Operators and owners can send; viewers cannot. AI only drafts text; it cannot send or approve.
+
+## Outlook / Microsoft 365 (OAuth, owner decision 2026-12-16)
+
+Marek chose "Microsoft sign-in + IMAP/SMTP" (no Graph API, keeping the standard-protocol approach); mostly business Microsoft 365 accounts are expected.
+
+- Settings → E-mail: owners click **Přihlásit přes Microsoft** → `GET /api/mail/microsoft/start` (owner, key and Microsoft config required) sets a 10-minute httpOnly `bh_ms_oauth` cookie (path `/api/mail/microsoft`, AES-GCM sealed with the mail key and bound to the company: random state, PKCE verifier, selection) and redirects to `login.microsoftonline.com/common` (authorization code + PKCE, `prompt=select_account`).
+- `GET /api/mail/microsoft/callback` checks the cookie (state, expiry, same company and selection), exchanges the code server-side with the client secret, reads the address from the returned ID token, then finishes through the normal command path as `mail-connect-microsoft` (owner, revision CAS). The grant is passed beside the request by the route; the browser cannot supply tokens, so a direct `mail-connect-microsoft` command is refused.
+- Connect verifies IMAP (`outlook.office365.com:993`, XOAUTH2). SMTP (`smtp.office365.com:587`) is tried too; many Microsoft 365 companies disable SMTP AUTH, so the mailbox is then stored **read-only** (`smtp_host` null; sending is refused) and the page says the admin can enable "Authenticated SMTP" and reconnect.
+- Stored secret: `ms1:` + refresh token, sealed like an app password. Every IMAP/SMTP use exchanges it for a short-lived access token; a rotated refresh token is saved with `update_mail_secret` (owner/operator, compare-and-swap on the previous sealed value, keeps sync status). `invalid_grant` shows "reconnect in Settings".
+- Results come back as fixed codes in `/settings/mail?outlook=…` (connected, read-only, cancelled, admin, admin-ok, imap, expired, owner, disabled, error); no text from the URL is shown. AADSTS65001/90094/90095 = the company requires admin approval: the card shows an admin-consent link (`/organizations/v2.0/adminconsent`) that returns to the callback with `admin_consent=True`.
+- Microsoft stores sent mail itself, so no Sent-folder append.
+- Migration `20261216220000_mail_oauth.sql`: `update_mail_secret` RPC and the secret length limit raised to 12,000 characters (refresh tokens are long).
+- Setup (owner, once): Azure portal → Microsoft Entra ID → App registrations → New registration, "Accounts in any organizational directory and personal Microsoft accounts"; Web redirect URIs `https://<each production domain>/api/mail/microsoft/callback`; API permissions → Microsoft Graph → Delegated: `IMAP.AccessAsUser.All`, `SMTP.Send`, `offline_access`, `openid`, `email`; create a client secret. Vercel Production env: `BUSINESS_HUB_MS_CLIENT_ID`, `BUSINESS_HUB_MS_CLIENT_SECRET` (set by the owner, never in chat), redeploy. Without them the button is hidden and nothing changes.
 
 ## Storage and secrets
 
@@ -46,6 +59,7 @@ Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-onl
 
 - `tests/unit/mail-connections.test.ts`: encryption binding, host/address checks incl. rebinding, merge/dedup/clipping, database roles (owner/operator/viewer), two-company denial, stale selection, cascade on mailbox removal, and the command handler with a fake reader (wrong password, internal host, roles, stale revision, dedup, disconnect, missing key).
 - `tests/cloud/mail.spec.ts`: settings page and inbox link with the fake Supabase server; server refuses connect without the key; Axe.
+- `tests/unit/mail-microsoft.test.ts`: authorize URL/PKCE, token errors, state cookie (wrong/missing/other company), admin and cancel codes, IMAP refused, read-only fallback, sealed refresh token, browser cannot finish a Microsoft connect, rotation on sync, reconnect reuses the mailbox. DB tests cover `update_mail_secret` (CAS, operator yes, viewer no). Not yet tested against a real Microsoft tenant.
 - `tests/unit/mail-smtp.test.ts`: real SMTP protocol against a local TLS `smtp-server` (login, exact bytes, Czech headers, threading, wrong password and rejected recipient = failed, untrusted certificate refused, uncertain classification). Unit/DB tests cover the send records, binding to reviewed content, retry/uncertain/resolve and roles. `tests/cloud/mailbox-reply.spec.ts` covers the dialog; `mailbox-inquiry.spec.ts` and `mailbox-list.spec.ts` cover the inquiry switch, filters and bulk actions.
 - Manual: Sent-folder append and move-to-Trash (unknown id = missing, second move = missing) against local Dovecot.
 - Manual: `ImapMailReader` against a local Dovecot over TLS (Czech headers, HTML-only mail with attachment, wrong password, untrusted certificate, second run downloads nothing, server mailbox unchanged). Not yet tested against a real provider mailbox.

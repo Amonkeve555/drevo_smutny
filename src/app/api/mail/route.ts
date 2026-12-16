@@ -1,6 +1,7 @@
 import { cloudEnabled } from "@/server/supabase/config";
 import { handleMailCommand, handleMailStatus } from "@/server/mail/handler";
 import { cloudMailDeps } from "@/server/mail/cloud-deps";
+import { callbackUrl } from "@/server/mail/microsoft-flow";
 import {
   MAX_REPLY_BYTES,
   MAX_REPLY_FILES,
@@ -17,9 +18,9 @@ const unavailable = () =>
     { status: 404 },
   );
 
-export async function GET() {
+export async function GET(request: Request) {
   if (!cloudEnabled()) return unavailable();
-  return handleMailStatus(cloudMailDeps());
+  return handleMailStatus(cloudMailDeps(), callbackUrl(request));
 }
 export async function POST(request: Request) {
   if (!cloudEnabled()) return unavailable();

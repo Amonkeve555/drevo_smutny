@@ -270,6 +270,25 @@ test("credentials are owner-managed, operator-readable, secret to viewers and ot
     ).rows[0].r;
     assert.equal(status[0].lastError, "Server neodpovídá.");
     assert.ok(!("secret" in status[0]));
+    // A rotated OAuth secret replaces only the value it was derived from (compare-and-swap).
+    const rotate = (previous: string, next: string) =>
+      db.query<{ r: boolean }>(
+        "select public.update_mail_secret($1,$2,'mbx-1',$3,$4) r",
+        [scope.tenantId, scope.selectionVersion, previous, next],
+      );
+    const rotated = sealMailSecret(key, scope.tenantId, "mbx-1", "ms1:token-2");
+    assert.equal((await rotate("v1.a.b.c", rotated)).rows[0].r, false);
+    assert.equal((await rotate(row.secret, rotated)).rows[0].r, true);
+    assert.equal((await read())[0].secret, rotated);
+    await assert.rejects(rotate(rotated, "plain"), "sealed format only");
+    // Rotation keeps the sync status (unlike a new connect).
+    const kept = (
+      await db.query<{ r: Record<string, unknown>[] }>(
+        "select public.mail_connection_status($1,$2) r",
+        [scope.tenantId, scope.selectionVersion],
+      )
+    ).rows[0].r;
+    assert.equal(kept[0].lastError, "Server neodpovídá.");
 
     // Another company's member cannot read or overwrite these credentials.
     await login(secondActor);
@@ -320,7 +339,17 @@ test("credentials are owner-managed, operator-readable, secret to viewers and ot
         operator.selectionVersion,
       ]),
     );
+    const opSecret = (await read(operator))[0].secret;
+    const updateAs = (s: typeof operator, next: string) =>
+      db.query<{ r: boolean }>(
+        "select public.update_mail_secret($1,$2,'mbx-1',$3,$4) r",
+        [s.tenantId, s.selectionVersion, opSecret, next],
+      );
+    // Operators sync, so they may save a rotated token; viewers may not.
+    const opRotated = sealMailSecret(key, w.tenantId, "mbx-1", "ms1:token-3");
+    assert.equal((await updateAs(operator, opRotated)).rows[0].r, true);
     const viewer = await joinAs("viewer");
+    await assert.rejects(updateAs(viewer, opRotated));
     await assert.rejects(read(viewer));
     await q("select public.mail_connection_status($1,$2)", [
       viewer.tenantId,
@@ -415,6 +444,16 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
       remove: async (_s: unknown, id: string) => {
         stored.delete(id);
       },
+      updateSecret: async (
+        _s: unknown,
+        id: string,
+        previous: string,
+        secret: string,
+      ) => {
+        const current = stored.get(id);
+        if (current?.secret === previous)
+          stored.set(id, { ...current, secret });
+      },
       beginSend: async (
         _s: unknown,
         input: { mailId: string; payloadHash: string },
@@ -466,7 +505,7 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
     },
     reader: {
       appendSent: async () => true,
-      verify: async (settings: { password: string }) => {
+      verify: async (settings: { password?: string }) => {
         assert.equal(settings.password, "app-heslo");
         if (verifyFails)
           throw Object.assign(new Error("x"), { authenticationFailed: true });
@@ -475,7 +514,7 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
         { part: "2", name: "nabidka.pdf", size: 1200, type: "application/pdf" },
       ],
       downloadAttachment: async (
-        settings: { password: string },
+        settings: { password?: string },
         _mailboxId: string,
         _mailId: string,
         part: string,
@@ -495,7 +534,7 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
         targets: { mailId: string }[],
       ) => ({ moved: targets.length, missing: 0 }),
       moveToTrash: async (
-        settings: { password: string },
+        settings: { password?: string },
         _mailboxId: string,
         mailId: string,
         hint?: { messageId?: string; receivedAt?: string },
@@ -507,7 +546,7 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
         return trashResult;
       },
       fetchRecent: async (
-        settings: { password: string },
+        settings: { password?: string },
         mailboxId: string,
         known: Set<string>,
         options?: { gmailPrimaryOnly?: boolean },
