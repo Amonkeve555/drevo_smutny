@@ -105,11 +105,15 @@ for (const [width, height] of [
     ).toBeFocused();
   });
 }
-test("integration details stay disconnected; supplier links and filters work", async ({
-  page,
-}) => {
+test("integration cards, supplier links and filters work", async ({ page }) => {
   await open(page);
-  expect(await page.locator(".settings-integration").count()).toBe(7);
+  await expect(page.locator(".settings-integration h4")).toHaveText([
+    "Vlastní e-mailová schránka",
+    "Mapy.com",
+    "Shoptet",
+    "SB Complete",
+    "AI asistent",
+  ]);
   const map = page.locator(".settings-integration").filter({
     has: page.getByRole("heading", { name: "Mapy.com", exact: true }),
   });
