@@ -3,6 +3,7 @@ import { workspaceScopeSchema } from "@/domain/workspace-access";
 import { demoSchema } from "@/demo/schema";
 import { cloudEnabled, sameOrigin } from "@/server/supabase/config";
 import { serverSupabase } from "@/server/supabase/client";
+import { verifiedUser } from "@/server/supabase/verified-user";
 import {
   readCloudWorkspace,
   saveCloudWorkspace,
@@ -42,12 +43,7 @@ export async function PUT(request: Request) {
     return reply({ error: "Neplatný původ požadavku." }, 403);
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     return reply({ error: "Neplatný požadavek." }, 415);
-  const client = await serverSupabase();
-  const {
-    data: { user },
-    error: authError,
-  } = await client.auth.getUser();
-  if (!user || authError || user.is_anonymous)
+  if (!(await verifiedUser(await serverSupabase())))
     return reply({ error: "Přihlaste se znovu." }, 401);
   const reader = request.body?.getReader();
   if (!reader) return reply({ error: "Chybí data." }, 400);

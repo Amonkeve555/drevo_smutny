@@ -78,9 +78,12 @@ const tokens = users.map((u) =>
         sub: u.id,
         exp: Math.floor(Date.now() / 1000) + 3600,
         role: "authenticated",
+        email: u.email,
+        is_anonymous: false,
       }),
     ).toString("base64url"),
-    "fixture-signature",
+    // Must be valid base64url: auth-js getClaims decodes it before falling back to getUser.
+    Buffer.from("fixture-signature").toString("base64url"),
   ].join("."),
 );
 let recovery;
