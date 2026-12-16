@@ -113,7 +113,13 @@ export function MailListActions({
           aria-disabled={disabled}
           onClick={(event) => disabled && event.preventDefault()}
         >
-          {mailIcons.flag}
+          {priority ? (
+            <span className={`mail-priority-short ${priority}`}>
+              {priorityLabels[priority].slice(0, 3)}
+            </span>
+          ) : (
+            mailIcons.flag
+          )}
         </summary>
         <div
           className="mail-priority-options"
