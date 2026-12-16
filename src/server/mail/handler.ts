@@ -7,6 +7,8 @@ import {
   mailCommandSchema,
   markReplySent,
   mergeFetchedMail,
+  deleteMail,
+  deletedMailIds,
   providerLabel,
   replyEnvelope,
   type MailCommand,
@@ -246,6 +248,46 @@ export async function handleMailCommand(
       };
       return next;
     }
+    if (command.kind === "mail-delete") {
+      const mail = state.mails.find((item) => item.id === command.mailId);
+      if (!mail) throw new Error("Zpráva nebyla nalezena.");
+      // Checked first, so nothing is moved on the server for a message that must stay.
+      const next = deleteMail(state, mail.id);
+      if (command.trash) {
+        const credential = credentialList
+          .parse(await deps.credentials.read(scope))
+          .find((item) => item.mailboxId === mail.mailboxId);
+        if (!credential)
+          throw new Error(
+            "Schránka není připojená. Smažte zprávu jen z aplikace.",
+          );
+        let outcome: Awaited<ReturnType<MailReader["moveToTrash"]>>;
+        try {
+          outcome = await deps.reader.moveToTrash(
+            {
+              imapHost: credential.imapHost,
+              username: credential.username,
+              password: openMailSecret(
+                key,
+                scope.tenantId,
+                credential.mailboxId,
+                credential.secret,
+              ),
+            },
+            credential.mailboxId,
+            mail.id,
+          );
+        } catch (error) {
+          throw new Error(friendlyImapError(error));
+        }
+        if (outcome === "no-trash")
+          throw new Error(
+            "Schránka nemá složku Koš. Smažte zprávu jen z aplikace.",
+          );
+        report = { trash: outcome };
+      } else report = { trash: "skipped" };
+      return next;
+    }
     if (command.kind === "mail-send-resolve") {
       if (snapshot.role !== "owner")
         throw new Error("Výsledek odeslání potvrzuje vlastník firmy.");
@@ -390,7 +432,10 @@ export async function handleMailCommand(
       (box) => box.connection === "connected",
     );
     if (!connected.length) throw new Error("Není připojená žádná schránka.");
-    const known = new Set(state.mails.map((mail) => mail.id));
+    const known = new Set([
+      ...state.mails.map((mail) => mail.id),
+      ...deletedMailIds(state),
+    ]);
     const results = await Promise.all(
       connected.map(async (box) => {
         const credential = credentials.find((c) => c.mailboxId === box.id);

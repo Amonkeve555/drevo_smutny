@@ -60,8 +60,48 @@ export const mailCommandSchema = z.discriminatedUnion("kind", [
       outcome: z.enum(["sent", "failed"]),
     })
     .strict(),
+  z
+    .object({
+      kind: z.literal("mail-delete"),
+      mailId: z.string().regex(/^imap-[a-f0-9]{40}$/),
+      /** Also move the message to the mailbox's Trash folder. */
+      trash: z.boolean(),
+    })
+    .strict(),
 ]);
 export type MailCommand = z.infer<typeof mailCommandSchema>;
+
+/** Remembered so a deleted message is not synchronized again. */
+const DELETED_MEMORY = 1000;
+export function deletedMailIds(state: DemoState): string[] {
+  const value = (state as { deletedMailIds?: unknown }).deletedMailIds;
+  return Array.isArray(value)
+    ? value.filter((id): id is string => typeof id === "string")
+    : [];
+}
+
+/**
+ * Removes a synchronized message from Business Hub. Messages used by a calculation stay;
+ * later positional quote references are shifted so every quote keeps its message.
+ */
+export function deleteMail(state: DemoState, mailId: string): DemoState {
+  const index = state.mails.findIndex((mail) => mail.id === mailId);
+  if (index < 0) throw new Error("Zpráva nebyla nalezena.");
+  if (
+    state.quotes.some((quote) =>
+      quote.mailId ? quote.mailId === mailId : quote.mail === index,
+    )
+  )
+    throw new Error("Z e-mailu je vytvořená kalkulace, proto ho nelze smazat.");
+  return {
+    ...state,
+    mails: state.mails.filter((mail) => mail.id !== mailId),
+    quotes: state.quotes.map((quote) =>
+      quote.mail > index ? { ...quote, mail: quote.mail - 1 } : quote,
+    ),
+    deletedMailIds: [...deletedMailIds(state), mailId].slice(-DELETED_MEMORY),
+  } as DemoState;
+}
 
 const clip = (value: string, limit: number) =>
   value.length > limit ? `${value.slice(0, limit - 1)}…` : value;

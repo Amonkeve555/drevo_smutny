@@ -13,7 +13,10 @@ export type ImapSettings = {
   username: string;
   password: string;
 };
-/** Read-only mailbox access. Nothing is ever deleted, moved or flagged on the server. */
+/**
+ * Mailbox access. Synchronization is read-only; the only change ever made on the server is
+ * moving one message to Trash after a person confirmed deleting it.
+ */
 export interface MailReader {
   verify(settings: ImapSettings): Promise<void>;
   fetchRecent(
@@ -21,6 +24,12 @@ export interface MailReader {
     mailboxId: string,
     known: Set<string>,
   ): Promise<FetchedMail[]>;
+  /** Moves the message with this Business Hub id from INBOX to the Trash folder. */
+  moveToTrash(
+    settings: ImapSettings,
+    mailboxId: string,
+    mailId: string,
+  ): Promise<"moved" | "missing" | "no-trash">;
   /** Best-effort copy of a sent reply into the Sent folder. */
   appendSent(settings: ImapSettings, raw: Buffer): Promise<boolean>;
 }
@@ -30,6 +39,9 @@ export const SYNC_WINDOW_DAYS = 14;
 export const SYNC_CANDIDATES = 60;
 export const SYNC_DOWNLOADS = 20;
 const MAX_SOURCE_BYTES = 2_000_000;
+/** Deleting looks a little further back than syncing, for messages kept a while. */
+const TRASH_SEARCH_DAYS = 120;
+const TRASH_CANDIDATES = 3000;
 
 export function stableMailId(
   mailboxId: string,
@@ -141,6 +153,38 @@ export class ImapMailReader implements MailReader {
       if (!sent) return false;
       await client.append(sent.path, raw, ["\\Seen"]);
       return true;
+    } finally {
+      await client.logout().catch(() => client.close());
+    }
+  }
+  async moveToTrash(settings: ImapSettings, mailboxId: string, mailId: string) {
+    const client = await this.open(settings);
+    try {
+      const trash = (await client.list()).find(
+        (box) => box.specialUse === "\\Trash",
+      );
+      if (!trash) return "no-trash" as const;
+      const box = await client.mailboxOpen("INBOX");
+      const since = new Date(Date.now() - TRASH_SEARCH_DAYS * 86400000);
+      const found = (await client.search({ since }, { uid: true })) || [];
+      const candidates = found.slice(-TRASH_CANDIDATES);
+      if (!candidates.length) return "missing" as const;
+      const envelopes = await client.fetchAll(
+        candidates,
+        { uid: true, envelope: true },
+        { uid: true },
+      );
+      const match = envelopes.find(
+        (message) =>
+          stableMailId(
+            mailboxId,
+            message.envelope?.messageId,
+            `${box.uidValidity}:${message.uid}`,
+          ) === mailId,
+      );
+      if (!match) return "missing" as const;
+      await client.messageMove(String(match.uid), trash.path, { uid: true });
+      return "moved" as const;
     } finally {
       await client.logout().catch(() => client.close());
     }

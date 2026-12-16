@@ -84,3 +84,16 @@ export function needsAttention(mail: Mail) {
     ? isUnread(mail) || isInquiry(mail) || mailPriority(mail) !== null
     : true;
 }
+
+/** Splits "Name <address>" for display; the stored text stays as received. */
+export function senderParts(from: string) {
+  const match = from.match(/^\s*"?([^"<]*?)"?\s*<([^<>\s]+@[^<>\s]+)>\s*$/);
+  if (match)
+    return {
+      name: match[1].trim() || match[2],
+      address: match[2] as string | null,
+    };
+  return from.includes("@") && !from.includes(" ")
+    ? { name: from, address: from as string | null }
+    : { name: from, address: null as string | null };
+}

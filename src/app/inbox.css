@@ -200,8 +200,18 @@
   overflow-wrap: anywhere;
 }
 .workspace-root .mail-sender strong {
+  font-size: 15px;
+  font-weight: 650;
+}
+.workspace-root .mail-sender-label {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.workspace-root .mail-sender-address {
   font-size: 12px;
-  font-weight: 600;
+  color: var(--accent);
 }
 .workspace-root .mail-sender small {
   font-size: 10px;
@@ -566,6 +576,7 @@
   color: var(--muted);
 }
 .workspace-root .mail-triage label {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 6px;

@@ -372,6 +372,8 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
   let sendFails: unknown = null;
   const sends: { id: number; mailId: string; status: string; hash: string }[] =
     [];
+  const trashed: string[] = [];
+  let trashResult: "moved" | "missing" | "no-trash" = "moved";
   const deps = {
     key,
     persistence: {
@@ -456,6 +458,15 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
         assert.equal(settings.password, "app-heslo");
         if (verifyFails)
           throw Object.assign(new Error("x"), { authenticationFailed: true });
+      },
+      moveToTrash: async (
+        settings: { password: string },
+        _mailboxId: string,
+        mailId: string,
+      ) => {
+        assert.equal(settings.password, "app-heslo");
+        trashed.push(mailId);
+        return trashResult;
       },
       fetchRecent: async (
         settings: { password: string },
@@ -629,12 +640,50 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
   role = "viewer";
   assert.equal((await send(reviewed)).status, 403);
   role = "owner";
+  // Deleting: from the app only, then also to the server's Trash; never synced again.
+  role = "operator";
+  const sample = state.mails[0].id;
+  assert.equal(
+    (await send({ kind: "mail-delete", mailId: sample, trash: false })).status,
+    400,
+    "only synchronized messages",
+  );
+  trashResult = "no-trash";
+  response = await send({
+    kind: "mail-delete",
+    mailId: incoming.id,
+    trash: true,
+  });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /Koš/);
+  assert.ok(
+    state.mails.some((m) => m.id === incoming.id),
+    "kept on failure",
+  );
+  trashResult = "moved";
+  response = await send({
+    kind: "mail-delete",
+    mailId: incoming.id,
+    trash: true,
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).trash, "moved");
+  assert.deepEqual(trashed, [incoming.id, incoming.id]);
+  assert.ok(!state.mails.some((m) => m.id === incoming.id));
+  response = await send({ kind: "mail-sync" });
+  assert.equal((await response.json()).added, 0, "deleted mail stays deleted");
+  role = "viewer";
+  assert.equal(
+    (await send({ kind: "mail-delete", mailId: incoming.id, trash: false }))
+      .status,
+    403,
+  );
   // Disconnect (owner) removes the stored password but keeps messages.
   role = "owner";
   response = await send({ kind: "mail-disconnect", mailboxId });
   assert.equal(response.status, 200);
   assert.equal(stored.size, 0);
-  assert.equal(state.mails.length, count + 1);
+  assert.equal(state.mails.length, count);
   // Without the server key nothing can be connected.
   const noKey = await handleMailCommand(
     new Request("https://app.example/api/mail", {
