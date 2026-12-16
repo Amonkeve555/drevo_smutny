@@ -714,3 +714,103 @@
     transition: none;
   }
 }
+/* Conversation: every message in its own card, replies marked in orange. */
+.workspace-root .mail-thread-label {
+  margin: 4px 0 6px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.workspace-root .mail-thread {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.workspace-root .mail-thread-item {
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  padding: 10px 14px;
+}
+.workspace-root .mail-thread-item.reply {
+  border-left-color: var(--accent);
+  background: #fff8f3;
+}
+.workspace-root .mail-thread-item summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  cursor: pointer;
+  font-size: 12px;
+}
+.workspace-root .mail-thread-item summary span {
+  color: var(--muted);
+  justify-self: end;
+}
+.workspace-root .mail-thread-item summary small {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.workspace-root .mail-thread-item[open] summary small,
+.workspace-root .mail-thread-item details[open] summary small {
+  display: none;
+}
+.workspace-root .mail-thread-item .mail-body {
+  margin-top: 10px;
+  padding-top: 10px;
+}
+.workspace-root .mail-quote-toggle {
+  margin-top: 8px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.workspace-root .mail-quote-toggle:hover {
+  text-decoration: underline;
+  box-shadow: none;
+}
+.workspace-root .mail-quoted {
+  color: var(--muted);
+  border-left: 2px solid var(--line);
+  padding-left: 12px;
+}
+.workspace-root .mail-thread-count {
+  display: inline-block;
+  margin-left: 6px;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  text-align: center;
+  vertical-align: middle;
+}
+/* Desktop: the message list scrolls on its own next to the open message. */
+@media (min-width: 761px) {
+  .workspace-root .inbox-list {
+    position: sticky;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 32px);
+  }
+  .workspace-root .inbox-list ul {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

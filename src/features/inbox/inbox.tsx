@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useDemoRepository } from "@/demo/repository";
 import {
   approveDemoReply,
@@ -17,6 +17,12 @@ import { useAiConnection } from "@/features/ai/client";
 import { MailSyncButton } from "@/features/mail/sync-button";
 import { SendReply } from "@/features/mail/send-reply";
 import { MailListActions } from "@/features/mail/list-actions";
+import {
+  MailBody,
+  ThreadEntries,
+  threadTimeline,
+} from "@/features/mail/thread";
+import { mailThread, splitQuoted, threadSizes } from "@/domain/mail-thread";
 import { replyEnvelope } from "@/domain/mail-sync";
 import {
   isInquiry,
@@ -31,8 +37,7 @@ import {
 } from "@/domain/mail-flags";
 export function Inbox() {
   const repository = useDemoRepository(),
-    params = useSearchParams(),
-    router = useRouter();
+    params = useSearchParams();
   const recipientAddress = params.get("recipient") ?? undefined;
   const unassigned = params.get("unassigned") === "1";
   const todo = params.get("todo") === "1";
@@ -86,7 +91,12 @@ export function Inbox() {
     if (id) query.set("mail", id);
     setNotice("");
     setError("");
-    router.push("/inbox" + (query.size ? `?${query}` : ""), { scroll: false });
+    // Native history: switching messages never asks the server for the page again.
+    window.history.pushState(
+      null,
+      "",
+      "/inbox" + (query.size ? `?${query}` : ""),
+    );
   };
   // Opening a message marks it read once; "mark unread" then sticks while it stays open.
   const autoRead = useRef<string | null>(null);
@@ -239,6 +249,10 @@ export function Inbox() {
   const live = !!selected && !!replyEnvelope(repository.state, selected.id);
   const liveSent = live && !!selected?.sent;
   const sender = senderParts(selected?.from ?? "");
+  const timeline = selected
+    ? threadTimeline(mailThread(repository.state, selected.id), selected.id)
+    : { before: [], after: [] };
+  const threadSize = threadSizes(repository.state);
   const receivedAt = (selected as { receivedAt?: unknown } | undefined)
     ?.receivedAt;
   const received =
@@ -353,8 +367,20 @@ export function Inbox() {
                         </span>
                       )}
                     </span>
-                    <span className="mail-list-subject">{mail.subject}</span>
-                    <span className="mail-list-preview">{mail.body}</span>
+                    <span className="mail-list-subject">
+                      {mail.subject}
+                      {threadSize(mail) > 1 && (
+                        <span
+                          className="mail-thread-count"
+                          title="Zpráv v konverzaci"
+                        >
+                          {threadSize(mail)}
+                        </span>
+                      )}
+                    </span>
+                    <span className="mail-list-preview">
+                      {splitQuoted(mail.body).text}
+                    </span>
                     <span className="mail-provider">
                       <Icon index={1} />
                       {recipient(mail)}
@@ -391,6 +417,17 @@ export function Inbox() {
               <Button className="mail-back" onClick={() => navigate()}>
                 ← Zpět na zprávy
               </Button>
+              {timeline.before.length > 0 && (
+                <section aria-label="Dřívější zprávy v konverzaci">
+                  <p className="mail-thread-label">
+                    Dřívější zprávy v konverzaci
+                  </p>
+                  <ThreadEntries
+                    entries={timeline.before}
+                    onOpen={(id) => navigate(id)}
+                  />
+                </section>
+              )}
               <article
                 className="card mail-message"
                 aria-labelledby="mail-subject"
@@ -456,8 +493,17 @@ export function Inbox() {
                     </small>
                   </div>
                 </div>
-                <p className="mail-body">{selected.body}</p>
+                <MailBody key={selected.id} body={selected.body} />
               </article>
+              {timeline.after.length > 0 && (
+                <section aria-label="Další zprávy v konverzaci">
+                  <p className="mail-thread-label">Pokračování konverzace</p>
+                  <ThreadEntries
+                    entries={timeline.after}
+                    onOpen={(id) => navigate(id)}
+                  />
+                </section>
+              )}
               <section
                 className="card reply-card"
                 aria-labelledby="reply-title"
