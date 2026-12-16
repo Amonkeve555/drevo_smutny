@@ -9,6 +9,9 @@ import { applyInventoryCommand } from "../../src/domain/inventory";
 import { applyPurchaseCommand } from "../../src/domain/purchasing";
 import { applyStockEffects } from "../../src/domain/stock";
 import {
+  applyPatch,
+  diffState,
+  type StatePatch,
   applyTopLevelChanges,
   stableJson,
   stateChecksum,
@@ -37,13 +40,14 @@ test("partial saves send only changed sections and store the same state as a ful
     await login();
     const sent: Record<string, unknown>[] = [];
     const recording: BusinessRpc = (name, args) => {
-      if (
-        name === "save_team_workspace_changes" ||
-        name === "save_team_workspace"
-      )
+      if (name.startsWith("save_team_workspace"))
         sent.push({
           name,
-          keys: Object.keys((args?.changes ?? args?.payload) as object),
+          keys: [
+            ...Object.keys((args?.changes ?? args?.payload) as object),
+            ...Object.keys((args?.rows ?? {}) as object),
+          ],
+          size: JSON.stringify(args).length,
         });
       return rpc(name, args);
     };
@@ -89,7 +93,7 @@ test("partial saves send only changed sections and store the same state as a ful
       assert.equal(saved.error, false);
       assert.equal(saved.revision, w.revision + 1);
       assert.equal(sent.length, 1);
-      assert.equal(sent[0].name, "save_team_workspace_changes");
+      assert.equal(sent[0].name, "save_team_workspace_rows");
       const all = Object.keys(toAssistantRecords(next));
       assert.ok(
         (sent[0].keys as string[]).length < all.length,
@@ -161,7 +165,10 @@ test("without the partial-save function the full save is used", async () => {
     const names: string[] = [];
     const repo = new TeamRepository(async (name, args) => {
       names.push(name);
-      if (name === "save_team_workspace_changes")
+      if (
+        name === "save_team_workspace_rows" ||
+        name === "save_team_workspace_changes"
+      )
         return {
           data: null,
           error: { code: "PGRST202", message: "not found" },
@@ -178,7 +185,8 @@ test("without the partial-save function the full save is used", async () => {
     });
     const saved = await repo.save(w.revision, next, w, false, w.state);
     assert.equal(saved.error, false);
-    assert.deepEqual(names.slice(-2), [
+    assert.deepEqual(names.slice(-3), [
+      "save_team_workspace_rows",
       "save_team_workspace_changes",
       "save_team_workspace",
     ]);
@@ -239,7 +247,11 @@ test("browser commands receive only changed sections and merge them to the saved
   // The server got the stored state as the base and answered with a partial result.
   assert.ok(bases[0], "save received the stored base state");
   assert.equal(bodies[0].state, undefined);
-  assert.deepEqual(Object.keys(bodies[0].changes as object), ["purchases"]);
+  const patch = bodies[0].patch as StatePatch;
+  assert.deepEqual(
+    [...Object.keys(patch.set), ...Object.keys(patch.rows)],
+    ["purchases"],
+  );
   assert.equal(store.snapshot!.revision, 2);
   assert.equal(
     stableJson(store.snapshot!.state),
@@ -257,4 +269,120 @@ test("browser commands receive only changed sections and merge them to the saved
     stableJson(store.snapshot!.state),
     stableJson(demoSchema.parse(stored)),
   );
+});
+
+test("row patches carry only changed rows and rebuild the same arrays", () => {
+  const body = "x".repeat(200);
+  const base = {
+    mails: [
+      { id: "a", subject: "A", body },
+      { id: "b", subject: "B", body },
+      { id: "c", subject: "C", body },
+    ],
+    km: 1,
+  };
+  const next = {
+    mails: [
+      { id: "c", subject: "C", body },
+      { id: "a", subject: "A2", body },
+      { id: "d", subject: "D", body },
+    ],
+    km: 1,
+  };
+  const patch = diffState(base, next);
+  assert.deepEqual(patch.set, {});
+  assert.deepEqual(patch.rows.mails, {
+    key: "id",
+    order: ["c", "a", "d"],
+    upsert: [
+      { id: "a", subject: "A2", body },
+      { id: "d", subject: "D", body },
+    ],
+  });
+  assert.equal(stableJson(applyPatch(base, patch)), stableJson(next));
+  // Arrays without unique ids are sent whole.
+  const plain = diffState({ route: [0, 1] }, { route: [1, 0] });
+  assert.deepEqual(plain.set, { route: [1, 0] });
+  assert.throws(() =>
+    applyPatch(base, {
+      set: {},
+      rows: { mails: { key: "id", order: ["zzz"], upsert: [] } },
+      removed: [],
+    }),
+  );
+});
+
+test("one changed e-mail sends one row; the database rejects unknown or duplicate rows", async () => {
+  const { db, login, rpc } = await businessDb();
+  try {
+    await login();
+    const sent: { name: string; args: Record<string, unknown> }[] = [];
+    const repo = new TeamRepository((name, args) => {
+      if (name.startsWith("save_team_workspace"))
+        sent.push({ name, args: args ?? {} });
+      return rpc(name, args);
+    });
+    let w = await repo.load();
+    const target = w.state.mails[1].id!;
+    const next = structuredClone(w.state);
+    next.mails[1] = { ...next.mails[1], draft: "Upravený koncept odpovědi" };
+    const saved = await repo.save(w.revision, next, w, false, w.state);
+    assert.equal(saved.error, false);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].name, "save_team_workspace_rows");
+    const rows = sent[0].args.rows as Record<
+      string,
+      { upsert: Record<string, unknown>[] }
+    >;
+    assert.deepEqual(Object.keys(sent[0].args.changes as object), []);
+    assert.deepEqual(Object.keys(rows), ["reply_drafts"]);
+    assert.deepEqual(
+      rows.reply_drafts.upsert.map((d) => d.mail_id),
+      [target],
+    );
+    w = await repo.load();
+    assert.equal(w.state.mails[1].draft, "Upravený koncept odpovědi");
+    assert.equal(stableJson(w.state.mails[0]), stableJson(next.mails[0]));
+    const scope = {
+      expected_tenant: w.tenantId,
+      expected_selection: w.selectionVersion,
+      expected_revision: w.revision,
+    };
+    const ids = w.state.mails.map((m) => m.id!);
+    for (const bad of [
+      { key: "mail_id", order: [...ids, "missing"], upsert: [] },
+      { key: "mail_id", order: [ids[0], ids[0]], upsert: [] },
+      { key: "name", order: ids, upsert: [] },
+    ]) {
+      const result = await rpc("save_team_workspace_rows", {
+        ...scope,
+        changes: {},
+        rows: { reply_drafts: bad },
+      });
+      assert.ok(result.error, JSON.stringify(bad));
+    }
+    // A section cannot be both replaced and patched, and only known sections exist.
+    for (const rows of [{ remainder: { key: "id", order: [], upsert: [] } }]) {
+      const result = await rpc("save_team_workspace_rows", {
+        ...scope,
+        changes: {},
+        rows,
+      });
+      assert.match(
+        String((result.error as { message?: string })?.message),
+        /Invalid workspace changes/,
+      );
+    }
+    // Stale revision: nothing written.
+    const stale = await rpc("save_team_workspace_rows", {
+      ...scope,
+      expected_revision: w.revision - 1,
+      changes: {},
+      rows: {},
+    });
+    assert.equal(stale.data, null);
+    assert.equal((await repo.load()).revision, w.revision);
+  } finally {
+    await db.close();
+  }
 });
