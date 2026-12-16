@@ -1,0 +1,40 @@
+# Real mailboxes over IMAP (v0.13, read-first) — 2026-12-16
+
+The owner asked (2026-12-16) for companies to connect their **own existing mailbox through standard protocols** instead of provider-specific integrations: IMAP for reading now, SMTP for approved sending later. This slice implements reading only.
+
+## What it does
+
+- `/settings/mail` (Nastavení → Vlastní e-mailová schránka): the company owner enters address, optional label, IMAP server (suggested from the address domain), user name and an **app password**. The server verifies the login first and only then stores the mailbox.
+- Inbox toolbar: "Načíst nové e-maily" (owners and operators) downloads new messages from INBOX of every connected mailbox. Viewers can read only. With a connected mailbox the list shows newest first; fictional samples keep their order.
+- Disconnect (owner) marks the mailbox disconnected and deletes the stored password. Downloaded messages stay.
+
+Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-only open). No mail is sent. Microsoft 365/Outlook.com do not allow password IMAP logins and are not supported by this adapter.
+
+## Storage and secrets
+
+- Migration `20261216113000_mail_connections.sql`: `bh_mailboxes.connection` now allows `connected`; new private table `business_hub_private.mail_credentials` (no application grants, RLS on) keyed by tenant+mailbox with a cascading FK to `bh_mailboxes`. Removing the mailbox (or a sample reset) removes credentials.
+- The password is encrypted on the server with AES-256-GCM (`src/server/mail/secret.ts`), bound to tenant and mailbox via associated data. The key is `BUSINESS_HUB_MAIL_SECRET_KEY` (32 random bytes, base64) in the server environment only. Without the key the feature is visibly off and connect/sync are refused.
+- Fixed scoped RPCs: `save_mail_credential` and `delete_mail_credential` (owner), `read_mail_credentials` (owner/operator, returns ciphertext for the server), `mail_connection_status` (all members, no secret), `record_mail_sync` (owner/operator). Each checks company selection and role in the database.
+- Messages use the existing inbox records (`bh_mail_messages`) through the normal command path: same-origin, selection and revision CAS (`handleDemoCommand`). Ids are `imap-` + SHA-256 of mailbox and Message-ID (fallback UIDVALIDITY:UID), so repeated syncs never duplicate. New messages are appended; existing positions never change because older quotes still refer to messages by position.
+
+## Limits and safety
+
+- Server names must be public DNS names; every resolved address must be public unicast, and the connection goes to the checked address with the original name for TLS verification (no internal network access, no DNS rebinding). Only port 993 with TLS ≥ 1.2 and a valid certificate.
+- First sync looks back 14 days; each run checks the last 60 messages and downloads at most 20 new ones (max 2 MB source each). Bodies are clipped to 8,000 characters, subjects to 300. HTML-only mail is converted to plain text. Attachments are counted, not stored.
+- Company data has a 2 MB payload cap; synchronization stops adding messages at about 1.5 MB and says the store is full. Archiving old messages is future work.
+- Mail content is untrusted text: it is rendered as text, AI only drafts replies for human review, and nothing in a message can trigger an action.
+- Sync is user-initiated (no scheduler, no service-role key).
+
+## Verification
+
+- `tests/unit/mail-connections.test.ts`: encryption binding, host/address checks incl. rebinding, merge/dedup/clipping, database roles (owner/operator/viewer), two-company denial, stale selection, cascade on mailbox removal, and the command handler with a fake reader (wrong password, internal host, roles, stale revision, dedup, disconnect, missing key).
+- `tests/cloud/mail.spec.ts`: settings page and inbox link with the fake Supabase server; server refuses connect without the key; Axe.
+- Manual: `ImapMailReader` against a local Dovecot over TLS (Czech headers, HTML-only mail with attachment, wrong password, untrusted certificate, second run downloads nothing, server mailbox unchanged). Not yet tested against a real provider mailbox.
+
+## Rollout
+
+1. Install the migration on hosted Supabase (owner's OK) before merging.
+2. Set `BUSINESS_HUB_MAIL_SECRET_KEY` in Vercel (Production; Preview optional) and redeploy. Losing or changing the key makes stored passwords unreadable: mailboxes must then be reconnected.
+3. Owner connects a mailbox and runs a first sync.
+
+Next: SMTP sending of explicitly approved replies through the existing approval/outbox flow.

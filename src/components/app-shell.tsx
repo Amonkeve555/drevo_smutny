@@ -42,6 +42,11 @@ const pageCopy = {
     "E-maily",
     "Poptávky a odpovědi přehledně na jednom místě.",
   ],
+  "mail-settings": [
+    "NASTAVENÍ / INTEGRACE",
+    "E-mailové schránky",
+    "Připojte existující schránku firmy. Pošta se jen čte.",
+  ],
   "ai-settings": [
     "NASTAVENÍ / INTEGRACE",
     "Připojení AI",
@@ -118,6 +123,7 @@ export function AppShell({
     "settings",
     "suppliers",
     "ai-settings",
+    "mail-settings",
     "history",
     "actions",
     "documents",

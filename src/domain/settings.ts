@@ -48,34 +48,14 @@ export async function applySettingsCommand(
 }
 export const integrations = [
   {
-    id: "gmail",
-    name: "Gmail",
+    id: "mail",
+    name: "Vlastní e-mailová schránka",
     category: "E-maily",
-    description: "Poptávky a odpovědi v jedné schránce.",
+    description: "Seznam, Gmail, firemní hosting a další schránky přes IMAP.",
     detail:
-      "Připojení účtu zatím není dostupné. Ve schránce pracujete pouze s fiktivními zprávami.",
-    href: "/inbox",
-    label: "Otevřít ukázkovou schránku",
-  },
-  {
-    id: "outlook",
-    name: "Outlook",
-    category: "E-maily",
-    description: "Firemní pošta v pracovním prostoru.",
-    detail:
-      "Synchronizace ani odesílání nejsou připojené. Označení Outlook u zprávy je součástí ukázky.",
-    href: "/inbox",
-    label: "Otevřít ukázkovou schránku",
-  },
-  {
-    id: "seznam",
-    name: "Seznam Email",
-    category: "E-maily",
-    description: "Jedno místo pro další e-mailové účty.",
-    detail:
-      "Připojení účtu připravujeme. Aplikace se k vaší poště nepřihlašuje ani nic neodesílá.",
-    href: "/inbox",
-    label: "Otevřít ukázkovou schránku",
+      "Vlastník firmy připojí existující schránku pomocí hesla pro aplikace. Aplikace poštu jen čte, nic nemaže ani neodesílá.",
+    href: "/settings/mail",
+    label: "Nastavit schránky",
   },
   {
     id: "mapy",

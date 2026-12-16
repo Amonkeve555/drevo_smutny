@@ -105,15 +105,17 @@ export function Settings() {
             <div className="settings-card-heading">
               <span className="settings-category">{integration.category}</span>
               <span className="settings-badge">
-                {integration.id !== "ai"
-                  ? "Nepřipojeno"
-                  : !ai.status
-                    ? ai.error
-                      ? "Stav není dostupný"
-                      : "Ověřuji stav…"
-                    : ai.status.enabled
-                      ? "Místní AI ukázka aktivní"
-                      : "Živé připojení vypnuté"}
+                {integration.id === "mail"
+                  ? "Dostupné"
+                  : integration.id !== "ai"
+                    ? "Nepřipojeno"
+                    : !ai.status
+                      ? ai.error
+                        ? "Stav není dostupný"
+                        : "Ověřuji stav…"
+                      : ai.status.enabled
+                        ? "Místní AI ukázka aktivní"
+                        : "Živé připojení vypnuté"}
               </span>
             </div>
             <h4>{integration.name}</h4>

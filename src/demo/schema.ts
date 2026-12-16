@@ -17,7 +17,7 @@ export const mailboxSchema = z
     label: z.string().trim().min(1).max(200),
     address: z.email().max(320),
     provider: mailProviderSchema,
-    connection: z.literal("disconnected"),
+    connection: z.enum(["disconnected", "connected"]),
   })
   .strict();
 const mail = z

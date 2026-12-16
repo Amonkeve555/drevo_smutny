@@ -4,6 +4,10 @@
 
 The owner accepted the v0.11 real-data security gate, explicitly without backups (Free plan, no restore drill yet). Real data may be entered; accepted risks and what was verified are in [the sign-off](docs/SECURITY_SIGNOFF.md). Next milestone: v0.12 live AI.
 
+## Own mailboxes over IMAP (v0.13, read-first) — 2026-12-16
+
+The owner chose standard protocols over provider-specific integrations: a company connects its existing mailbox with IMAP and an app password (SMTP sending later). Owners connect/disconnect at Nastavení → E-mailové schránky; owners/operators load new mail into the inbox on demand. Read-only, deduplicated, password encrypted with a server-only key, public mail servers only. Microsoft 365/Outlook.com are not supported by password IMAP. See [mail connections](docs/MAIL_CONNECTIONS.md).
+
 ## Hosted AI over company data (v0.12, first slice) — 2026-12-15
 
 Signed-in members can ask the assistant about their selected company and get AI reply suggestions for inbox mails. Context is built server-side from the authorized workspace (supplier contacts, documents and credentials excluded); the model has no tools or web and cannot send, approve or change anything. Durable database limits (10/min per member, 300/day per company) with a metadata-only log; OpenRouter routing restricted to providers without data retention. Enabled by server env only. Web research, scoped tools and usage reporting remain later v0.12 work. See [AI connection](docs/AI_CONNECTION.md).

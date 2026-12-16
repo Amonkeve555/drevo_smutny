@@ -8,6 +8,7 @@ import type { SettingsCommand } from "@/domain/settings";
 import type { CatalogCommand } from "@/domain/catalog";
 import type { AssistantCommand } from "@/domain/assistant";
 import type { CaseCommand } from "@/domain/cases";
+import type { MailCommand } from "@/domain/mail-sync";
 export type CloudSnapshot = {
   selectionVersion?: number;
   role?: "owner" | "operator" | "viewer";
@@ -217,6 +218,82 @@ export class CloudStore {
           error instanceof Error ? error.message : "Data se nepodařilo uložit.";
         this.notify();
         return { state: null, error: this.error };
+      }
+    });
+    const completion = task.finally(() => {
+      this.pending--;
+      this.notify();
+    });
+    this.queue = completion;
+    return completion;
+  }
+  /**
+   * Mailbox commands talk to the mail server, so they get a longer timeout. Their errors
+   * (wrong password, server down) are shown to the user without locking the workspace.
+   */
+  executeMail(
+    command: MailCommand,
+  ): Promise<SaveResult & { report: Record<string, unknown> }> {
+    this.pending++;
+    this.notify();
+    const task = this.queue.then(async () => {
+      if (!this.snapshot || this.error)
+        return {
+          state: null,
+          error: this.error ?? "Data ještě nejsou načtena.",
+          report: {},
+        };
+      try {
+        const response = await this.fetcher("/api/mail", {
+          method: "POST",
+          signal: AbortSignal.timeout(65000),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            revision: this.snapshot.revision,
+            command,
+            scope: this.snapshot.selectionVersion
+              ? {
+                  tenantId: this.snapshot.tenantId,
+                  selectionVersion: this.snapshot.selectionVersion,
+                }
+              : undefined,
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok)
+          return {
+            state: null,
+            error:
+              response.status === 409
+                ? "Data se změnila v jiném okně. Obnovte stránku."
+                : typeof data.error === "string"
+                  ? data.error
+                  : "Akci se nepodařilo dokončit.",
+            report: {},
+          };
+        if (data.revision !== this.snapshot.revision + 1)
+          throw new Error("Neplatná verze uložených dat.");
+        const { state, revision, error, ...report } = data;
+        this.snapshot = {
+          ...this.snapshot,
+          revision,
+          state: demoSchema.parse(state),
+        };
+        this.notify();
+        return {
+          state: this.snapshot.state,
+          error: typeof error === "string" ? error : null,
+          report,
+        };
+      } catch (error) {
+        return {
+          state: null,
+          error:
+            error instanceof Error && error.name === "TimeoutError"
+              ? "Schránka neodpověděla včas. Zkuste to znovu."
+              : "Akci se nepodařilo dokončit. Obnovte stránku.",
+          report: {},
+        };
       }
     });
     const completion = task.finally(() => {
