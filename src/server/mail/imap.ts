@@ -31,12 +31,14 @@ export interface MailReader {
     settings: ImapSettings,
     mailboxId: string,
     mailId: string,
+    hint?: LocateHint,
   ): Promise<"moved" | "missing" | "no-trash">;
   /** Attachments of a message, from its structure (nothing is downloaded). */
   listAttachments(
     settings: ImapSettings,
     mailboxId: string,
     mailId: string,
+    hint?: LocateHint,
   ): Promise<MailAttachment[] | null>;
   /** One attachment as a stream; the connection closes when the stream ends. */
   downloadAttachment(
@@ -44,10 +46,14 @@ export interface MailReader {
     mailboxId: string,
     mailId: string,
     part: string,
+    hint?: LocateHint,
   ): Promise<AttachmentDownload | null>;
   /** Best-effort copy of a sent reply into the Sent folder. */
   appendSent(settings: ImapSettings, raw: Buffer): Promise<boolean>;
 }
+
+/** What Business Hub knows about a stored message, to find it fast on the server. */
+export type LocateHint = { messageId?: string; receivedAt?: string };
 
 export type SyncOptions = {
   /** Gmail only: skip the Promotions, Social, Updates and Forums tabs. */
@@ -227,42 +233,81 @@ export class ImapMailReader implements MailReader {
       await client.logout().catch(() => client.close());
     }
   }
-  /** Finds a message in INBOX by its Business Hub id (searching a bounded recent window). */
+  /**
+   * Finds a message in INBOX by its Business Hub id. Searches by Message-ID or
+   * around the received date first (fast on large mailboxes), then a bounded
+   * recent window.
+   */
   private async locate(
     client: ImapFlow,
     mailboxId: string,
     mailId: string,
     readOnly: boolean,
+    hint: LocateHint = {},
   ) {
     const box = await client.mailboxOpen("INBOX", { readOnly });
+    const match = async (uids: number[]) => {
+      if (!uids.length) return null;
+      const envelopes = await client.fetchAll(
+        uids,
+        { uid: true, envelope: true },
+        { uid: true },
+      );
+      return (
+        envelopes.find(
+          (message) =>
+            stableMailId(
+              mailboxId,
+              message.envelope?.messageId,
+              `${box.uidValidity}:${message.uid}`,
+            ) === mailId,
+        ) ?? null
+      );
+    };
+    const messageId = hint.messageId?.trim();
+    if (messageId && /^[^\s"\\]{1,300}$/.test(messageId)) {
+      const found = await match(
+        (
+          (await client.search(
+            { header: { "message-id": messageId } },
+            { uid: true },
+          )) || []
+        ).slice(-20),
+      );
+      if (found) return found;
+    }
+    const received = hint.receivedAt ? Date.parse(hint.receivedAt) : NaN;
+    if (Number.isFinite(received)) {
+      const found = await match(
+        (
+          (await client.search(
+            {
+              since: new Date(received - 2 * 86400000),
+              before: new Date(received + 2 * 86400000),
+            },
+            { uid: true },
+          )) || []
+        ).slice(-TRASH_CANDIDATES),
+      );
+      if (found) return found;
+    }
     const since = new Date(Date.now() - TRASH_SEARCH_DAYS * 86400000);
     const found = (await client.search({ since }, { uid: true })) || [];
-    const candidates = found.slice(-TRASH_CANDIDATES);
-    if (!candidates.length) return null;
-    const envelopes = await client.fetchAll(
-      candidates,
-      { uid: true, envelope: true },
-      { uid: true },
-    );
-    return (
-      envelopes.find(
-        (message) =>
-          stableMailId(
-            mailboxId,
-            message.envelope?.messageId,
-            `${box.uidValidity}:${message.uid}`,
-          ) === mailId,
-      ) ?? null
-    );
+    return match(found.slice(-TRASH_CANDIDATES));
   }
-  async moveToTrash(settings: ImapSettings, mailboxId: string, mailId: string) {
+  async moveToTrash(
+    settings: ImapSettings,
+    mailboxId: string,
+    mailId: string,
+    hint?: LocateHint,
+  ) {
     const client = await this.open(settings);
     try {
       const trash = (await client.list()).find(
         (box) => box.specialUse === "\\Trash",
       );
       if (!trash) return "no-trash" as const;
-      const match = await this.locate(client, mailboxId, mailId, false);
+      const match = await this.locate(client, mailboxId, mailId, false, hint);
       if (!match) return "missing" as const;
       await client.messageMove(String(match.uid), trash.path, { uid: true });
       return "moved" as const;
@@ -274,10 +319,11 @@ export class ImapMailReader implements MailReader {
     settings: ImapSettings,
     mailboxId: string,
     mailId: string,
+    hint?: LocateHint,
   ) {
     const client = await this.open(settings);
     try {
-      const match = await this.locate(client, mailboxId, mailId, true);
+      const match = await this.locate(client, mailboxId, mailId, true, hint);
       if (!match) return null;
       const message = await client.fetchOne(
         String(match.uid),
@@ -296,11 +342,12 @@ export class ImapMailReader implements MailReader {
     mailboxId: string,
     mailId: string,
     part: string,
+    hint?: LocateHint,
   ): Promise<AttachmentDownload | null> {
     const client = await this.open(settings);
     let streaming = false;
     try {
-      const match = await this.locate(client, mailboxId, mailId, true);
+      const match = await this.locate(client, mailboxId, mailId, true, hint);
       if (!match) return null;
       const message = await client.fetchOne(
         String(match.uid),

@@ -170,6 +170,18 @@ function contentDisposition(name: string) {
  * Attachments are read from the mailbox on request (never stored by Business Hub): without
  * `part` the list, with `part` the file as a forced download.
  */
+/** Stored Message-ID and received time help the IMAP server find a message fast. */
+function locateHint(mail: object) {
+  const { messageId, receivedAt } = mail as {
+    messageId?: unknown;
+    receivedAt?: unknown;
+  };
+  return {
+    ...(typeof messageId === "string" ? { messageId } : {}),
+    ...(typeof receivedAt === "string" ? { receivedAt } : {}),
+  };
+}
+
 export async function handleMailAttachment(
   request: Request,
   deps: MailDependencies,
@@ -230,6 +242,7 @@ export async function handleMailAttachment(
         settings,
         credential.mailboxId,
         mailId,
+        locateHint(mail),
       );
       if (!listed) return reply({ error: "Zpráva už ve schránce není." }, 404);
       return reply({ attachments: listed });
@@ -239,6 +252,7 @@ export async function handleMailAttachment(
       credential.mailboxId,
       mailId,
       part,
+      locateHint(mail),
     );
     if (!file) return reply({ error: "Příloha už ve schránce není." }, 404);
     // Untrusted content: always a download, never rendered by the browser.
@@ -402,6 +416,7 @@ export async function handleMailCommand(
             },
             credential.mailboxId,
             mail.id,
+            locateHint(mail),
           );
         } catch (error) {
           throw new Error(friendlyImapError(error));
