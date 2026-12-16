@@ -206,3 +206,51 @@ test("actual PostgreSQL RLS denies cross-tenant access, direct writes, revoked r
     await db.close();
   }
 });
+
+test("mail commands reload and retry once after another window saved; reply sends never retry", async () => {
+  let revision = 5;
+  const posts: { kind: string; revision: number }[] = [];
+  let loads = 0;
+  const store = new CloudStore(async (url, init) => {
+    if (!init?.method) {
+      loads++;
+      return Response.json({
+        tenantId: "tenant-a",
+        revision,
+        state: createDemoState(),
+      });
+    }
+    assert.equal(url, "/api/mail");
+    const body = JSON.parse(String(init.body));
+    posts.push({ kind: body.command.kind, revision: body.revision });
+    if (body.revision !== revision) return Response.json({}, { status: 409 });
+    return Response.json({ revision: ++revision, state: createDemoState() });
+  });
+  await store.load();
+  // Another window saves: this one is now one revision behind.
+  revision++;
+  const deleted = await store.executeMail({
+    kind: "mail-delete",
+    mailId: "imap-x",
+    trash: true,
+  });
+  assert.equal(deleted.error, null);
+  assert.deepEqual(posts, [
+    { kind: "mail-delete", revision: 5 },
+    { kind: "mail-delete", revision: 6 },
+  ]);
+  assert.equal(loads, 2);
+  assert.equal(store.snapshot?.revision, 7);
+  // A reviewed reply is not resent on newer data.
+  revision++;
+  posts.length = 0;
+  const sent = await store.executeMail({
+    kind: "mail-send",
+    mailId: "imap-x",
+    to: "a@example.cz",
+    subject: "Re: x",
+    body: "Dobrý den",
+  });
+  assert.match(sent.error ?? "", /jiném okně/);
+  assert.equal(posts.length, 1);
+});
