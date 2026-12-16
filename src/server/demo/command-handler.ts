@@ -3,9 +3,13 @@ import {
   workspaceScopeSchema,
   type WorkspaceScope,
 } from "@/domain/workspace-access";
-import type { DemoState } from "@/demo/schema";
+import { demoSchema, type DemoState } from "@/demo/schema";
 import { sameOrigin } from "@/server/supabase/config";
 import { applyStockEffects } from "@/domain/stock";
+import { stateChecksum, topLevelChanges } from "@/demo/state-changes";
+
+/** Browsers that can merge partial results send this header; others get the full state. */
+export const changesHeader = "x-business-hub-changes";
 
 export type DemoCommandSnapshot = {
   tenantId: string;
@@ -20,6 +24,8 @@ export interface DemoCommandPersistence {
     revision: number,
     state: DemoState,
     scope?: WorkspaceScope,
+    /** The stored state at `revision`, so persistence can write only what changed. */
+    options?: { base?: DemoState },
   ): Promise<{ revision: number | null; error: boolean; state?: DemoState }>;
 }
 export async function handleDemoCommand<Command>(
@@ -108,12 +114,23 @@ export async function handleDemoCommand<Command>(
     );
   }
   // A command that returns the very same state object changed nothing: no save, same revision.
+  const result = async (next: DemoState, revision: number) =>
+    request.headers.get(changesHeader) === "1"
+      ? reply({
+          ...topLevelChanges(current.data!.state, next),
+          // Same normalization the browser applies before it compares.
+          checksum: await stateChecksum(demoSchema.parse(next)),
+          revision,
+        })
+      : reply({ state: next, revision });
   if (options.skipUnchanged && state === current.data.state)
-    return reply({ state, revision: current.data.revision });
-  const saved = await persistence.save(parsed.revision, state, parsed.scope);
+    return result(state, current.data.revision);
+  const saved = await persistence.save(parsed.revision, state, parsed.scope, {
+    base: current.data.state,
+  });
   if (saved.error)
     return reply({ error: "Změnu se nepodařilo potvrdit." }, 503);
   if (saved.revision === null)
     return reply({ error: "Data se změnila. Obnovte stránku." }, 409);
-  return reply({ state: saved.state ?? state, revision: saved.revision });
+  return result(saved.state ?? state, saved.revision);
 }

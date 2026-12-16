@@ -40,7 +40,8 @@ export async function saveCloudWorkspace(
   revision: number,
   state: DemoState,
   scope?: WorkspaceScope,
-  reset = false,
+  /** `true` = reviewed reset; `{ base }` = the stored state, so only changes are sent. */
+  options: boolean | { base?: DemoState } = false,
 ) {
   if (!scope) return { revision: null, error: true };
   const client = await serverSupabase();
@@ -48,6 +49,7 @@ export async function saveCloudWorkspace(
     revision,
     state,
     scope,
-    reset,
+    options === true,
+    typeof options === "object" ? options.base : undefined,
   );
 }
