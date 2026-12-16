@@ -128,3 +128,38 @@ test("sender name and address are shown separately", async () => {
     address: null,
   });
 });
+
+test("deleting keeps quoted messages and shifts positional quote links", async () => {
+  const { deleteMail, deletedMailIds } =
+    await import("../../src/domain/mail-sync");
+  const base = createDemoState();
+  const extra = (id: string) => ({
+    ...base.mails[0],
+    id,
+    draft: "",
+    sent: false,
+  });
+  const index = base.mails.length;
+  const quote = (id: string, mail: number, mailId?: string) =>
+    ({
+      id,
+      mail,
+      ...(mailId ? { mailId } : {}),
+    }) as unknown as (typeof base.quotes)[number];
+  let state = {
+    ...base,
+    mails: [...base.mails, extra("imap-a"), extra("imap-b"), extra("imap-c")],
+    quotes: [quote("Q-ID", index + 2, "imap-c"), quote("Q-POS", index + 1)],
+  };
+  assert.throws(() => deleteMail(state, "imap-c"), /kalkulace/);
+  assert.throws(() => deleteMail(state, "imap-b"), /kalkulace/);
+  state = deleteMail(state, "imap-a");
+  assert.ok(!state.mails.some((mail) => mail.id === "imap-a"));
+  const moved = state.quotes.find((quote) => quote.id === "Q-POS")!;
+  assert.equal(
+    state.mails[moved.mail].id,
+    "imap-b",
+    "link follows its message",
+  );
+  assert.deepEqual(deletedMailIds(state), ["imap-a"]);
+});

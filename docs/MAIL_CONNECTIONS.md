@@ -33,14 +33,16 @@ Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-onl
 - First sync looks back 14 days; each run checks the last 60 messages and downloads at most 20 new ones (max 2 MB source each). Bodies are clipped to 8,000 characters, subjects to 300. HTML-only mail is converted to plain text. Attachments are counted, not stored.
 - Company data has a 2 MB payload cap; synchronization stops adding messages at about 1.5 MB and says the store is full. Archiving old messages is future work.
 - Mail content is untrusted text: it is rendered as text, AI only drafts replies for human review, and nothing in a message can trigger an action.
-- Sync and sending are user-initiated (no scheduler, no service-role key). No attachments are sent.
+- Sync runs on the button and automatically every 5 minutes while a workspace tab is visible (owner/operator; client timer, no server scheduler or service-role key). A sync with nothing new does not save. Sending is user-initiated. No attachments are sent.
+- Triage marks (read/unread, priority, "Je to poptávka") are message extras in Business Hub only. Real mail enters the pipeline only when marked as an inquiry or quoted.
+- Deleting (`mail-delete`, owner/operator, synchronized `imap-` messages only): removes the message from Business Hub and remembers its id in `deletedMailIds` (last 1,000) so it is not synced again. With `trash: true` the message is first located in INBOX (last 120 days, up to 3,000 messages, by stable id) and moved to the `\Trash` special-use folder; no Trash folder = refused, message already gone = app-only delete. Messages used by a calculation cannot be deleted.
 
 ## Verification
 
 - `tests/unit/mail-connections.test.ts`: encryption binding, host/address checks incl. rebinding, merge/dedup/clipping, database roles (owner/operator/viewer), two-company denial, stale selection, cascade on mailbox removal, and the command handler with a fake reader (wrong password, internal host, roles, stale revision, dedup, disconnect, missing key).
 - `tests/cloud/mail.spec.ts`: settings page and inbox link with the fake Supabase server; server refuses connect without the key; Axe.
 - `tests/unit/mail-smtp.test.ts`: real SMTP protocol against a local TLS `smtp-server` (login, exact bytes, Czech headers, threading, wrong password and rejected recipient = failed, untrusted certificate refused, uncertain classification). Unit/DB tests cover the send records, binding to reviewed content, retry/uncertain/resolve and roles. `tests/cloud/mailbox-reply.spec.ts` covers the dialog.
-- Manual: Sent-folder append against local Dovecot.
+- Manual: Sent-folder append and move-to-Trash (unknown id = missing, second move = missing) against local Dovecot.
 - Manual: `ImapMailReader` against a local Dovecot over TLS (Czech headers, HTML-only mail with attachment, wrong password, untrusted certificate, second run downloads nothing, server mailbox unchanged). Not yet tested against a real provider mailbox.
 
 ## Rollout
@@ -49,4 +51,4 @@ Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-onl
 2. Set `BUSINESS_HUB_MAIL_SECRET_KEY` in Vercel (Production; Preview optional) and redeploy. Losing or changing the key makes stored passwords unreadable: mailboxes must then be reconnected.
 3. Owner connects a mailbox and runs a first sync.
 
-Later: attachments, sending new (non-reply) messages, background sync.
+Later: attachments, sending new (non-reply) messages, server-side background sync without an open tab.

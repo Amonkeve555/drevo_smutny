@@ -576,6 +576,7 @@
   color: var(--muted);
 }
 .workspace-root .mail-triage label {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 6px;

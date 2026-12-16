@@ -1,0 +1,66 @@
+"use client";
+import { useRef, useState } from "react";
+import { Button } from "@/components/ui";
+import { useDemoRepository } from "@/demo/repository";
+
+/** Delete a synchronized message: from Business Hub only, or also to the mailbox's Trash. */
+export function DeleteMail({
+  mailId,
+  provider,
+  onResult,
+}: {
+  mailId: string;
+  provider: string;
+  onResult(result: { error?: string; notice?: string }): void;
+}) {
+  const repository = useDemoRepository();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [pending, setPending] = useState(false);
+  if (!repository.cloud) return null;
+  const run = async (trash: boolean) => {
+    dialog.current?.close();
+    setPending(true);
+    const result = await repository.executeMail({
+      kind: "mail-delete",
+      mailId,
+      trash,
+    });
+    setPending(false);
+    if (result.error) return onResult({ error: result.error });
+    onResult({
+      notice: !trash
+        ? "E-mail je smazaný z aplikace. Ve schránce zůstal."
+        : result.report.trash === "missing"
+          ? "E-mail je smazaný z aplikace. Ve schránce už nebyl."
+          : `E-mail je smazaný z aplikace a přesunutý do koše (${provider}).`,
+    });
+  };
+  return (
+    <>
+      <Button
+        disabled={pending || repository.readOnly || !!repository.error}
+        onClick={() => dialog.current?.showModal()}
+      >
+        {pending ? "Mažu…" : "Smazat"}
+      </Button>
+      <dialog
+        ref={dialog}
+        className="mail-send-dialog"
+        aria-labelledby="mail-delete-title"
+      >
+        <h2 id="mail-delete-title">Smazat e-mail?</h2>
+        <p>
+          Smazaný e-mail se už znovu nenačte. Ze schránky ho můžete přesunout do
+          koše, odkud ho lze ještě obnovit.
+        </p>
+        <div className="actions">
+          <Button onClick={() => dialog.current?.close()}>Zrušit</Button>
+          <Button onClick={() => void run(false)}>Smazat jen z aplikace</Button>
+          <Button primary onClick={() => void run(true)}>
+            Smazat i ze schránky (do koše)
+          </Button>
+        </div>
+      </dialog>
+    </>
+  );
+}

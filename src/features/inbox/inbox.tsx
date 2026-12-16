@@ -16,6 +16,7 @@ import { Icon } from "@/components/icon";
 import { useAiConnection } from "@/features/ai/client";
 import { MailSyncButton } from "@/features/mail/sync-button";
 import { SendReply } from "@/features/mail/send-reply";
+import { DeleteMail } from "@/features/mail/delete-mail";
 import { replyEnvelope } from "@/domain/mail-sync";
 import {
   isInquiry,
@@ -431,6 +432,18 @@ export function Inbox() {
                     >
                       Označit jako nepřečtené
                     </Button>
+                  )}
+                  {isRealMail(selected) && (
+                    <DeleteMail
+                      key={selected.id}
+                      mailId={selected.id}
+                      provider={selected.provider}
+                      onResult={(result) => {
+                        setError(result.error ?? "");
+                        setNotice(result.notice ?? "");
+                        if (!result.error) navigate();
+                      }}
+                    />
                   )}
                 </div>
                 <h2 ref={subject} id="mail-subject" tabIndex={-1}>
