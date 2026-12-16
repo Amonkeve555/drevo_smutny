@@ -183,3 +183,29 @@ test("list filters combine priority, read, handled and inquiry", () => {
   assert.deepEqual(ids({ inquiry: "no", read: "read" }), ["imap-b", "imap-c"]);
   assert.equal(activeFilterCount({ read: "all", inquiry: "yes" }), 1);
 });
+
+test("search finds subject or sender, without case or diacritics", () => {
+  const base = createDemoState().mails[0];
+  const mails = [
+    {
+      ...base,
+      id: "imap-a",
+      subject: "Poptávka modřín",
+      from: "Jana <jana@x.cz>",
+    },
+    {
+      ...base,
+      id: "imap-b",
+      subject: "Faktura",
+      from: "Dřevo Smutný <info@smutny.cz>",
+    },
+  ] as unknown as (typeof base)[];
+  const ids = (search: string) =>
+    filterMails(mails, { search }).map((mail) => mail.id);
+  assert.deepEqual(ids("modrin"), ["imap-a"]);
+  assert.deepEqual(ids("SMUTNY"), ["imap-b"]);
+  assert.deepEqual(ids("info@smutny"), ["imap-b"]);
+  assert.deepEqual(ids("faktura drevo"), ["imap-b"]);
+  assert.deepEqual(ids("  "), ["imap-a", "imap-b"]);
+  assert.deepEqual(ids("nic"), []);
+});

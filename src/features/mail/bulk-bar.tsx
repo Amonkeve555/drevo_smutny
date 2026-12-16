@@ -47,9 +47,21 @@ export function MailFiltersBar({
   filters: MailFilters;
   onChange(filters: MailFilters): void;
 }) {
-  const active = Object.values(filters).some((value) => value !== "all");
+  const active = Object.values(filters).some(
+    (value) => value && value !== "all",
+  );
   return (
     <div className="mail-filters" role="group" aria-label="Filtry zpráv">
+      <input
+        type="search"
+        className="mail-search"
+        aria-label="Hledat podle předmětu nebo odesílatele"
+        placeholder="Hledat předmět nebo odesílatele…"
+        value={filters.search ?? ""}
+        onChange={(event) =>
+          onChange({ ...filters, search: event.target.value })
+        }
+      />
       {(Object.keys(filterOptions) as (keyof typeof filterOptions)[]).map(
         (key) => (
           <select
@@ -79,6 +91,7 @@ export function MailFiltersBar({
               read: "all",
               handled: "all",
               inquiry: "all",
+              search: "",
             })
           }
         >

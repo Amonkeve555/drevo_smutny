@@ -105,9 +105,21 @@ export type MailFilters = {
   /** Handled = a reply was sent. */
   handled?: "all" | "open" | "done";
   inquiry?: "all" | "yes" | "no";
+  /** Free text matched against the subject and the sender (name or address). */
+  search?: string;
 };
+/** Lower case without diacritics, so "smutny" finds "Smutný". */
+const fold = (text: string) =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 export function filterMails<T extends Mail>(mails: T[], filters: MailFilters) {
+  const words = fold(filters.search ?? "")
+    .split(/\s+/)
+    .filter(Boolean);
   return mails.filter((mail) => {
+    if (words.length) {
+      const haystack = fold(`${mail.subject} ${mail.from}`);
+      if (!words.every((word) => haystack.includes(word))) return false;
+    }
     const priority = mailPriority(mail);
     if (filters.priority && filters.priority !== "all") {
       if (
