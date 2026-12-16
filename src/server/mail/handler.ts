@@ -11,6 +11,7 @@ import {
   setGmailPrimaryOnly,
   storedAttachments,
   deleteMail,
+  deleteConversation,
   deletedMailIds,
   providerLabel,
   replyEnvelope,
@@ -392,7 +393,52 @@ export async function handleMailCommand(
       const mail = state.mails.find((item) => item.id === command.mailId);
       if (!mail) throw new Error("Zpráva nebyla nalezena.");
       // Checked first, so nothing is moved on the server for a message that must stay.
-      const next = deleteMail(state, mail.id);
+      const conversation = command.conversation
+        ? deleteConversation(state, mail.id)
+        : null;
+      const next = conversation
+        ? conversation.state
+        : deleteMail(state, mail.id);
+      if (command.trash && conversation) {
+        const credential = credentialList
+          .parse(await deps.credentials.read(scope))
+          .find((item) => item.mailboxId === mail.mailboxId);
+        if (!credential)
+          throw new Error(
+            "Schránka není připojená. Smažte zprávu jen z aplikace.",
+          );
+        let outcome: Awaited<ReturnType<MailReader["moveConversationToTrash"]>>;
+        try {
+          outcome = await deps.reader.moveConversationToTrash(
+            {
+              imapHost: credential.imapHost,
+              username: credential.username,
+              password: openMailSecret(
+                key,
+                scope.tenantId,
+                credential.mailboxId,
+                credential.secret,
+              ),
+            },
+            credential.mailboxId,
+            conversation.deleted
+              .filter((item) => item.mailboxId === credential.mailboxId)
+              .map((item) => ({ mailId: item.id, hint: locateHint(item) })),
+          );
+        } catch (error) {
+          throw new Error(friendlyImapError(error));
+        }
+        if (outcome === "no-trash")
+          throw new Error(
+            "Schránka nemá složku Koš. Smažte zprávu jen z aplikace.",
+          );
+        report = {
+          trash: outcome.moved ? "moved" : "missing",
+          deleted: conversation.deleted.length,
+          moved: outcome.moved,
+        };
+        return next;
+      }
       if (command.trash) {
         const credential = credentialList
           .parse(await deps.credentials.read(scope))
@@ -426,7 +472,11 @@ export async function handleMailCommand(
             "Schránka nemá složku Koš. Smažte zprávu jen z aplikace.",
           );
         report = { trash: outcome };
-      } else report = { trash: "skipped" };
+      } else
+        report = {
+          trash: "skipped",
+          ...(conversation ? { deleted: conversation.deleted.length } : {}),
+        };
       return next;
     }
     if (command.kind === "mail-send-resolve") {
@@ -629,11 +679,13 @@ export async function handleMailCommand(
     );
     let next = state,
       added = 0,
+      skipped = 0,
       full = false;
     for (const result of results) {
       const merged = mergeFetchedMail(next, result.mailboxId, result.fetched);
       next = merged.state;
       added += merged.added;
+      skipped += merged.skipped;
       full ||= merged.full;
     }
     const summary = results.map(({ mailboxId, error }) => ({
@@ -646,7 +698,8 @@ export async function handleMailCommand(
     };
     report = { added, full, results: summary };
     // Nothing new: keep the saved revision so open windows are not made stale.
-    return added ? next : state;
+    // Skipped older messages of deleted conversations are saved as deleted too.
+    return added || skipped ? next : state;
   };
   const response = await handleDemoCommand(
     request,

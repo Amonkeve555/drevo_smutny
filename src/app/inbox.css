@@ -608,7 +608,7 @@
 .workspace-root .mail-row-actions {
   position: absolute;
   right: 10px;
-  bottom: 12px;
+  top: 8px;
   display: flex;
   gap: 2px;
   padding: 2px;
@@ -619,7 +619,7 @@
   transition: opacity 0.15s;
 }
 .workspace-root .mail-list-row:hover .mail-row-actions,
-.workspace-root .mail-row-actions:focus-within,
+.workspace-root .mail-row-actions:has(:focus-visible),
 .workspace-root .mail-list-row:has(.mail-list-item.selected) .mail-row-actions,
 .workspace-root .mail-row-actions:has(details[open]) {
   opacity: 1;
@@ -873,4 +873,8 @@
   margin: 8px 0 0;
   font-size: 12px;
   color: var(--muted);
+}
+
+.workspace-root .mail-delete-conversation {
+  margin: 0.25rem 0 1rem;
 }
