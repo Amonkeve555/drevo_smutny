@@ -343,11 +343,15 @@ export function Inbox() {
       <div className="inbox-layout" data-detail={explicit}>
         <div className="card inbox-list">
           <div className="inbox-list-heading">
-            {messages.length > 0 && (
-              <label className="mail-check" title="Vybrat vše">
+            <h2>Zprávy</h2>
+            <span>{messages.length}</span>
+          </div>
+          <MailFiltersBar filters={filters} onChange={setFilters} />
+          {messages.length > 0 && (
+            <label className="mail-check-all">
+              <span className="mail-check">
                 <input
                   type="checkbox"
-                  aria-label="Vybrat všechny zobrazené zprávy"
                   checked={allChecked}
                   ref={(input) => {
                     if (input)
@@ -362,12 +366,10 @@ export function Inbox() {
                   }}
                 />
                 <span aria-hidden="true" />
-              </label>
-            )}
-            <h2>Zprávy</h2>
-            <span>{messages.length}</span>
-          </div>
-          <MailFiltersBar filters={filters} onChange={setFilters} />
+              </span>
+              Označit vše
+            </label>
+          )}
           {checkedMails.length > 0 && (
             <MailBulkBar
               selected={checkedMails}
