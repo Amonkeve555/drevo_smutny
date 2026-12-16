@@ -34,6 +34,8 @@ for (const name of [
   "20261214183616_catalog_editing.sql",
   "20261214200116_quote_catalog_goods.sql",
   "20261215082901_stock_movements.sql",
+  "20261215181819_ai_requests.sql",
+  "20261216112457_mail_connections.sql",
 ]) {
   await db.exec(
     await readFile(
@@ -294,6 +296,20 @@ createServer(async (req, res) => {
     ],
     switch_team: ["expected_tenant", "expected_selection", "target_tenant"],
     accept_team_invite: ["token_hash"],
+    save_mail_credential: [
+      "expected_tenant",
+      "expected_selection",
+      "mailbox",
+      "settings",
+    ],
+    read_mail_credentials: ["expected_tenant", "expected_selection"],
+    mail_connection_status: ["expected_tenant", "expected_selection"],
+    record_mail_sync: ["expected_tenant", "expected_selection", "results"],
+    delete_mail_credential: [
+      "expected_tenant",
+      "expected_selection",
+      "mailbox",
+    ],
   };
   if (scopedKeys[name])
     signatures[name] = scopedKeys[name].map((_, i) => `$${i + 1}`).join(",");
@@ -323,7 +339,7 @@ createServer(async (req, res) => {
       await tx.exec("set local role authenticated");
       const args = scopedKeys[name]
         ? scopedKeys[name].map((k) =>
-            ["payload", "command"].includes(k)
+            ["payload", "command", "settings", "results"].includes(k)
               ? JSON.stringify(body[k])
               : (body[k] ?? null),
           )

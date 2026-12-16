@@ -9,6 +9,7 @@ import { Today } from "./today";
 import { Pipeline } from "./pipeline";
 import { Inbox } from "@/features/inbox/inbox";
 import { AiSettings } from "@/features/ai/settings";
+import { MailSettings } from "@/features/mail/mail-settings";
 import { Assistant } from "./assistant";
 import { Settings } from "@/features/settings/settings";
 import { Suppliers } from "@/features/settings/suppliers";
@@ -128,6 +129,8 @@ export function Workspace({
               <CaseWorkspace quoteId={quoteId} />
             ) : section === "inbox" ? (
               <Inbox />
+            ) : section === "mail-settings" ? (
+              <MailSettings />
             ) : section === "ai-settings" ? (
               <AiSettings />
             ) : (

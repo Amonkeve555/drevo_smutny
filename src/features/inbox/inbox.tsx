@@ -14,6 +14,7 @@ import { caseHref } from "@/demo/case-adapter";
 import { Button } from "@/components/ui";
 import { Icon } from "@/components/icon";
 import { useAiConnection } from "@/features/ai/client";
+import { MailSyncButton } from "@/features/mail/sync-button";
 export function Inbox() {
   const repository = useDemoRepository(),
     params = useSearchParams(),
@@ -21,11 +22,16 @@ export function Inbox() {
   const recipientAddress = params.get("recipient") ?? undefined;
   const unassigned = params.get("unassigned") === "1";
   const addresses = inboxRecipients(repository.state);
-  const messages = filterRecipientMails(
+  const filtered = filterRecipientMails(
     repository.state,
     recipientAddress,
     unassigned,
   );
+  // Real mailboxes: newest message first. Fictional samples keep their order.
+  const realMail = (repository.state.mailboxes ?? []).some(
+    (box) => box.connection === "connected",
+  );
+  const messages = realMail ? [...filtered].reverse() : filtered;
   const recipient = (mail: (typeof repository.state.mails)[number]) =>
     mailRecipient(repository.state, mail) ?? "Adresa není přiřazena";
   const requested = params.get("mail");
@@ -178,10 +184,14 @@ export function Inbox() {
             </Button>
           )}
         </div>
-        <span className="inbox-demo-label">
-          <span />
-          Ukázková schránka
-        </span>
+        {repository.cloud ? (
+          <MailSyncButton />
+        ) : (
+          <span className="inbox-demo-label">
+            <span />
+            Ukázková schránka
+          </span>
+        )}
       </div>
       <div className="inbox-layout" data-detail={explicit}>
         <div className="card inbox-list">

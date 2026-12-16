@@ -18,6 +18,7 @@ import { applyOrderCommand, type OrderCommand } from "@/domain/orders";
 import { applyCatalogCommand, type CatalogCommand } from "@/domain/catalog";
 import { applySettingsCommand, type SettingsCommand } from "@/domain/settings";
 import { applyCaseCommand, type CaseCommand } from "@/domain/cases";
+import type { MailCommand } from "@/domain/mail-sync";
 import { applyStockEffects } from "@/domain/stock";
 import {
   applyAssistantCommand,
@@ -108,6 +109,14 @@ export function useDemoRepository() {
         : updateDemoSnapshot((state) => applyCatalogCommand(state, command)),
     executeSettings: async (command: SettingsCommand) =>
       cloud ? cloud.executeSettings(command) : updateSettingsSnapshot(command),
+    executeMail: async (command: MailCommand) =>
+      cloud
+        ? cloud.executeMail(command)
+        : {
+            state: null,
+            error: "Připojení e-mailu je dostupné jen v cloudové verzi.",
+            report: {} as Record<string, unknown>,
+          },
     executeCase: async (command: CaseCommand) =>
       cloud
         ? cloud.executeCase(command)
