@@ -18,6 +18,7 @@ import { MailSyncButton } from "@/features/mail/sync-button";
 import { SendReply } from "@/features/mail/send-reply";
 import { MailListActions } from "@/features/mail/list-actions";
 import { MailAttachments } from "@/features/mail/attachments";
+import { MailBulkBar, MailFiltersBar } from "@/features/mail/bulk-bar";
 import {
   MailBody,
   ThreadEntries,
@@ -28,9 +29,11 @@ import { replyEnvelope } from "@/domain/mail-sync";
 import {
   isInquiry,
   isRealMail,
+  filterMails,
   isUnread,
   mailPriority,
   markMailRead,
+  type MailFilters,
   priorityLabels,
   senderParts,
   setMailInquiry,
@@ -59,7 +62,20 @@ export function Inbox() {
   const visible = filtered.filter((mail) => !hidden.has(mail.id));
   // Sorted by when the message arrived, so older mail loaded later goes down the list.
   const ordered = realMail ? newestFirst(visible) : visible;
-  const messages = todo ? todoMails(ordered) : ordered;
+  const [filters, setFilters] = useState<MailFilters>({});
+  const messages = filterMails(todo ? todoMails(ordered) : ordered, filters);
+  // Ticked rows for bulk actions; only ones still shown count.
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const checkedMails = messages.filter((mail) => checked.has(mail.id));
+  const allChecked =
+    messages.length > 0 && checkedMails.length === messages.length;
+  const toggleChecked = (id: string, on: boolean) =>
+    setChecked((previous) => {
+      const next = new Set(previous);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   const recipient = (mail: (typeof repository.state.mails)[number]) =>
     mailRecipient(repository.state, mail) ?? "Adresa není přiřazena";
   const requested = params.get("mail");
@@ -327,9 +343,52 @@ export function Inbox() {
       <div className="inbox-layout" data-detail={explicit}>
         <div className="card inbox-list">
           <div className="inbox-list-heading">
+            {messages.length > 0 && (
+              <label className="mail-check" title="Vybrat vše">
+                <input
+                  type="checkbox"
+                  aria-label="Vybrat všechny zobrazené zprávy"
+                  checked={allChecked}
+                  ref={(input) => {
+                    if (input)
+                      input.indeterminate =
+                        checkedMails.length > 0 && !allChecked;
+                  }}
+                  onChange={(event) => {
+                    const on = event.target.checked;
+                    setChecked(
+                      on ? new Set(messages.map((mail) => mail.id)) : new Set(),
+                    );
+                  }}
+                />
+                <span aria-hidden="true" />
+              </label>
+            )}
             <h2>Zprávy</h2>
             <span>{messages.length}</span>
           </div>
+          <MailFiltersBar filters={filters} onChange={setFilters} />
+          {checkedMails.length > 0 && (
+            <MailBulkBar
+              selected={checkedMails}
+              onClear={() => setChecked(new Set())}
+              onDeleteStart={(ids) => {
+                setHidden((previous) => new Set([...previous, ...ids]));
+                if (selected && ids.includes(selected.id)) navigate();
+              }}
+              onResult={(result) => {
+                if (result.error)
+                  setHidden((previous) => {
+                    const next = new Set(previous);
+                    for (const mail of checkedMails) next.delete(mail.id);
+                    return next;
+                  });
+                setListError(result.error ?? "");
+                setError(result.error ?? "");
+                setNotice(result.notice ?? "");
+              }}
+            />
+          )}
           {listError && (
             <p className="inbox-feedback error" role="alert">
               {listError}
@@ -340,8 +399,20 @@ export function Inbox() {
               {messages.map((mail) => (
                 <li
                   key={mail.id}
-                  className={`mail-list-row${isUnread(mail) ? " unread" : ""}`}
+                  className={`mail-list-row${isUnread(mail) ? " unread" : ""}${checked.has(mail.id) ? " checked" : ""}`}
                 >
+                  <label className="mail-check mail-row-check">
+                    <input
+                      type="checkbox"
+                      aria-label={`Vybrat: ${mail.subject}`}
+                      checked={checked.has(mail.id)}
+                      onChange={(event) => {
+                        const on = event.target.checked;
+                        toggleChecked(mail.id, on);
+                      }}
+                    />
+                    <span aria-hidden="true" />
+                  </label>
                   <button
                     className={`mail-list-item${selected?.id === mail.id ? " selected" : ""}${isUnread(mail) ? " unread" : ""}`}
                     aria-pressed={selected?.id === mail.id}
@@ -487,9 +558,11 @@ export function Inbox() {
                 </div>
                 {isRealMail(selected) && (
                   <div className="mail-triage">
-                    <label>
+                    <label className="mail-settings-option">
                       <input
                         type="checkbox"
+                        role="switch"
+                        className="mail-switch-input"
                         disabled={repository.readOnly || !!repository.error}
                         checked={isInquiry(selected)}
                         onChange={(event) => {
@@ -499,7 +572,8 @@ export function Inbox() {
                             setMailInquiry(state, selected.id, inquiry),
                           );
                         }}
-                      />{" "}
+                      />
+                      <span className="mail-switch" aria-hidden="true" />
                       Je to poptávka
                     </label>
                   </div>

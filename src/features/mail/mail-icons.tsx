@@ -32,5 +32,7 @@ export const mailIcons = {
   envelope: svg("M3 6h18v12H3z M3 7l9 6 9-6"),
   envelopeOpen: svg("M3 10l9-6 9 6v9H3z M3 10l9 6 9-6"),
   flag: svg("M5 21V4 M5 4h11l-2 4 2 4H5"),
+  /** Inquiry: a price tag. */
+  inquiry: svg("M3 12V4h8l10 10-8 8L3 12z M7.5 7.5a1 1 0 1 0 0.01 0"),
   trash: svg("M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6"),
 };

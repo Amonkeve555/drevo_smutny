@@ -50,7 +50,9 @@ test("marking real mail as an inquiry saves, also after another window saved", a
 
   const toggle = page.getByLabel("Je to poptávka");
   await expect(toggle).not.toBeChecked();
-  await toggle.click();
+  // The switch is drawn over the real checkbox, so click it like a person would.
+  const switchLabel = page.locator(".mail-triage label");
+  await switchLabel.click();
   await expect(toggle).toBeChecked();
   await page.reload();
   await expect(page.getByLabel("Je to poptávka")).toBeChecked();
@@ -68,7 +70,7 @@ test("marking real mail as an inquiry saves, also after another window saved", a
     },
   });
   expect(other.status()).toBe(200);
-  await page.getByLabel("Je to poptávka").click();
+  await switchLabel.click();
   await expect(page.getByLabel("Je to poptávka")).not.toBeChecked();
   await expect(page.locator(".inbox-feedback.error")).toHaveCount(0);
   const after = await (await page.request.get("/api/workspace")).json();
