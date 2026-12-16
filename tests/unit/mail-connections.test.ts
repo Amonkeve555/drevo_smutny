@@ -489,6 +489,11 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
             }
           : null;
       },
+      moveConversationToTrash: async (
+        _settings: unknown,
+        _mailboxId: string,
+        targets: { mailId: string }[],
+      ) => ({ moved: targets.length, missing: 0 }),
       moveToTrash: async (
         settings: { password: string },
         _mailboxId: string,

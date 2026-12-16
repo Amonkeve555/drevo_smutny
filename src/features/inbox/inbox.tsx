@@ -57,7 +57,8 @@ export function Inbox() {
   // A failed delete is reported next to the list, where the person clicked.
   const [listError, setListError] = useState("");
   const visible = filtered.filter((mail) => !hidden.has(mail.id));
-  const ordered = realMail ? [...visible].reverse() : visible;
+  // Sorted by when the message arrived, so older mail loaded later goes down the list.
+  const ordered = realMail ? newestFirst(visible) : visible;
   const messages = todo ? todoMails(ordered) : ordered;
   const recipient = (mail: (typeof repository.state.mails)[number]) =>
     mailRecipient(repository.state, mail) ?? "Adresa není přiřazena";
@@ -399,11 +400,17 @@ export function Inbox() {
                   </button>
                   <MailListActions
                     mail={mail}
+                    conversationSize={threadSize(mail)}
                     onResult={(result) => {
                       if (result.error)
                         setHidden((previous) => {
                           const next = new Set(previous);
                           next.delete(mail.id);
+                          for (const item of mailThread(
+                            repository.state,
+                            mail.id,
+                          ))
+                            next.delete(item.id);
                           return next;
                         });
                       setListError(
@@ -414,8 +421,17 @@ export function Inbox() {
                       setError(result.error ?? "");
                       setNotice(result.notice ?? "");
                     }}
-                    onDeleteStart={() => {
-                      setHidden((previous) => new Set(previous).add(mail.id));
+                    onDeleteStart={(conversation) => {
+                      setHidden((previous) => {
+                        const next = new Set(previous).add(mail.id);
+                        if (conversation)
+                          for (const item of mailThread(
+                            repository.state,
+                            mail.id,
+                          ))
+                            next.add(item.id);
+                        return next;
+                      });
                       if (selected?.id === mail.id) navigate();
                     }}
                     onDeleted={() => {}}
@@ -680,4 +696,18 @@ export function Inbox() {
       </div>
     </section>
   );
+}
+
+const arrived = (mail: { receivedAt?: unknown }) =>
+  typeof mail.receivedAt === "string" ? Date.parse(mail.receivedAt) || 0 : 0;
+/** Newest received first; messages without a time keep their stored order (newest last). */
+function newestFirst<T extends object>(mails: T[]) {
+  return mails
+    .map((mail, index) => ({ mail, index }))
+    .sort(
+      (a, b) =>
+        arrived(b.mail as { receivedAt?: unknown }) -
+          arrived(a.mail as { receivedAt?: unknown }) || b.index - a.index,
+    )
+    .map(({ mail }) => mail);
 }

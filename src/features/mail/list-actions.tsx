@@ -1,5 +1,5 @@
 "use client";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useDemoRepository } from "@/demo/repository";
 import type { DemoState } from "@/demo/schema";
 import {
@@ -23,14 +23,27 @@ export function MailListActions({
   onResult,
   onDeleted,
   onDeleteStart,
+  conversationSize = 1,
 }: {
   mail: Mail;
-  onDeleteStart(): void;
+  /** Messages in the same conversation, offered for deleting together. */
+  conversationSize?: number;
+  onDeleteStart(conversation: boolean): void;
   onResult(result: { error?: string; notice?: string }): void;
   onDeleted(): void;
 }) {
   const repository = useDemoRepository();
   const menu = useRef<HTMLDetailsElement>(null);
+  // A click anywhere else closes the priority menu.
+  useEffect(() => {
+    const close = (event: PointerEvent) => {
+      const details = menu.current;
+      if (details?.open && !details.contains(event.target as Node))
+        details.open = false;
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
   const disabled = repository.readOnly || !!repository.error;
   const unread = isUnread(mail);
   const priority = mailPriority(mail);
@@ -56,7 +69,7 @@ export function MailListActions({
           void change((state) => markMailRead(state, mail.id, unread))
         }
       >
-        {unread ? mailIcons.envelopeOpen : mailIcons.envelope}
+        {unread ? mailIcons.markRead : mailIcons.markUnread}
       </button>
       <details ref={menu} className="mail-priority-menu">
         <summary
@@ -104,6 +117,7 @@ export function MailListActions({
           mailId={mail.id}
           provider={mail.provider}
           icon
+          conversationSize={conversationSize}
           onStart={onDeleteStart}
           onResult={(result) => {
             onResult(result);

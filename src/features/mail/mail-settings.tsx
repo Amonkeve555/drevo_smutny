@@ -163,6 +163,8 @@ export function MailSettings() {
                         <label className="mail-settings-option">
                           <input
                             type="checkbox"
+                            role="switch"
+                            className="mail-switch-input"
                             disabled={!owner || pending}
                             checked={gmailPrimaryOnly(repository.state, box.id)}
                             onChange={(event) =>
@@ -177,9 +179,14 @@ export function MailSettings() {
                                   : "Načítají se e-maily ze všech záložek.",
                               )
                             }
-                          />{" "}
-                          Načítat jen záložku Hlavní (bez Promoakcí, Sociálních
-                          sítí, Aktualizací a Fór)
+                          />
+                          <span className="mail-switch" aria-hidden="true" />
+                          <span>
+                            Načítat jen záložku Hlavní
+                            <small>
+                              Bez Promoakcí, Sociálních sítí, Aktualizací a Fór
+                            </small>
+                          </span>
                         </label>
                       )}
                   </div>

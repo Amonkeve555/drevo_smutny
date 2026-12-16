@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { DemoState } from "@/demo/schema";
+import { mailThread, threadKey } from "./mail-thread";
 
 /** A message read from a connected mailbox. All text is untrusted content. */
 export type FetchedMail = {
@@ -118,6 +119,8 @@ export const mailCommandSchema = z.discriminatedUnion("kind", [
       mailId: z.string().regex(/^imap-[a-f0-9]{40}$/),
       /** Also move the message to the mailbox's Trash folder. */
       trash: z.boolean(),
+      /** Delete every message of the conversation (same sender and subject). */
+      conversation: z.boolean().optional(),
     })
     .strict(),
   z
@@ -155,6 +158,51 @@ export function setGmailPrimaryOnly(
       [mailboxId]: { gmailPrimaryOnly: value },
     },
   } as DemoState;
+}
+
+/**
+ * Deleted conversations: older messages of the same conversation that were not
+ * loaded yet are not added later. Newer messages (a new reply) still arrive.
+ */
+const DELETED_THREADS = 200;
+type DeletedThread = { key: string; until: string };
+export function deletedThreads(state: DemoState): DeletedThread[] {
+  const value = (state as { deletedThreads?: unknown }).deletedThreads;
+  return Array.isArray(value)
+    ? value.filter(
+        (item): item is DeletedThread =>
+          !!item &&
+          typeof item.key === "string" &&
+          typeof item.until === "string",
+      )
+    : [];
+}
+/** Deletes the whole conversation of a message; refuses if any of it is quoted. */
+export function deleteConversation(
+  state: DemoState,
+  mailId: string,
+  now = new Date(),
+): { state: DemoState; deleted: DemoState["mails"] } {
+  const deleted = mailThread(state, mailId);
+  if (!deleted.length) throw new Error("Zpráva nebyla nalezena.");
+  let next = state;
+  for (const mail of deleted) next = deleteMail(next, mail.id);
+  const latest = deleted
+    .map((mail) => (mail as { receivedAt?: unknown }).receivedAt)
+    .filter((value): value is string => typeof value === "string")
+    .sort()
+    .at(-1);
+  const key = threadKey(deleted[0]);
+  return {
+    deleted,
+    state: {
+      ...next,
+      deletedThreads: [
+        ...deletedThreads(next).filter((item) => item.key !== key),
+        { key, until: latest ?? now.toISOString() },
+      ].slice(-DELETED_THREADS),
+    } as DemoState,
+  };
 }
 
 /** Remembered so a deleted message is not synchronized again. */
@@ -277,6 +325,8 @@ export function mergeFetchedMail(
   const box = (state.mailboxes ?? []).find((item) => item.id === mailboxId);
   if (!box) throw new Error("Schránka nebyla nalezena.");
   const known = new Set(state.mails.map((mail) => mail.id));
+  const threads = deletedThreads(state);
+  const skipped: string[] = [];
   let size = JSON.stringify(state).length;
   let added = 0,
     full = false;
@@ -315,6 +365,16 @@ export function mergeFetchedMail(
         ? { attachments: item.attachments.slice(0, 20) }
         : {}),
     };
+    // An older message of a conversation the person deleted: remember it as deleted.
+    const deletedThread = threads.find((item) => item.key === threadKey(mail));
+    if (
+      deletedThread &&
+      (!item.receivedAt || item.receivedAt <= deletedThread.until)
+    ) {
+      known.add(item.id);
+      skipped.push(item.id);
+      continue;
+    }
     const cost = JSON.stringify(mail).length * 2;
     if (size + cost > MAIL_STATE_BUDGET) {
       full = true;
@@ -325,7 +385,15 @@ export function mergeFetchedMail(
     mails.push(mail);
     added++;
   }
-  return { state: { ...state, mails }, added, full };
+  const next = skipped.length
+    ? ({
+        ...state,
+        deletedMailIds: [...deletedMailIds(state), ...skipped].slice(
+          -DELETED_MEMORY,
+        ),
+      } as DemoState)
+    : state;
+  return { state: { ...next, mails }, added, full, skipped: skipped.length };
 }
 
 const emailPattern = /<([^<>\s@]+@[^<>\s@]+)>\s*$/;

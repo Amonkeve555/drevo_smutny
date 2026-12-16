@@ -33,6 +33,16 @@ export interface MailReader {
     mailId: string,
     hint?: LocateHint,
   ): Promise<"moved" | "missing" | "no-trash">;
+  /**
+   * Moves several messages of one conversation to Trash over one connection.
+   * On Gmail the whole Gmail conversation in INBOX goes too, including older
+   * messages Business Hub has not loaded yet.
+   */
+  moveConversationToTrash(
+    settings: ImapSettings,
+    mailboxId: string,
+    targets: { mailId: string; hint?: LocateHint }[],
+  ): Promise<{ moved: number; missing: number } | "no-trash">;
   /** Attachments of a message, from its structure (nothing is downloaded). */
   listAttachments(
     settings: ImapSettings,
@@ -118,6 +128,8 @@ const MAX_SOURCE_BYTES = 2_000_000;
 /** Deleting looks a little further back than syncing, for messages kept a while. */
 const TRASH_SEARCH_DAYS = 120;
 const TRASH_CANDIDATES = 3000;
+/** Most messages moved for one conversation delete. */
+export const MAX_CONVERSATION = 50;
 
 export function stableMailId(
   mailboxId: string,
@@ -311,6 +323,53 @@ export class ImapMailReader implements MailReader {
       if (!match) return "missing" as const;
       await client.messageMove(String(match.uid), trash.path, { uid: true });
       return "moved" as const;
+    } finally {
+      await client.logout().catch(() => client.close());
+    }
+  }
+  async moveConversationToTrash(
+    settings: ImapSettings,
+    mailboxId: string,
+    targets: { mailId: string; hint?: LocateHint }[],
+  ) {
+    const client = await this.open(settings);
+    try {
+      const trash = (await client.list()).find(
+        (box) => box.specialUse === "\\Trash",
+      );
+      if (!trash) return "no-trash" as const;
+      const uids = new Set<number>();
+      let missing = 0;
+      for (const target of targets.slice(0, MAX_CONVERSATION)) {
+        const match = await this.locate(
+          client,
+          mailboxId,
+          target.mailId,
+          false,
+          target.hint,
+        );
+        if (match) uids.add(match.uid);
+        else missing++;
+      }
+      const first = [...uids][0];
+      if (first !== undefined && client.capabilities.has("X-GM-EXT-1")) {
+        const message = await client.fetchOne(
+          String(first),
+          { uid: true, threadId: true },
+          { uid: true },
+        );
+        const threadId = message ? message.threadId : undefined;
+        if (threadId) {
+          const thread =
+            (await client.search({ threadId }, { uid: true })) || [];
+          for (const uid of thread.slice(-MAX_CONVERSATION)) uids.add(uid);
+        }
+      }
+      if (uids.size)
+        await client.messageMove([...uids].join(","), trash.path, {
+          uid: true,
+        });
+      return { moved: uids.size, missing };
     } finally {
       await client.logout().catch(() => client.close());
     }
