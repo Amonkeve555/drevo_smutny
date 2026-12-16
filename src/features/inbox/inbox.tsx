@@ -492,15 +492,13 @@ export function Inbox() {
                         type="checkbox"
                         disabled={repository.readOnly || !!repository.error}
                         checked={isInquiry(selected)}
-                        onChange={(event) =>
+                        onChange={(event) => {
+                          // Read now: the change runs later, after React has reset the box.
+                          const inquiry = event.target.checked;
                           void triage((state) =>
-                            setMailInquiry(
-                              state,
-                              selected.id,
-                              event.target.checked,
-                            ),
-                          )
-                        }
+                            setMailInquiry(state, selected.id, inquiry),
+                          );
+                        }}
                       />{" "}
                       Je to poptávka
                     </label>
