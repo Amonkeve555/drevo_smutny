@@ -10,6 +10,7 @@ import {
   providerLabel,
   suggestImapHost,
   MAIL_BODY_LIMIT,
+  gmailPrimaryOnly,
 } from "../../src/domain/mail-sync";
 import {
   openMailSecret,
@@ -371,6 +372,7 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
   const recorded: unknown[] = [];
   let verifyFails = false;
   let fetchCalls = 0;
+  const syncOptions: (boolean | undefined)[] = [];
   let sendCalls = 0;
   let sendFails: unknown = null;
   const sends: { id: number; mailId: string; status: string; hash: string }[] =
@@ -500,8 +502,10 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
         settings: { password: string },
         mailboxId: string,
         known: Set<string>,
+        options?: { gmailPrimaryOnly?: boolean },
       ) => {
         fetchCalls++;
+        syncOptions.push(options?.gmailPrimaryOnly);
         assert.equal(
           settings.password,
           "app-heslo",
@@ -596,6 +600,38 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
   assert.equal(revision, before);
   assert.equal(unchanged.revision, before);
   assert.equal(recorded.length, 2);
+  // Gmail "Primary only" is on by default; only the owner can change it.
+  assert.deepEqual(syncOptions, [true, true]);
+  assert.equal(
+    (
+      await send({
+        kind: "mail-sync-settings",
+        mailboxId,
+        gmailPrimaryOnly: false,
+      })
+    ).status,
+    400,
+  );
+  role = "owner";
+  response = await send({
+    kind: "mail-sync-settings",
+    mailboxId,
+    gmailPrimaryOnly: false,
+  });
+  assert.equal(response.status, 200);
+  assert.equal(gmailPrimaryOnly(state, mailboxId), false);
+  await send({ kind: "mail-sync" });
+  assert.equal(syncOptions.at(-1), false);
+  assert.equal(
+    (
+      await send({
+        kind: "mail-sync-settings",
+        mailboxId: "mbx-unknown",
+        gmailPrimaryOnly: true,
+      })
+    ).status,
+    400,
+  );
   // Viewers cannot synchronize.
   role = "viewer";
   assert.equal((await send({ kind: "mail-sync" })).status, 403);

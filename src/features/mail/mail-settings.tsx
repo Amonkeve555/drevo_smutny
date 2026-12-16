@@ -2,7 +2,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
-import { suggestImapHost, suggestSmtpHost } from "@/domain/mail-sync";
+import {
+  gmailPrimaryOnly,
+  suggestImapHost,
+  suggestSmtpHost,
+} from "@/domain/mail-sync";
 import { GmailGuide } from "./gmail-guide";
 
 type Connection = {
@@ -153,6 +157,31 @@ export function MailSettings() {
                     {info?.lastError && (
                       <p className="settings-error">{info.lastError}</p>
                     )}
+                    {box.connection === "connected" &&
+                      info &&
+                      /(^|\.)(gmail|googlemail)\.com$/.test(info.imapHost) && (
+                        <label className="mail-settings-option">
+                          <input
+                            type="checkbox"
+                            disabled={!owner || pending}
+                            checked={gmailPrimaryOnly(repository.state, box.id)}
+                            onChange={(event) =>
+                              void run(
+                                {
+                                  kind: "mail-sync-settings",
+                                  mailboxId: box.id,
+                                  gmailPrimaryOnly: event.target.checked,
+                                },
+                                event.target.checked
+                                  ? "Načítají se jen e-maily ze záložky Hlavní."
+                                  : "Načítají se e-maily ze všech záložek.",
+                              )
+                            }
+                          />{" "}
+                          Načítat jen záložku Hlavní (bez Promoakcí, Sociálních
+                          sítí, Aktualizací a Fór)
+                        </label>
+                      )}
                   </div>
                   {owner && box.connection === "connected" && (
                     <Button

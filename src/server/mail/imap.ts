@@ -24,6 +24,7 @@ export interface MailReader {
     settings: ImapSettings,
     mailboxId: string,
     known: Set<string>,
+    options?: SyncOptions,
   ): Promise<FetchedMail[]>;
   /** Moves the message with this Business Hub id from INBOX to the Trash folder. */
   moveToTrash(
@@ -47,6 +48,13 @@ export interface MailReader {
   /** Best-effort copy of a sent reply into the Sent folder. */
   appendSent(settings: ImapSettings, raw: Buffer): Promise<boolean>;
 }
+
+export type SyncOptions = {
+  /** Gmail only: skip the Promotions, Social, Updates and Forums tabs. */
+  gmailPrimaryOnly?: boolean;
+};
+export const isGmailHost = (host: string) =>
+  /(^|\.)(gmail|googlemail)\.com$/.test(host);
 
 export type AttachmentDownload = {
   name: string;
@@ -206,7 +214,7 @@ export class ImapMailReader implements MailReader {
   }
   async appendSent(settings: ImapSettings, raw: Buffer) {
     // Gmail stores messages sent over its SMTP server by itself.
-    if (/(^|\.)(gmail|googlemail)\.com$/.test(settings.imapHost)) return false;
+    if (isGmailHost(settings.imapHost)) return false;
     const client = await this.open(settings);
     try {
       const sent = (await client.list()).find(
@@ -334,12 +342,21 @@ export class ImapMailReader implements MailReader {
     settings: ImapSettings,
     mailboxId: string,
     known: Set<string>,
+    options: SyncOptions = {},
   ) {
     const client = await this.open(settings);
     try {
       const box = await client.mailboxOpen("INBOX", { readOnly: true });
       const since = new Date(Date.now() - SYNC_WINDOW_DAYS * 86400000);
-      const found = (await client.search({ since }, { uid: true })) || [];
+      const primaryOnly =
+        options.gmailPrimaryOnly &&
+        isGmailHost(settings.imapHost) &&
+        client.capabilities.has("X-GM-EXT-1");
+      const found =
+        (await client.search(
+          primaryOnly ? { since, gmraw: "category:primary" } : { since },
+          { uid: true },
+        )) || [];
       const candidates = found.slice(-SYNC_CANDIDATES);
       if (!candidates.length) return [];
       const envelopes = await client.fetchAll(
