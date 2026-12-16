@@ -177,10 +177,14 @@ export function mergeFetchedMail(
       ),
       body: clip(item.body, MAIL_BODY_LIMIT),
       draft: "",
+      read: false,
       ...(item.receivedAt ? { receivedAt: item.receivedAt } : {}),
       ...(item.attachmentCount
         ? { attachmentCount: item.attachmentCount }
         : {}),
+      // Kept so a reply goes to the requested address and joins the same conversation.
+      ...(item.messageId ? { messageId: clip(item.messageId, 300) } : {}),
+      ...(item.replyTo ? { replyTo: item.replyTo } : {}),
     };
     const cost = JSON.stringify(mail).length * 2;
     if (size + cost > MAIL_STATE_BUDGET) {

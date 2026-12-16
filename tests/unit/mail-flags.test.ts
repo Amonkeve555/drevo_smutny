@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { createDemoState } from "../../src/demo/schema";
+import {
+  isUnread,
+  mailPriority,
+  markMailRead,
+  setMailPriority,
+  todoMails,
+} from "../../src/domain/mail-flags";
+import { replyEnvelope, connectMailbox } from "../../src/domain/mail-sync";
+
+test("read and priority marks are per message and removable", () => {
+  const base = createDemoState();
+  const [a, b, c] = base.mails.map((mail) => mail.id);
+  assert.ok(
+    base.mails.every((mail) => !isUnread(mail)),
+    "samples count as read",
+  );
+  let state = markMailRead(base, a, false);
+  assert.ok(isUnread(state.mails[0]));
+  state = markMailRead(state, a, true);
+  assert.ok(!isUnread(state.mails[0]));
+  state = setMailPriority(state, b, "low");
+  state = setMailPriority(state, c, "high");
+  state = setMailPriority(state, a, "normal");
+  assert.deepEqual(
+    todoMails(state.mails).map((mail) => mail.id),
+    [c, a, b],
+    "most urgent first",
+  );
+  state = setMailPriority(state, a, null);
+  assert.equal(mailPriority(state.mails[0]), null);
+  assert.ok(!("priority" in state.mails[0]));
+  assert.equal(
+    mailPriority({ ...state.mails[0], priority: "urgent" } as never),
+    null,
+    "unknown values are ignored",
+  );
+  assert.throws(() => markMailRead(state, "missing", true));
+});
+
+test("replies use Reply-To and thread on the stored Message-ID", () => {
+  const { state, mailboxId } = connectMailbox(
+    createDemoState(),
+    { address: "poptavky@firma.cz", provider: "Gmail" },
+    "mbx-1",
+  );
+  const connected = {
+    ...state,
+    mailboxes: state.mailboxes!.map((box) => ({
+      ...box,
+      connection: "connected" as const,
+    })),
+    mails: [
+      ...state.mails,
+      {
+        ...state.mails[0],
+        id: "imap-1",
+        from: "Jana <jana@zakaznik.cz>",
+        mailboxId,
+        subject: "Poptávka",
+        draft: "",
+        sent: false,
+        messageId: "<m1@zakaznik.cz>",
+        replyTo: "obchod@zakaznik.cz",
+      },
+    ],
+  };
+  assert.deepEqual(replyEnvelope(connected, "imap-1"), {
+    mailboxId,
+    from: "poptavky@firma.cz",
+    to: "obchod@zakaznik.cz",
+    subject: "Re: Poptávka",
+    inReplyTo: "<m1@zakaznik.cz>",
+  });
+});
+
+test("real e-mail is an inquiry only when marked; samples keep the pipeline", async () => {
+  const { pipelineRows, dashboardSummary } =
+    await import("../../src/domain/dashboard");
+  const { setMailInquiry, needsAttention } =
+    await import("../../src/domain/mail-flags");
+  const base = createDemoState();
+  const sampleRows = pipelineRows(base).filter((row) => row.stage === 0).length;
+  const real = {
+    ...base.mails[0],
+    id: "imap-q1",
+    from: "dotaz@zakaznik.cz",
+    draft: "",
+    sent: false,
+    read: false,
+  };
+  let state = { ...base, mails: [...base.mails, real] };
+  assert.equal(
+    pipelineRows(state).filter((row) => row.stage === 0).length,
+    sampleRows,
+    "a plain question is not an inquiry",
+  );
+  assert.ok(needsAttention(state.mails.at(-1)!), "unread needs attention");
+  const pending = dashboardSummary(state).pending;
+  state = markMailRead(state, "imap-q1", true);
+  assert.equal(dashboardSummary(state).pending, pending - 1);
+  state = setMailInquiry(state, "imap-q1", true);
+  assert.equal(
+    pipelineRows(state).filter((row) => row.stage === 0).length,
+    sampleRows + 1,
+  );
+  assert.equal(dashboardSummary(state).pending, pending);
+});

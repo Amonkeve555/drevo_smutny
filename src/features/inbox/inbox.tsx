@@ -17,12 +17,26 @@ import { useAiConnection } from "@/features/ai/client";
 import { MailSyncButton } from "@/features/mail/sync-button";
 import { SendReply } from "@/features/mail/send-reply";
 import { replyEnvelope } from "@/domain/mail-sync";
+import {
+  isInquiry,
+  isRealMail,
+  isUnread,
+  mailPriorities,
+  mailPriority,
+  markMailRead,
+  priorityLabels,
+  setMailInquiry,
+  setMailPriority,
+  todoMails,
+  type MailPriority,
+} from "@/domain/mail-flags";
 export function Inbox() {
   const repository = useDemoRepository(),
     params = useSearchParams(),
     router = useRouter();
   const recipientAddress = params.get("recipient") ?? undefined;
   const unassigned = params.get("unassigned") === "1";
+  const todo = params.get("todo") === "1";
   const addresses = inboxRecipients(repository.state);
   const filtered = filterRecipientMails(
     repository.state,
@@ -33,7 +47,8 @@ export function Inbox() {
   const realMail = (repository.state.mailboxes ?? []).some(
     (box) => box.connection === "connected",
   );
-  const messages = realMail ? [...filtered].reverse() : filtered;
+  const ordered = realMail ? [...filtered].reverse() : filtered;
+  const messages = todo ? todoMails(ordered) : ordered;
   const recipient = (mail: (typeof repository.state.mails)[number]) =>
     mailRecipient(repository.state, mail) ?? "Adresa není přiřazena";
   const requested = params.get("mail");
@@ -63,8 +78,10 @@ export function Inbox() {
     id?: string,
     nextAddress = recipientAddress,
     nextUnassigned = unassigned,
+    nextTodo = todo,
   ) => {
     const query = new URLSearchParams();
+    if (nextTodo) query.set("todo", "1");
     if (nextAddress) query.set("recipient", nextAddress);
     if (nextUnassigned) query.set("unassigned", "1");
     if (id) query.set("mail", id);
@@ -72,9 +89,57 @@ export function Inbox() {
     setError("");
     router.push("/inbox" + (query.size ? `?${query}` : ""), { scroll: false });
   };
+  // Opening a message marks it read once; "mark unread" then sticks while it stays open.
+  const autoRead = useRef<string | null>(null);
+  useEffect(() => {
+    if (!repository.ready || !selected || autoRead.current === selected.id)
+      return;
+    autoRead.current = selected.id;
+    if (isUnread(selected) && !repository.readOnly && !repository.error)
+      void repository.update((state) => markMailRead(state, selected.id, true));
+  }, [repository, selected]);
+  const triage = async (change: Parameters<typeof repository.update>[0]) => {
+    const result = await repository.update(change);
+    setError(result.error ?? "");
+  };
   const draftVersions = useRef<Record<string, number>>({});
   const [pending, setPending] = useState(false);
+  // Typing saves once the person pauses instead of on every keystroke, so the send
+  // button is not blocked by a queue of whole-workspace saves.
+  const draftTimers = useRef<
+    Record<string, { timer: ReturnType<typeof setTimeout>; value: string }>
+  >({});
+  const cancelTimer = (id: string) => {
+    const pendingSave = draftTimers.current[id];
+    if (pendingSave) clearTimeout(pendingSave.timer);
+    delete draftTimers.current[id];
+  };
+  const typeDraft = (id: string, value: string) => {
+    setUnsaved((previous) => ({ ...previous, [id]: value }));
+    cancelTimer(id);
+    draftTimers.current[id] = {
+      value,
+      timer: setTimeout(() => void changeDraft(id, value), 600),
+    };
+  };
+  // Leaving the inbox saves what was typed instead of dropping it.
+  const saveLater = useRef(repository.update);
+  useEffect(() => {
+    saveLater.current = repository.update;
+  });
+  useEffect(() => {
+    const timers = draftTimers.current;
+    return () => {
+      for (const [id, pendingSave] of Object.entries(timers)) {
+        clearTimeout(pendingSave.timer);
+        void saveLater.current((state) =>
+          editDemoReply(state, id, pendingSave.value),
+        );
+      }
+    };
+  }, []);
   const changeDraft = async (id: string, value: string) => {
+    cancelTimer(id);
     const version = (draftVersions.current[id] ?? 0) + 1;
     draftVersions.current[id] = version;
     setUnsaved((previous) => ({ ...previous, [id]: value }));
@@ -115,8 +180,12 @@ export function Inbox() {
     let index = -1;
     setPending(true);
     const result = await repository.update((state) => {
+      // A calculation makes the message an inquiry.
+      const marked = isRealMail(selected)
+        ? setMailInquiry(state, selected.id, true)
+        : state;
       const next = ensureDemoQuote(
-        editDemoReply(state, selected.id, draft),
+        editDemoReply(marked, selected.id, draft),
         selected.id,
       );
       index = next.quoteIndex;
@@ -158,16 +227,16 @@ export function Inbox() {
           aria-label="Filtrovat podle příjemní adresy"
         >
           <Button
-            aria-pressed={!recipientAddress && !unassigned}
-            onClick={() => navigate(undefined, "", false)}
+            aria-pressed={!recipientAddress && !unassigned && !todo}
+            onClick={() => navigate(undefined, "", false, false)}
           >
             Vše<span>{repository.state.mails.length}</span>
           </Button>
           {addresses.map((address) => (
             <Button
               key={address}
-              aria-pressed={recipientAddress === address}
-              onClick={() => navigate(undefined, address, false)}
+              aria-pressed={recipientAddress === address && !todo}
+              onClick={() => navigate(undefined, address, false, false)}
             >
               {address}
               <span>
@@ -179,8 +248,8 @@ export function Inbox() {
             (mail) => !mailRecipient(repository.state, mail),
           ) && (
             <Button
-              aria-pressed={unassigned}
-              onClick={() => navigate(undefined, "", true)}
+              aria-pressed={unassigned && !todo}
+              onClick={() => navigate(undefined, "", true, false)}
             >
               Bez přiřazené adresy
               <span>
@@ -188,6 +257,13 @@ export function Inbox() {
               </span>
             </Button>
           )}
+          <Button
+            aria-pressed={todo}
+            onClick={() => navigate(undefined, "", false, !todo)}
+          >
+            K vyřešení
+            <span>{todoMails(repository.state.mails).length}</span>
+          </Button>
         </div>
         {repository.cloud ? (
           <MailSyncButton />
@@ -209,17 +285,41 @@ export function Inbox() {
               {messages.map((mail) => (
                 <li key={mail.id}>
                   <button
-                    className={`mail-list-item${selected?.id === mail.id ? " selected" : ""}`}
+                    className={`mail-list-item${selected?.id === mail.id ? " selected" : ""}${isUnread(mail) ? " unread" : ""}`}
                     aria-pressed={selected?.id === mail.id}
                     onClick={() => navigate(mail.id)}
                   >
                     <span className="mail-list-top">
-                      <strong>{mail.from}</strong>
-                      <span
-                        className={`mail-state${mail.sent ? " approved" : ""}`}
-                      >
-                        {mail.sent ? "Vyřízeno" : "Čeká"}
-                      </span>
+                      <strong>
+                        {isUnread(mail) && (
+                          <span className="mail-unread-dot">
+                            <span className="sr-only">Nepřečteno: </span>
+                          </span>
+                        )}
+                        {mail.from}
+                      </strong>
+                      {mailPriority(mail) && (
+                        <span className={`mail-priority ${mailPriority(mail)}`}>
+                          {priorityLabels[mailPriority(mail)!]}
+                        </span>
+                      )}
+                      {isRealMail(mail) ? (
+                        mail.sent ? (
+                          <span className="mail-state approved">
+                            Odpovězeno
+                          </span>
+                        ) : (
+                          isInquiry(mail) && (
+                            <span className="mail-state">Poptávka</span>
+                          )
+                        )
+                      ) : (
+                        <span
+                          className={`mail-state${mail.sent ? " approved" : ""}`}
+                        >
+                          {mail.sent ? "Vyřízeno" : "Čeká"}
+                        </span>
+                      )}
                     </span>
                     <span className="mail-list-subject">{mail.subject}</span>
                     <span className="mail-list-preview">{mail.body}</span>
@@ -265,6 +365,62 @@ export function Inbox() {
                         : "Odpověď schválena (demo)"
                       : "Čeká na odpověď"}
                   </span>
+                </div>
+                <div className="mail-triage">
+                  <label>
+                    K vyřešení{" "}
+                    <select
+                      disabled={repository.readOnly || !!repository.error}
+                      value={mailPriority(selected) ?? ""}
+                      onChange={(event) =>
+                        void triage((state) =>
+                          setMailPriority(
+                            state,
+                            selected.id,
+                            (event.target.value || null) as MailPriority | null,
+                          ),
+                        )
+                      }
+                    >
+                      <option value="">Ne</option>
+                      {mailPriorities.map((value) => (
+                        <option key={value} value={value}>
+                          {priorityLabels[value]} priorita
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {isRealMail(selected) && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        disabled={repository.readOnly || !!repository.error}
+                        checked={isInquiry(selected)}
+                        onChange={(event) =>
+                          void triage((state) =>
+                            setMailInquiry(
+                              state,
+                              selected.id,
+                              event.target.checked,
+                            ),
+                          )
+                        }
+                      />{" "}
+                      Je to poptávka
+                    </label>
+                  )}
+                  {!isUnread(selected) && (
+                    <Button
+                      disabled={repository.readOnly || !!repository.error}
+                      onClick={() =>
+                        void triage((state) =>
+                          markMailRead(state, selected.id, false),
+                        )
+                      }
+                    >
+                      Označit jako nepřečtené
+                    </Button>
+                  )}
                 </div>
                 <h2 ref={subject} id="mail-subject" tabIndex={-1}>
                   {selected.subject}
@@ -315,7 +471,7 @@ export function Inbox() {
                   rows={7}
                   value={draft}
                   onChange={(event) =>
-                    changeDraft(selected.id, event.target.value)
+                    typeDraft(selected.id, event.target.value)
                   }
                 />
                 {suggestion?.id === selected.id && (

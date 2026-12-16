@@ -126,7 +126,7 @@ export function SendReply({
           dialog.current?.showModal();
         }}
       >
-        {pending ? "Odesílám…" : "Odeslat odpověď…"}
+        {pending ? "Odesílám…" : dirty ? "Ukládám text…" : "Odeslat odpověď…"}
       </Button>
       <dialog
         ref={dialog}

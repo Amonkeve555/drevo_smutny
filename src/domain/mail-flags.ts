@@ -1,0 +1,86 @@
+import type { DemoState } from "@/demo/schema";
+
+/** Personal triage marks on a message. They change nothing outside Business Hub. */
+export const mailPriorities = ["high", "normal", "low"] as const;
+export type MailPriority = (typeof mailPriorities)[number];
+export const priorityLabels: Record<MailPriority, string> = {
+  high: "Vysoká",
+  normal: "Střední",
+  low: "Nízká",
+};
+
+type Mail = DemoState["mails"][number];
+
+/** New mail from a connected mailbox starts unread; samples and older mail count as read. */
+export function isUnread(mail: Mail) {
+  return (mail as { read?: unknown }).read === false;
+}
+
+export function mailPriority(mail: Mail): MailPriority | null {
+  const value = (mail as { priority?: unknown }).priority;
+  return mailPriorities.includes(value as MailPriority)
+    ? (value as MailPriority)
+    : null;
+}
+
+function updateMail(
+  state: DemoState,
+  id: string,
+  change: (mail: Mail) => Mail,
+): DemoState {
+  if (!state.mails.some((mail) => mail.id === id))
+    throw new Error("Zpráva nebyla nalezena.");
+  return {
+    ...state,
+    mails: state.mails.map((mail) => (mail.id === id ? change(mail) : mail)),
+  };
+}
+
+export function markMailRead(state: DemoState, id: string, read: boolean) {
+  return updateMail(state, id, (mail) => ({ ...mail, read }));
+}
+
+export function setMailPriority(
+  state: DemoState,
+  id: string,
+  priority: MailPriority | null,
+) {
+  return updateMail(state, id, (mail) => {
+    const next: Mail & { priority?: MailPriority } = { ...mail };
+    if (priority) next.priority = priority;
+    else delete next.priority;
+    return next;
+  });
+}
+
+/** Messages to handle, most urgent first; the original order breaks ties. */
+export function todoMails(mails: Mail[]) {
+  const rank = (mail: Mail) => mailPriorities.indexOf(mailPriority(mail)!);
+  return mails
+    .filter((mail) => mailPriority(mail))
+    .sort((a, b) => rank(a) - rank(b));
+}
+
+/** Mail read from a connected mailbox (as opposed to fictional samples). */
+export const isRealMail = (mail: Mail) => mail.id.startsWith("imap-");
+
+/**
+ * Not every real e-mail is an inquiry: it enters the pipeline only once someone marks it
+ * (or creates a calculation from it). Fictional samples keep their original behavior.
+ */
+export function isInquiry(mail: Mail) {
+  const value = (mail as { inquiry?: unknown }).inquiry;
+  return typeof value === "boolean" ? value : !isRealMail(mail);
+}
+
+export function setMailInquiry(state: DemoState, id: string, inquiry: boolean) {
+  return updateMail(state, id, (mail) => ({ ...mail, inquiry }));
+}
+
+/** Waiting for someone: unanswered samples; real mail when unread, an inquiry or marked to handle. */
+export function needsAttention(mail: Mail) {
+  if (mail.sent) return false;
+  return isRealMail(mail)
+    ? isUnread(mail) || isInquiry(mail) || mailPriority(mail) !== null
+    : true;
+}

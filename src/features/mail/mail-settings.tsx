@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
 import { suggestImapHost, suggestSmtpHost } from "@/domain/mail-sync";
+import { GmailGuide } from "./gmail-guide";
 
 type Connection = {
   mailboxId: string;
@@ -109,7 +110,7 @@ export function MailSettings() {
           </li>
           <li>
             Poštu jen čte: na serveru nic nemaže, nepřesouvá ani neoznačuje jako
-            přečtené. Odesílání zatím není zapnuté.
+            přečtené. Odpověď odešle až poté, co ji zkontrolujete a potvrdíte.
           </li>
           <li>
             Použijte <strong>heslo pro aplikace</strong>, ne hlavní heslo k
@@ -123,6 +124,7 @@ export function MailSettings() {
           </li>
         </ul>
       </Card>
+      <GmailGuide />
       <div role="status">
         {(error || loadError) && (
           <p className="settings-error">{error || loadError}</p>

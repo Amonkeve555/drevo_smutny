@@ -444,14 +444,15 @@ export async function handleMailCommand(
       return null;
     };
     report = { added, full, results: summary };
-    return next;
+    // Nothing new: keep the saved revision so open windows are not made stale.
+    return added ? next : state;
   };
   const response = await handleDemoCommand(
     request,
     persistence,
     mailCommandSchema,
     apply,
-    { stockEffects: false },
+    { stockEffects: false, skipUnchanged: true },
   );
   if (!response.ok) return response;
   const body = await response.json();
