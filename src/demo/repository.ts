@@ -109,9 +109,9 @@ export function useDemoRepository() {
         : updateDemoSnapshot((state) => applyCatalogCommand(state, command)),
     executeSettings: async (command: SettingsCommand) =>
       cloud ? cloud.executeSettings(command) : updateSettingsSnapshot(command),
-    executeMail: async (command: MailCommand) =>
+    executeMail: async (command: MailCommand, files: File[] = []) =>
       cloud
-        ? cloud.executeMail(command)
+        ? cloud.executeMail(command, files)
         : {
             state: null,
             error: "Připojení e-mailu je dostupné jen v cloudové verzi.",

@@ -17,6 +17,7 @@ import { useAiConnection } from "@/features/ai/client";
 import { MailSyncButton } from "@/features/mail/sync-button";
 import { SendReply } from "@/features/mail/send-reply";
 import { MailListActions } from "@/features/mail/list-actions";
+import { MailAttachments } from "@/features/mail/attachments";
 import {
   MailBody,
   ThreadEntries,
@@ -51,7 +52,10 @@ export function Inbox() {
   const realMail = (repository.state.mailboxes ?? []).some(
     (box) => box.connection === "connected",
   );
-  const ordered = realMail ? [...filtered].reverse() : filtered;
+  // Deleting hides the message at once; it comes back only if the server refuses.
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const visible = filtered.filter((mail) => !hidden.has(mail.id));
+  const ordered = realMail ? [...visible].reverse() : visible;
   const messages = todo ? todoMails(ordered) : ordered;
   const recipient = (mail: (typeof repository.state.mails)[number]) =>
     mailRecipient(repository.state, mail) ?? "Adresa není přiřazena";
@@ -389,12 +393,20 @@ export function Inbox() {
                   <MailListActions
                     mail={mail}
                     onResult={(result) => {
+                      if (result.error)
+                        setHidden((previous) => {
+                          const next = new Set(previous);
+                          next.delete(mail.id);
+                          return next;
+                        });
                       setError(result.error ?? "");
                       setNotice(result.notice ?? "");
                     }}
-                    onDeleted={() => {
+                    onDeleteStart={() => {
+                      setHidden((previous) => new Set(previous).add(mail.id));
                       if (selected?.id === mail.id) navigate();
                     }}
+                    onDeleted={() => {}}
                   />
                 </li>
               ))}
@@ -494,6 +506,7 @@ export function Inbox() {
                   </div>
                 </div>
                 <MailBody key={selected.id} body={selected.body} />
+                <MailAttachments key={`files-${selected.id}`} mail={selected} />
               </article>
               {timeline.after.length > 0 && (
                 <section aria-label="Další zprávy v konverzaci">

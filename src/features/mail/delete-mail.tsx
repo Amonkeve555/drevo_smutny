@@ -9,8 +9,11 @@ export function DeleteMail({
   mailId,
   provider,
   icon = false,
+  onStart,
   onResult,
 }: {
+  /** Called as soon as the person confirms, before the server answers. */
+  onStart?(): void;
   mailId: string;
   provider: string;
   /** Compact trash icon for the message list. */
@@ -23,6 +26,7 @@ export function DeleteMail({
   if (!repository.cloud) return null;
   const run = async (trash: boolean) => {
     dialog.current?.close();
+    onStart?.();
     setPending(true);
     const result = await repository.executeMail({
       kind: "mail-delete",

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { businessDb, firstActor, secondActor } from "../helpers/business-db";
 import { TeamRepository } from "../../src/server/business/team-repository";
 import {
@@ -22,7 +22,10 @@ import {
   resolvePublicMailHost,
 } from "../../src/server/mail/host";
 import { htmlToText, stableMailId } from "../../src/server/mail/imap";
-import { handleMailCommand } from "../../src/server/mail/handler";
+import {
+  handleMailAttachment,
+  handleMailCommand,
+} from "../../src/server/mail/handler";
 import { MailSendError } from "../../src/server/mail/smtp";
 import { createDemoState } from "../../src/demo/schema";
 import type { DemoState } from "../../src/demo/schema";
@@ -373,6 +376,7 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
   const sends: { id: number; mailId: string; status: string; hash: string }[] =
     [];
   const trashed: string[] = [];
+  const sentFileNames: string[] = [];
   let trashResult: "moved" | "missing" | "no-trash" = "moved";
   const deps = {
     key,
@@ -446,7 +450,13 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
     },
     sender: {
       verify: async () => {},
-      send: async () => {
+      send: async (
+        _settings: unknown,
+        _envelope: unknown,
+        _body: string,
+        files: { name: string }[] = [],
+      ) => {
+        sentFileNames.push(files.map((file) => file.name).join(","));
         sendCalls++;
         if (sendFails) throw sendFails;
         return { messageId: "<m@firma.cz>", raw: Buffer.from("raw") };
@@ -458,6 +468,24 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
         assert.equal(settings.password, "app-heslo");
         if (verifyFails)
           throw Object.assign(new Error("x"), { authenticationFailed: true });
+      },
+      listAttachments: async () => [
+        { part: "2", name: "nabidka.pdf", size: 1200, type: "application/pdf" },
+      ],
+      downloadAttachment: async (
+        settings: { password: string },
+        _mailboxId: string,
+        _mailId: string,
+        part: string,
+      ) => {
+        assert.equal(settings.password, "app-heslo");
+        return part === "2"
+          ? {
+              name: "nabídka ceny.pdf",
+              size: 3,
+              stream: new Blob(["PDF"]).stream(),
+            }
+          : null;
       },
       moveToTrash: async (
         settings: { password: string },
@@ -492,7 +520,11 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
       },
     },
   };
-  const send = (command: unknown, rev = revision) =>
+  const send = (
+    command: unknown,
+    rev = revision,
+    files: { name: string; content: Buffer }[] = [],
+  ) =>
     handleMailCommand(
       new Request("https://app.example/api/mail", {
         method: "POST",
@@ -508,6 +540,7 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
         }),
       }),
       deps,
+      files,
     );
   const connect = {
     kind: "mail-connect",
@@ -623,16 +656,67 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
   });
   assert.equal(response.status, 200);
   role = "operator";
-  response = await send(reviewed);
+  // Files must be exactly the ones listed in the reviewed command.
+  const pdf = { name: "nabidka.pdf", content: Buffer.from("%PDF-1") };
+  const withFile = {
+    ...reviewed,
+    attachments: [
+      {
+        name: pdf.name,
+        size: pdf.content.length,
+        sha256: createHash("sha256").update(pdf.content).digest("hex"),
+      },
+    ],
+  };
+  response = await send(withFile);
+  assert.equal(response.status, 400, "listed but not uploaded");
+  response = await send(reviewed, revision, [pdf]);
+  assert.equal(response.status, 400, "uploaded but not reviewed");
+  assert.equal(sendCalls, 2);
+  response = await send(withFile, revision, [pdf]);
   assert.equal(response.status, 200);
   const sentBody = await response.json();
   assert.equal(sentBody.send, "sent");
   assert.equal(sendCalls, 3);
+  assert.equal(sentFileNames.at(-1), "nabidka.pdf");
+  assert.deepEqual(
+    (
+      state.mails.find((m) => m.id === incoming.id) as {
+        sentAttachments?: unknown;
+      }
+    ).sentAttachments,
+    [{ name: "nabidka.pdf", size: 6 }],
+  );
   const answered = state.mails.find((m) => m.id === incoming.id)!;
   assert.equal(answered.sent, true);
   assert.equal(typeof (answered as { sentAt?: unknown }).sentAt, "string");
+  // Attachments: listed from the stored metadata or the mailbox, downloaded as a file.
+  const attachment = (query: string) =>
+    handleMailAttachment(
+      new Request(`https://app.example/api/mail/attachment?${query}`),
+      deps,
+    );
+  response = await attachment(`mail=${incoming.id}`);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).attachments[0].name, "nabidka.pdf");
+  response = await attachment(`mail=${incoming.id}&part=2`);
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), "PDF");
+  assert.equal(
+    response.headers.get("content-type"),
+    "application/octet-stream",
+  );
+  assert.match(
+    response.headers.get("content-disposition")!,
+    /^attachment; filename="nabidka ceny.pdf"; filename\*=UTF-8''nab%C3%ADdka%20ceny\.pdf$/,
+  );
+  assert.equal((await attachment(`mail=${incoming.id}&part=9`)).status, 404);
+  assert.equal((await attachment(`mail=${incoming.id}&part=../x`)).status, 400);
+  role = "viewer";
+  assert.equal((await attachment(`mail=${incoming.id}`)).status, 403);
+  role = "operator";
   // Repeating the request (e.g. after a lost response) never sends again.
-  response = await send(reviewed);
+  response = await send(withFile, revision, [pdf]);
   assert.equal(response.status, 200);
   assert.equal((await response.json()).repeated, true);
   assert.equal(sendCalls, 3);

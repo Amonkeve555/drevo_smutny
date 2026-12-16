@@ -22,8 +22,10 @@ export function MailListActions({
   mail,
   onResult,
   onDeleted,
+  onDeleteStart,
 }: {
   mail: Mail;
+  onDeleteStart(): void;
   onResult(result: { error?: string; notice?: string }): void;
   onDeleted(): void;
 }) {
@@ -102,6 +104,7 @@ export function MailListActions({
           mailId={mail.id}
           provider={mail.provider}
           icon
+          onStart={onDeleteStart}
           onResult={(result) => {
             onResult(result);
             if (!result.error) onDeleted();

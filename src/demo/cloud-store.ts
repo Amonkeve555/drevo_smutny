@@ -254,6 +254,8 @@ export class CloudStore {
    */
   executeMail(
     command: MailCommand,
+    /** Files sent with a reply; listed in the command, uploaded in the same request. */
+    files: File[] = [],
   ): Promise<SaveResult & { report: Record<string, unknown> }> {
     this.pending++;
     this.notify();
@@ -265,20 +267,29 @@ export class CloudStore {
           report: {},
         };
       try {
+        const payload = JSON.stringify({
+          revision: this.snapshot.revision,
+          command,
+          scope: this.snapshot.selectionVersion
+            ? {
+                tenantId: this.snapshot.tenantId,
+                selectionVersion: this.snapshot.selectionVersion,
+              }
+            : undefined,
+        });
+        let body: string | FormData = payload;
+        if (files.length) {
+          body = new FormData();
+          body.set("request", payload);
+          for (const file of files) body.append("files", file);
+        }
         const response = await this.fetcher("/api/mail", {
           method: "POST",
           signal: AbortSignal.timeout(65000),
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            revision: this.snapshot.revision,
-            command,
-            scope: this.snapshot.selectionVersion
-              ? {
-                  tenantId: this.snapshot.tenantId,
-                  selectionVersion: this.snapshot.selectionVersion,
-                }
-              : undefined,
-          }),
+          ...(files.length
+            ? {}
+            : { headers: { "Content-Type": "application/json" } }),
+          body,
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok)

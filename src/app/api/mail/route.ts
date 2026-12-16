@@ -1,73 +1,16 @@
 import { cloudEnabled } from "@/server/supabase/config";
-import { serverSupabase } from "@/server/supabase/client";
+import { handleMailCommand, handleMailStatus } from "@/server/mail/handler";
+import { cloudMailDeps } from "@/server/mail/cloud-deps";
 import {
-  readCloudWorkspace,
-  saveCloudWorkspace,
-} from "@/server/supabase/workspace";
-import {
-  handleMailCommand,
-  handleMailStatus,
-  type MailCredentialStore,
-} from "@/server/mail/handler";
-import { ImapMailReader } from "@/server/mail/imap";
-import { readMailKey } from "@/server/mail/secret";
-import { SmtpMailSender } from "@/server/mail/smtp";
+  MAX_REPLY_BYTES,
+  MAX_REPLY_FILES,
+  safeFileName,
+} from "@/domain/mail-sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const call = async (name: string, args: Record<string, unknown>) => {
-  const client = await serverSupabase();
-  const { data, error } = await client.rpc(name, args);
-  if (error) throw new Error("Mailbox RPC failed");
-  return data as unknown;
-};
-const scoped = (scope: { tenantId: string; selectionVersion: number }) => ({
-  expected_tenant: scope.tenantId,
-  expected_selection: scope.selectionVersion,
-});
-const credentials: MailCredentialStore = {
-  save: async (scope, mailbox, settings) =>
-    void (await call("save_mail_credential", {
-      ...scoped(scope),
-      mailbox,
-      settings,
-    })),
-  read: (scope) => call("read_mail_credentials", scoped(scope)),
-  status: (scope) => call("mail_connection_status", scoped(scope)),
-  recordSync: async (scope, results) =>
-    void (await call("record_mail_sync", { ...scoped(scope), results })),
-  remove: async (scope, mailbox) =>
-    void (await call("delete_mail_credential", { ...scoped(scope), mailbox })),
-  beginSend: (scope, input) =>
-    call("begin_mail_send", {
-      ...scoped(scope),
-      mail: input.mailId,
-      mailbox: input.mailboxId,
-      payload_hash: input.payloadHash,
-      recipient: input.recipient,
-      subject: input.subject,
-    }),
-  completeSend: async (scope, id, outcome, providerMessageId, error) =>
-    void (await call("complete_mail_send", {
-      ...scoped(scope),
-      send_id: id,
-      outcome,
-      provider_message_id: providerMessageId,
-      error,
-    })),
-  resolveSend: (scope, mail, outcome) =>
-    call("resolve_mail_send", { ...scoped(scope), mail, outcome }),
-  listSends: (scope) => call("list_mail_sends", scoped(scope)),
-};
-const deps = () => ({
-  persistence: { read: readCloudWorkspace, save: saveCloudWorkspace },
-  credentials,
-  reader: new ImapMailReader(),
-  sender: new SmtpMailSender(),
-  key: readMailKey(),
-});
 const unavailable = () =>
   Response.json(
     { error: "Připojení e-mailu je dostupné jen v cloudové verzi." },
@@ -76,9 +19,52 @@ const unavailable = () =>
 
 export async function GET() {
   if (!cloudEnabled()) return unavailable();
-  return handleMailStatus(deps());
+  return handleMailStatus(cloudMailDeps());
 }
 export async function POST(request: Request) {
   if (!cloudEnabled()) return unavailable();
-  return handleMailCommand(request, deps());
+  if (!request.headers.get("content-type")?.startsWith("multipart/form-data"))
+    return handleMailCommand(request, cloudMailDeps());
+  // A reply with files: the JSON command travels as a form field next to the files.
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (declared > MAX_REPLY_BYTES + 200_000)
+    return Response.json(
+      { error: "Přílohy jsou příliš velké." },
+      { status: 413 },
+    );
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return Response.json({ error: "Neplatný požadavek." }, { status: 400 });
+  }
+  const command = form.get("request");
+  const uploads = form.getAll("files");
+  if (
+    typeof command !== "string" ||
+    uploads.length > MAX_REPLY_FILES ||
+    uploads.some((file) => !(file instanceof File))
+  )
+    return Response.json({ error: "Neplatný požadavek." }, { status: 400 });
+  const files = await Promise.all(
+    (uploads as File[]).map(async (file) => ({
+      name: safeFileName(file.name),
+      content: Buffer.from(await file.arrayBuffer()),
+    })),
+  );
+  if (
+    files.reduce((sum, file) => sum + file.content.length, 0) > MAX_REPLY_BYTES
+  )
+    return Response.json(
+      { error: "Přílohy jsou příliš velké." },
+      { status: 413 },
+    );
+  const headers = new Headers(request.headers);
+  headers.set("content-type", "application/json");
+  headers.delete("content-length");
+  return handleMailCommand(
+    new Request(request.url, { method: "POST", headers, body: command }),
+    cloudMailDeps(),
+    files,
+  );
 }

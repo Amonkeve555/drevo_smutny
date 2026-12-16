@@ -15,9 +15,48 @@ export type FetchedMail = {
   messageId?: string;
   /** Where replies go (Reply-To, otherwise From). */
   replyTo?: string;
+  /** Attached files (metadata only; content is downloaded on request). */
+  attachments?: MailAttachment[];
 };
+export type MailAttachment = {
+  /** IMAP body part number, e.g. "2" or "1.3". */
+  part: string;
+  name: string;
+  size: number;
+  type: string;
+};
+export const attachmentListSchema = z
+  .array(
+    z
+      .object({
+        part: z.string().regex(/^\d+(\.\d+){0,9}$/),
+        name: z.string().min(1).max(150),
+        size: z.number().int().nonnegative(),
+        type: z.string().max(100),
+      })
+      .strict(),
+  )
+  .max(20);
+/** Stored attachment list of a message, if it was recorded during synchronization. */
+export function storedAttachments(mail: DemoState["mails"][number]) {
+  const parsed = attachmentListSchema.safeParse(
+    (mail as { attachments?: unknown }).attachments,
+  );
+  return parsed.success ? parsed.data : null;
+}
 
 export const MAIL_BODY_LIMIT = 8000;
+/** Files attached to one reply: count and total size. */
+export const MAX_REPLY_FILES = 5;
+export const MAX_REPLY_BYTES = 10_000_000;
+/** File names as sent in a reply: no paths or control characters. */
+export function safeFileName(name: string) {
+  const clean = name
+    .replace(/[\u0000-\u001f\u007f/\\]/g, "_")
+    .trim()
+    .slice(0, 150);
+  return clean || "příloha";
+}
 export const MAIL_SUBJECT_LIMIT = 300;
 /** Keep the company's saved data well under the 2 MB database payload cap. */
 export const MAIL_STATE_BUDGET = 1_500_000;
@@ -51,6 +90,19 @@ export const mailCommandSchema = z.discriminatedUnion("kind", [
       to: z.email().max(320),
       subject: z.string().max(400),
       body: z.string().min(1).max(20000),
+      /** Files the person reviewed in the dialog; they arrive with the same request. */
+      attachments: z
+        .array(
+          z
+            .object({
+              name: z.string().min(1).max(150),
+              size: z.number().int().nonnegative(),
+              sha256: z.string().regex(/^[0-9a-f]{64}$/),
+            })
+            .strict(),
+        )
+        .max(MAX_REPLY_FILES)
+        .optional(),
     })
     .strict(),
   z
@@ -225,6 +277,9 @@ export function mergeFetchedMail(
       // Kept so a reply goes to the requested address and joins the same conversation.
       ...(item.messageId ? { messageId: clip(item.messageId, 300) } : {}),
       ...(item.replyTo ? { replyTo: item.replyTo } : {}),
+      ...(item.attachments?.length
+        ? { attachments: item.attachments.slice(0, 20) }
+        : {}),
     };
     const cost = JSON.stringify(mail).length * 2;
     if (size + cost > MAIL_STATE_BUDGET) {
@@ -285,11 +340,20 @@ export function markReplySent(
   mailId: string,
   body: string,
   sentAt: string,
+  files: { name: string; size: number }[] = [],
 ) {
   return {
     ...state,
     mails: state.mails.map((mail) =>
-      mail.id === mailId ? { ...mail, draft: body, sent: true, sentAt } : mail,
+      mail.id === mailId
+        ? {
+            ...mail,
+            draft: body,
+            sent: true,
+            sentAt,
+            ...(files.length ? { sentAttachments: files } : {}),
+          }
+        : mail,
     ),
   };
 }

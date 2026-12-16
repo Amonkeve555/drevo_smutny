@@ -33,7 +33,9 @@ Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-onl
 - First sync looks back 14 days; each run checks the last 60 messages and downloads at most 20 new ones (max 2 MB source each). Bodies are clipped to 8,000 characters, subjects to 300. HTML-only mail is converted to plain text. Attachments are counted, not stored.
 - Company data has a 2 MB payload cap; synchronization stops adding messages at about 1.5 MB and says the store is full. Archiving old messages is future work.
 - Mail content is untrusted text: it is rendered as text, AI only drafts replies for human review, and nothing in a message can trigger an action.
-- Sync runs on the button and automatically every 5 minutes while a workspace tab is visible (owner/operator; client timer, no server scheduler or service-role key). A sync with nothing new does not save. Sending is user-initiated. No attachments are sent.
+- Sync runs on the button and automatically every 5 minutes while a workspace tab is visible (owner/operator; client timer, no server scheduler or service-role key). A sync with nothing new does not save. Sending is user-initiated.
+- Attachments: synchronization records only metadata from the IMAP body structure (part number, name, size, type; ≤20 per message). `GET /api/mail/attachment?mail=…` lists them (from stored metadata, or live from the mailbox for older messages) and `&part=…` streams that one part from the mailbox as a forced download (`application/octet-stream`, `Content-Disposition: attachment`, no-store, sandbox CSP, ≤25 MB). Business Hub never stores attachment content; owners/operators only. Only parts the message structure lists as attachments can be downloaded.
+- Replies can carry up to 5 files / 10 MB. The browser posts multipart (`request` JSON + `files`); the command lists name/size/SHA-256 of each file shown in the review dialog and the server refuses any mismatch. File hashes are part of the send's payload hash; sent file names are kept as `sentAttachments`.
 - Triage marks (read/unread, priority, "Je to poptávka") are message extras in Business Hub only. Real mail enters the pipeline only when marked as an inquiry or quoted.
 - Deleting (`mail-delete`, owner/operator, synchronized `imap-` messages only): removes the message from Business Hub and remembers its id in `deletedMailIds` (last 1,000) so it is not synced again. With `trash: true` the message is first located in INBOX (last 120 days, up to 3,000 messages, by stable id) and moved to the `\Trash` special-use folder; no Trash folder = refused, message already gone = app-only delete. Messages used by a calculation cannot be deleted.
 
@@ -51,4 +53,4 @@ Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-onl
 2. Set `BUSINESS_HUB_MAIL_SECRET_KEY` in Vercel (Production; Preview optional) and redeploy. Losing or changing the key makes stored passwords unreadable: mailboxes must then be reconnected.
 3. Owner connects a mailbox and runs a first sync.
 
-Later: attachments, sending new (non-reply) messages, server-side background sync without an open tab.
+Later: sending new (non-reply) messages, server-side background sync without an open tab.

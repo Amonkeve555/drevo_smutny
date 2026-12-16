@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
-import { ImapFlow } from "imapflow";
+import { Readable } from "node:stream";
+import { ImapFlow, type MessageStructureObject } from "imapflow";
 import PostalMime from "postal-mime";
-import type { FetchedMail } from "@/domain/mail-sync";
+import type { FetchedMail, MailAttachment } from "@/domain/mail-sync";
 import {
   MailSetupError,
   resolvePublicMailHost,
@@ -30,8 +31,69 @@ export interface MailReader {
     mailboxId: string,
     mailId: string,
   ): Promise<"moved" | "missing" | "no-trash">;
+  /** Attachments of a message, from its structure (nothing is downloaded). */
+  listAttachments(
+    settings: ImapSettings,
+    mailboxId: string,
+    mailId: string,
+  ): Promise<MailAttachment[] | null>;
+  /** One attachment as a stream; the connection closes when the stream ends. */
+  downloadAttachment(
+    settings: ImapSettings,
+    mailboxId: string,
+    mailId: string,
+    part: string,
+  ): Promise<AttachmentDownload | null>;
   /** Best-effort copy of a sent reply into the Sent folder. */
   appendSent(settings: ImapSettings, raw: Buffer): Promise<boolean>;
+}
+
+export type AttachmentDownload = {
+  name: string;
+  size: number;
+  stream: ReadableStream<Uint8Array>;
+};
+/** Largest attachment served for download. */
+export const MAX_ATTACHMENT_BYTES = 25_000_000;
+
+const partName = (node: MessageStructureObject) =>
+  node.dispositionParameters?.filename ||
+  node.parameters?.name ||
+  (node.type === "message/rfc822"
+    ? `${node.envelope?.subject?.trim() || "zprava"}.eml`
+    : "");
+
+/**
+ * Files attached to a message, in structure order. Body text and inline images that belong to
+ * the HTML body are left out.
+ */
+export function attachmentParts(
+  node: MessageStructureObject | undefined,
+): MailAttachment[] {
+  if (!node) return [];
+  if (node.childNodes?.length && node.type !== "message/rfc822")
+    return node.childNodes.flatMap((child) => attachmentParts(child));
+  const name = partName(node);
+  const disposition = node.disposition?.toLowerCase();
+  if (!node.part || (!name && disposition !== "attachment")) return [];
+  if (disposition !== "attachment" && node.id && node.type.startsWith("image/"))
+    return [];
+  if (disposition !== "attachment" && !name && node.type.startsWith("text/"))
+    return [];
+  const raw = node.size ?? 0;
+  return [
+    {
+      part: node.part,
+      name: (name || "příloha")
+        .replace(/[\u0000-\u001f\u007f/\\]/g, "_")
+        .slice(0, 150),
+      size:
+        node.encoding?.toLowerCase() === "base64"
+          ? Math.round(raw * 0.75)
+          : raw,
+      type: node.type.slice(0, 100),
+    },
+  ];
 }
 
 /** How far back the first synchronization looks, and how much one run downloads. */
@@ -157,6 +219,34 @@ export class ImapMailReader implements MailReader {
       await client.logout().catch(() => client.close());
     }
   }
+  /** Finds a message in INBOX by its Business Hub id (searching a bounded recent window). */
+  private async locate(
+    client: ImapFlow,
+    mailboxId: string,
+    mailId: string,
+    readOnly: boolean,
+  ) {
+    const box = await client.mailboxOpen("INBOX", { readOnly });
+    const since = new Date(Date.now() - TRASH_SEARCH_DAYS * 86400000);
+    const found = (await client.search({ since }, { uid: true })) || [];
+    const candidates = found.slice(-TRASH_CANDIDATES);
+    if (!candidates.length) return null;
+    const envelopes = await client.fetchAll(
+      candidates,
+      { uid: true, envelope: true },
+      { uid: true },
+    );
+    return (
+      envelopes.find(
+        (message) =>
+          stableMailId(
+            mailboxId,
+            message.envelope?.messageId,
+            `${box.uidValidity}:${message.uid}`,
+          ) === mailId,
+      ) ?? null
+    );
+  }
   async moveToTrash(settings: ImapSettings, mailboxId: string, mailId: string) {
     const client = await this.open(settings);
     try {
@@ -164,29 +254,80 @@ export class ImapMailReader implements MailReader {
         (box) => box.specialUse === "\\Trash",
       );
       if (!trash) return "no-trash" as const;
-      const box = await client.mailboxOpen("INBOX");
-      const since = new Date(Date.now() - TRASH_SEARCH_DAYS * 86400000);
-      const found = (await client.search({ since }, { uid: true })) || [];
-      const candidates = found.slice(-TRASH_CANDIDATES);
-      if (!candidates.length) return "missing" as const;
-      const envelopes = await client.fetchAll(
-        candidates,
-        { uid: true, envelope: true },
-        { uid: true },
-      );
-      const match = envelopes.find(
-        (message) =>
-          stableMailId(
-            mailboxId,
-            message.envelope?.messageId,
-            `${box.uidValidity}:${message.uid}`,
-          ) === mailId,
-      );
+      const match = await this.locate(client, mailboxId, mailId, false);
       if (!match) return "missing" as const;
       await client.messageMove(String(match.uid), trash.path, { uid: true });
       return "moved" as const;
     } finally {
       await client.logout().catch(() => client.close());
+    }
+  }
+  async listAttachments(
+    settings: ImapSettings,
+    mailboxId: string,
+    mailId: string,
+  ) {
+    const client = await this.open(settings);
+    try {
+      const match = await this.locate(client, mailboxId, mailId, true);
+      if (!match) return null;
+      const message = await client.fetchOne(
+        String(match.uid),
+        { bodyStructure: true },
+        { uid: true },
+      );
+      return message
+        ? attachmentParts(message.bodyStructure).slice(0, 20)
+        : null;
+    } finally {
+      await client.logout().catch(() => client.close());
+    }
+  }
+  async downloadAttachment(
+    settings: ImapSettings,
+    mailboxId: string,
+    mailId: string,
+    part: string,
+  ): Promise<AttachmentDownload | null> {
+    const client = await this.open(settings);
+    let streaming = false;
+    try {
+      const match = await this.locate(client, mailboxId, mailId, true);
+      if (!match) return null;
+      const message = await client.fetchOne(
+        String(match.uid),
+        { bodyStructure: true },
+        { uid: true },
+      );
+      // Only a part that the message lists as an attachment can be downloaded.
+      const attachment = message
+        ? attachmentParts(message.bodyStructure).find(
+            (item) => item.part === part,
+          )
+        : undefined;
+      if (!attachment) return null;
+      if (attachment.size > MAX_ATTACHMENT_BYTES)
+        throw new MailSetupError(
+          "Příloha je příliš velká ke stažení přes aplikaci.",
+        );
+      const download = await client.download(String(match.uid), part, {
+        uid: true,
+        maxBytes: MAX_ATTACHMENT_BYTES,
+        decodeText: false,
+      });
+      if (!download.content) return null;
+      const close = () => void client.logout().catch(() => client.close());
+      download.content.once("end", close);
+      download.content.once("error", close);
+      download.content.once("close", close);
+      streaming = true;
+      return {
+        name: attachment.name,
+        size: attachment.size,
+        stream: Readable.toWeb(download.content) as ReadableStream<Uint8Array>,
+      };
+    } finally {
+      if (!streaming) await client.logout().catch(() => client.close());
     }
   }
   async fetchRecent(
@@ -203,13 +344,14 @@ export class ImapMailReader implements MailReader {
       if (!candidates.length) return [];
       const envelopes = await client.fetchAll(
         candidates,
-        { uid: true, envelope: true, size: true },
+        { uid: true, envelope: true, size: true, bodyStructure: true },
         { uid: true },
       );
       const fresh = envelopes
         .map((message) => ({
           uid: message.uid,
           size: message.size ?? 0,
+          attachments: attachmentParts(message.bodyStructure).slice(0, 20),
           id: stableMailId(
             mailboxId,
             message.envelope?.messageId,
@@ -236,6 +378,7 @@ export class ImapMailReader implements MailReader {
         const date = email.date ? new Date(email.date) : undefined;
         result.push({
           id: item.id,
+          ...(item.attachments.length ? { attachments: item.attachments } : {}),
           fromName: from?.name || undefined,
           fromAddress: from?.address,
           subject: email.subject ?? "",
@@ -247,7 +390,10 @@ export class ImapMailReader implements MailReader {
             date && !Number.isNaN(date.getTime())
               ? date.toISOString()
               : undefined,
-          attachmentCount: email.attachments.length,
+          attachmentCount: Math.max(
+            email.attachments.length,
+            item.attachments.length,
+          ),
           messageId: email.messageId?.trim() || undefined,
           replyTo: email.replyTo?.find(
             (item): item is { name: string; address: string } =>
