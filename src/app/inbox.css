@@ -591,3 +591,126 @@
   border-radius: 6px;
   background: var(--paper);
 }
+/* Outlook-style row actions and unread highlight. */
+.workspace-root .mail-list-row {
+  position: relative;
+}
+.workspace-root .mail-list-row.unread .mail-list-item {
+  background: #fff3ea;
+}
+.workspace-root .mail-list-row.unread .mail-list-item:hover {
+  background: var(--accent-soft);
+}
+.workspace-root .mail-list-row .mail-list-item.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.workspace-root .mail-row-actions {
+  position: absolute;
+  right: 10px;
+  bottom: 12px;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.workspace-root .mail-list-row:hover .mail-row-actions,
+.workspace-root .mail-row-actions:focus-within,
+.workspace-root .mail-list-row:has(.mail-list-item.selected) .mail-row-actions,
+.workspace-root .mail-row-actions:has(details[open]) {
+  opacity: 1;
+}
+@media (hover: none) {
+  .workspace-root .mail-row-actions {
+    opacity: 1;
+  }
+}
+.workspace-root .mail-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+.workspace-root .mail-icon-button::-webkit-details-marker {
+  display: none;
+}
+.workspace-root .mail-icon-button:hover:not(:disabled) {
+  background: var(--surface-soft);
+  color: var(--ink);
+  box-shadow: none;
+}
+.workspace-root .mail-icon-button:disabled,
+.workspace-root .mail-icon-button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+.workspace-root .mail-icon-button.flagged {
+  color: var(--accent);
+}
+.workspace-root .mail-icon-button.flagged svg path {
+  fill: currentColor;
+  fill-opacity: 0.25;
+}
+.workspace-root .mail-priority-menu {
+  position: relative;
+}
+.workspace-root .mail-priority-options {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 5;
+  display: grid;
+  min-width: 160px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+}
+.workspace-root .mail-priority-options button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.workspace-root .mail-priority-options button:hover,
+.workspace-root .mail-priority-options button[aria-pressed="true"] {
+  background: var(--surface-soft);
+  box-shadow: none;
+}
+.workspace-root .mail-priority-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.workspace-root .mail-priority-swatch.high {
+  background: var(--accent);
+}
+.workspace-root .mail-priority-swatch.normal {
+  background: var(--accent-line);
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-root .mail-row-actions {
+    transition: none;
+  }
+}

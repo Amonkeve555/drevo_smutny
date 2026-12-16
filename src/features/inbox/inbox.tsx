@@ -16,21 +16,18 @@ import { Icon } from "@/components/icon";
 import { useAiConnection } from "@/features/ai/client";
 import { MailSyncButton } from "@/features/mail/sync-button";
 import { SendReply } from "@/features/mail/send-reply";
-import { DeleteMail } from "@/features/mail/delete-mail";
+import { MailListActions } from "@/features/mail/list-actions";
 import { replyEnvelope } from "@/domain/mail-sync";
 import {
   isInquiry,
   isRealMail,
   isUnread,
-  mailPriorities,
   mailPriority,
   markMailRead,
   priorityLabels,
   senderParts,
   setMailInquiry,
-  setMailPriority,
   todoMails,
-  type MailPriority,
 } from "@/domain/mail-flags";
 export function Inbox() {
   const repository = useDemoRepository(),
@@ -117,6 +114,8 @@ export function Inbox() {
     delete draftTimers.current[id];
   };
   const typeDraft = (id: string, value: string) => {
+    // Local saves are instant; only cloud saves (a server round trip each) wait for a pause.
+    if (!repository.cloud) return void changeDraft(id, value);
     setUnsaved((previous) => ({ ...previous, [id]: value }));
     cancelTimer(id);
     draftTimers.current[id] = {
@@ -129,6 +128,24 @@ export function Inbox() {
   useEffect(() => {
     saveLater.current = repository.update;
   });
+  // Closing or reloading the tab right after typing: save now and ask the browser to wait.
+  useEffect(() => {
+    const flushOnLeave = (event: BeforeUnloadEvent) => {
+      const waiting = Object.entries(draftTimers.current);
+      if (!waiting.length) return;
+      for (const [id, pendingSave] of waiting) {
+        clearTimeout(pendingSave.timer);
+        delete draftTimers.current[id];
+        void saveLater.current((state) =>
+          editDemoReply(state, id, pendingSave.value),
+        );
+      }
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", flushOnLeave);
+    return () => window.removeEventListener("beforeunload", flushOnLeave);
+  }, []);
   useEffect(() => {
     const timers = draftTimers.current;
     return () => {
@@ -295,7 +312,10 @@ export function Inbox() {
           {messages.length ? (
             <ul>
               {messages.map((mail) => (
-                <li key={mail.id}>
+                <li
+                  key={mail.id}
+                  className={`mail-list-row${isUnread(mail) ? " unread" : ""}`}
+                >
                   <button
                     className={`mail-list-item${selected?.id === mail.id ? " selected" : ""}${isUnread(mail) ? " unread" : ""}`}
                     aria-pressed={selected?.id === mail.id}
@@ -340,6 +360,16 @@ export function Inbox() {
                       {recipient(mail)}
                     </span>
                   </button>
+                  <MailListActions
+                    mail={mail}
+                    onResult={(result) => {
+                      setError(result.error ?? "");
+                      setNotice(result.notice ?? "");
+                    }}
+                    onDeleted={() => {
+                      if (selected?.id === mail.id) navigate();
+                    }}
+                  />
                 </li>
               ))}
             </ul>
@@ -378,31 +408,8 @@ export function Inbox() {
                       : "Čeká na odpověď"}
                   </span>
                 </div>
-                <div className="mail-triage">
-                  <label>
-                    K vyřešení{" "}
-                    <select
-                      disabled={repository.readOnly || !!repository.error}
-                      value={mailPriority(selected) ?? ""}
-                      onChange={(event) =>
-                        void triage((state) =>
-                          setMailPriority(
-                            state,
-                            selected.id,
-                            (event.target.value || null) as MailPriority | null,
-                          ),
-                        )
-                      }
-                    >
-                      <option value="">Ne</option>
-                      {mailPriorities.map((value) => (
-                        <option key={value} value={value}>
-                          {priorityLabels[value]} priorita
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {isRealMail(selected) && (
+                {isRealMail(selected) && (
+                  <div className="mail-triage">
                     <label>
                       <input
                         type="checkbox"
@@ -420,32 +427,8 @@ export function Inbox() {
                       />{" "}
                       Je to poptávka
                     </label>
-                  )}
-                  {!isUnread(selected) && (
-                    <Button
-                      disabled={repository.readOnly || !!repository.error}
-                      onClick={() =>
-                        void triage((state) =>
-                          markMailRead(state, selected.id, false),
-                        )
-                      }
-                    >
-                      Označit jako nepřečtené
-                    </Button>
-                  )}
-                  {isRealMail(selected) && (
-                    <DeleteMail
-                      key={selected.id}
-                      mailId={selected.id}
-                      provider={selected.provider}
-                      onResult={(result) => {
-                        setError(result.error ?? "");
-                        setNotice(result.notice ?? "");
-                        if (!result.error) navigate();
-                      }}
-                    />
-                  )}
-                </div>
+                  </div>
+                )}
                 <h2 ref={subject} id="mail-subject" tabIndex={-1}>
                   {selected.subject}
                 </h2>
