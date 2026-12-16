@@ -54,6 +54,8 @@ export function Inbox() {
   );
   // Deleting hides the message at once; it comes back only if the server refuses.
   const [hidden, setHidden] = useState<Set<string>>(new Set());
+  // A failed delete is reported next to the list, where the person clicked.
+  const [listError, setListError] = useState("");
   const visible = filtered.filter((mail) => !hidden.has(mail.id));
   const ordered = realMail ? [...visible].reverse() : visible;
   const messages = todo ? todoMails(ordered) : ordered;
@@ -327,6 +329,11 @@ export function Inbox() {
             <h2>Zprávy</h2>
             <span>{messages.length}</span>
           </div>
+          {listError && (
+            <p className="inbox-feedback error" role="alert">
+              {listError}
+            </p>
+          )}
           {messages.length ? (
             <ul>
               {messages.map((mail) => (
@@ -399,6 +406,11 @@ export function Inbox() {
                           next.delete(mail.id);
                           return next;
                         });
+                      setListError(
+                        result.error
+                          ? `„${mail.subject}“: ${result.error}`
+                          : "",
+                      );
                       setError(result.error ?? "");
                       setNotice(result.notice ?? "");
                     }}

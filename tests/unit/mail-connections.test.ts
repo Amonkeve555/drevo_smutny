@@ -493,8 +493,11 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
         settings: { password: string },
         _mailboxId: string,
         mailId: string,
+        hint?: { messageId?: string; receivedAt?: string },
       ) => {
         assert.equal(settings.password, "app-heslo");
+        // The stored received time is passed on so the server search stays small.
+        assert.equal(hint?.receivedAt, "2026-12-16T08:00:00.000Z");
         trashed.push(mailId);
         return trashResult;
       },
