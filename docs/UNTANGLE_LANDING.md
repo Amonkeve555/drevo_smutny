@@ -2,12 +2,18 @@
 
 The public site, login and signed-in workspace share the Untangle name and [animated wordmark](../src/components/wordmark.tsx). Workspace initials are derived from the active company name. Open `/welcome` for the landing and `/welcome#cena` for the pricing section. Anonymous visitors in cloud mode also see the landing at `/`. The demo and authenticated dashboard routes are unchanged. The upper-right link opens `/login` for guests. For a verified account it links to the workspace instead.
 
-The comic adapts the author's earlier webdesign scroll prototype to React. Five stops share the same position for scrolling, explicit chapter controls and optional playback. Small landscape windows use manual steps. Reduced motion switches between discrete states. The three agents, elapsed times, example inputs and outcomes are fictional. The story is presentation only, with no business reads, AI requests, proposals or approvals. The public mailto links open the visitor's email application with a subject. No form, tracking or sending service is involved.
+The comic adapts the author's earlier webdesign scroll prototype to React. Five stops share the same position for scrolling, explicit chapter controls and optional playback. Small landscape windows use manual steps. Reduced motion switches between discrete states. The three agents, elapsed times, example inputs and outcomes are fictional. The story is presentation only, with no business reads, AI requests, proposals or approvals. The final chapter and pricing section offer “Pojďme to probrat”. A native dialog prepares an optional plain-text message in memory, opens the visitor’s own email app for review and sending, and lets the visitor copy the address. Without JavaScript, the links fall back to mailto. No server submission, tracking or automatic sending is involved.
 
 - [Desktop preview](untangle-desktop.png) and [mobile preview](untangle-mobile.png)
 - [Components and local artwork](../src/features/landing) and [scoped styles](../src/app/landing.css)
 - [Keyboard, motion, contrast and contact checks](../tests/e2e/landing.spec.ts) and [fake cloud checks](../tests/cloud/auth.spec.ts)
 - [Previous design](landing-preview.png)
+
+## Discovery and access
+
+The public site uses [the production domain](https://business-hub-weld.vercel.app/) for the canonical URL, sitemap and [1200 × 630 sharing card](../public/untangle-share.jpg). The two alternate Vercel addresses were serving an automatic noindex header at release time. Update the origin in [site.ts](../src/features/landing/site.ts) when moving to a custom domain. Only the guest landing and welcome page opt in to indexing. Login and workspace pages inherit noindex. The app supplies icons, robots.txt, sitemap.xml and the sharing card without session checks.
+
+The proxy still requires authentication for business pages and APIs. It rewrites unknown guest URLs to a fixed missing page for the localized 404. Keep [workspace paths](../src/workspace-path.ts) in sync with new modules for login redirects and the client data loader. The public 404 never needs business data. Response headers restrict framing, MIME sniffing and cross-origin referrer details.
 
 ## Motion and team
 
@@ -17,7 +23,7 @@ The crew appears from left to right as Standa, Roman, Lukyn and Mára. Roman app
 
 ## Artwork
 
-The built-in ImageGen tool generated all four illustrations. The files are encoded as WebP and imported statically for local delivery. The men are fictional comic interpretations. Manrope and Caveat are served locally from the Fontsource packages.
+The built-in ImageGen tool generated all four illustrations. The files are encoded as WebP and imported statically for local delivery. The office characters are fictional. The team illustrations are stylized interpretations based on the supplied references. The photographs stay outside this repository. Manrope and Caveat are served locally from the Fontsource packages.
 
 ### [chaos.webp](../src/features/landing/art/chaos.webp)
 
@@ -43,9 +49,9 @@ Reference images were klid and posila, in that order.
 
 Use the two supplied comic images as character and style references. Create a NEW wide 3:2 horizontal comic panel for a Czech website's pricing section. Exact same visual style, characters and palette. Medium close two shot. The relaxed smiling owner with messy black hair, white shirt sleeves rolled up and loose orange necktie from reference 1 is sitting, in profile from the left, explaining a routine piece of work on a dark laptop at his office desk. The clean shaven young consultant in the bright orange hoodie and brown quiff from reference 2 is standing behind him, leaning over his shoulder with a friendly smile and paying close attention. They look at the same laptop to the right, with a pen and single open notebook on the table and the orange coffee mug. Just those two adult men, no other people. They are figuring it out together, easygoing, not silly, relaxed human expressions. Three-quarter view from table height. Background the same office with bright backlighting through blinds. Deep charcoal black vignette fading ALL sides, angled speed lines, strong shadows, energetic natural hand-drawn black ink hatching, retro screenprint comic on ivory paper, only warm ivory white, dark charcoal black and vivid vermilion orange pops. Full bleed, no frames. No writing or legible text anywhere, no numbers, no logos or speech bubbles. No messy scribble or chaos.
 
-## ImageGen edits for Untangle
+## Earlier ImageGen edits for Untangle
 
-The two original panels are preserved in Git revision `c737551`. The built-in ImageGen tool edited each panel separately, using the corresponding original as its edit target. The WebP files linked below contain the final artwork.
+The two original panels are preserved in Git revision `c737551`. The built-in ImageGen tool edited each panel separately, using the corresponding original as its edit target. The results of the following edits are preserved in Git revision `e9ebaaf`.
 
 ### [Team](../src/features/landing/art/posila.webp)
 
@@ -59,3 +65,7 @@ Keep faces readable and equally spaced, each hand anatomically natural, no lette
 ### [Pricing](../src/features/landing/art/cena.webp)
 
 Edit this exact wide 3:2 hand-inked comic image in place. Only change the standing man in the bright orange hoodie leaning over the boss's shoulder. Give him very short neat brown crop haircut with faded sides and a small distinctive thin dark moustache on his upper lip, otherwise clean shaven. Keep his big warm grin, orange hoodie and same face. Preserve the seated boss, entire composition and camera, window lighting, colors and brushwork, screen print grain, hands, desk, mug and laptop. No text.
+
+## Current artwork
+
+The new [team](../src/features/landing/art/posila.webp) uses the opening office scene as the reference for the hatching, palette and lighting. Standa wears a black cap, Roman wears an orange hoodie, Lukyn is the tallest and carries the laptop, and Mára wears a knit hat and sports watch. [Pricing](../src/features/landing/art/cena.webp) uses the same character design for Roman. The captions remain HTML. Only the two finished WebP illustrations are shipped.

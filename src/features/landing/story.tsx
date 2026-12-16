@@ -11,6 +11,7 @@ import {
 } from "react";
 import chaos from "./art/chaos.webp";
 import calm from "./art/klid.webp";
+import { ContactLink } from "./contact";
 import { Crew, Glyph } from "./graphics";
 import { Wordmark } from "@/components/wordmark";
 
@@ -18,9 +19,9 @@ const chapters = [
   {
     label: "Chaos",
     time: "08:42",
-    title: ["Máte práce", "nad hlavu?"],
+    title: ["Máš práce", "nad hlavu?"],
     note: "Rozmotáme to.",
-    text: "Poptávky v e-mailech, ceny v tabulkách a termíny v hlavě. Ukážeme vám, jak si AI agenti můžou tuhle rutinu rozdělit.",
+    text: "Poptávky v e-mailech, ceny v tabulkách a termíny v hlavě. Ukážeme ti, jak si AI agenti můžou tuhle rutinu rozdělit.",
   },
   {
     label: "Posila",
@@ -47,8 +48,8 @@ const chapters = [
     label: "Klid",
     time: "08:55",
     title: ["Kafe je ještě", "teplý."],
-    note: "To už tu dlouho nebylo.",
-    text: "Obchod má podklady, sklad ví, kolik prken chybí, a ty máš čas zavolat zákazníkovi. Co bys chtěl ve své firmě rozmotat jako první?",
+    note: "Co rozmotáme u tebe?",
+    text: "Nabídka je hotová a ty máš čas zavolat zákazníkovi. Napiš nám, co tě v práci nejvíc štve. Spolu vymyslíme, s čím ti pomůže AI.",
   },
 ];
 
@@ -433,9 +434,10 @@ export function Story() {
             </div>
           </div>
           <div className="lp-actions">
+            {index === last && <ContactLink />}
             <button
               type="button"
-              className="lp-button"
+              className={index === last ? "lp-replay" : "lp-button"}
               onClick={() => {
                 playFrom.current = index === last ? 0 : position;
                 setPlaying(!playing);
@@ -452,9 +454,11 @@ export function Story() {
                     ? "Přehrát příběh"
                     : "Pokračovat"}
             </button>
-            <a href="#co-vas-stve" onClick={() => setPlaying(false)}>
-              Co vás štve? <Glyph name="down" />
-            </a>
+            {index !== last && (
+              <a href="#co-vas-stve" onClick={() => setPlaying(false)}>
+                Co tě štve? <Glyph name="down" />
+              </a>
+            )}
           </div>
         </div>
         <div className="lp-controls">

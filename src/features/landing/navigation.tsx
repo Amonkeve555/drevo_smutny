@@ -1,18 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ContactLink } from "./contact";
 import { Glyph } from "./graphics";
 import { Wordmark } from "@/components/wordmark";
 
 const links = [
   ["uvod", "Úvod", "home"],
-  ["co-vas-stve", "Co vás štve?", "knot"],
+  ["co-vas-stve", "Co tě štve?", "knot"],
   ["jak-pomuzem", "Jak ti pomůžem", "bolt"],
   ["proc-my", "Proč my?", "people"],
   ["cena", "Kolik to stojí?", "price"],
 ] as const;
 
-export function Navigation({ contact }: { contact: string }) {
+export function Navigation() {
   const [active, setActive] = useState<string>("uvod");
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -80,9 +81,7 @@ export function Navigation({ contact }: { contact: string }) {
             {name}
           </a>
         ))}
-        <a className="lp-contact" href={contact} onClick={() => setOpen(false)}>
-          Napište nám <Glyph name="expand" />
-        </a>
+        <ContactLink navigation />
       </div>
     </nav>
   );

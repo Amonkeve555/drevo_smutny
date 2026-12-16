@@ -12,7 +12,7 @@ test("login gates data, cookie sessions persist drafts across browsers, stable R
   });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: /Máte práce nad hlavu/ }),
+    page.getByRole("heading", { name: /Máš práce nad hlavu/ }),
   ).toBeVisible();
   await expect
     .poll(() =>
@@ -30,13 +30,11 @@ test("login gates data, cookie sessions persist drafts across browsers, stable R
   await expect(login).toHaveAttribute("href", "/login");
   await page.getByRole("link", { name: "Kolik to stojí?" }).click();
   await expect(
-    page.getByRole("link", { name: "Pojďme to probrat" }),
+    page.locator("#cena").getByRole("link", { name: "Pojďme to probrat" }),
   ).toBeInViewport();
   await login.click();
   await expect(page).toHaveURL(/\/login$/);
-  await expect(
-    page.getByRole("heading", { name: "Vítejte zpět" }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vítej zpět" })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page
     .getByLabel("E-mail", { exact: true })
@@ -104,7 +102,9 @@ test("login gates data, cookie sessions persist drafts across browsers, stable R
   ).toBeVisible();
   await page.getByRole("button", { name: "Odhlásit se", exact: true }).click();
   await expect(page).toHaveURL(/signedOut=1/);
-  await expect(page.getByRole("status")).toHaveText("Jste odhlášeni.");
+  await expect(page.getByRole("status")).toHaveText(
+    "Odhlášení proběhlo v pořádku.",
+  );
   expect((await page.request.get("/api/workspace")).status()).toBe(401);
   await page.goto("/login");
   for (const width of [1440, 390]) {
@@ -156,7 +156,9 @@ test("failed cloud saves retain the draft and cannot approve or open a quote", a
     ),
   ).toBeVisible();
   await page.getByRole("button", { name: "Odhlásit bez uložení" }).click();
-  await expect(page.getByRole("status")).toHaveText("Jste odhlášeni.");
+  await expect(page.getByRole("status")).toHaveText(
+    "Odhlášení proběhlo v pořádku.",
+  );
   expect((await page.request.get("/api/workspace")).status()).toBe(401);
 });
 
@@ -208,7 +210,9 @@ test("account navigation works on mobile and logout is available on React orders
     page.getByRole("button", { name: "Odhlásit se", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Odhlásit se", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Jste odhlášeni.");
+  await expect(page.getByRole("status")).toHaveText(
+    "Odhlášení proběhlo v pořádku.",
+  );
   await page.goto("/inbox");
   await expect(page).toHaveURL(/\/login$/);
 });
@@ -1022,3 +1026,77 @@ for (const width of [1440, 390])
       page.getByRole("button", { name: "Starší změny", exact: true }),
     ).toBeDisabled();
   });
+
+test("public metadata and Czech not-found stay outside the workspace", async ({
+  page,
+  request,
+}) => {
+  const calls: string[] = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === "/api/workspace") calls.push(r.url());
+  });
+  const home = "https://business-hub-weld.vercel.app/";
+  const root = await page.goto("/");
+  expect(root?.headers()).toMatchObject({
+    "x-frame-options": "DENY",
+    "x-content-type-options": "nosniff",
+    "content-security-policy": "frame-ancestors 'none'",
+    "referrer-policy": "strict-origin-when-cross-origin",
+  });
+  await expect(page.locator("link[rel=canonical]")).toHaveAttribute(
+    "href",
+    home,
+  );
+  await expect(page.locator("meta[name=robots]")).toHaveAttribute(
+    "content",
+    "index, follow",
+  );
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    "content",
+    home + "untangle-share.jpg",
+  );
+  for (const [path, type] of [
+    ["/icon.svg", "image/svg+xml"],
+    ["/favicon.ico", "image/"],
+    ["/untangle-share.jpg", "image/jpeg"],
+    ["/robots.txt", "text/plain"],
+    ["/sitemap.xml", "application/xml"],
+  ]) {
+    const res = await request.get(path, { maxRedirects: 0 });
+    expect(res.status(), path).toBe(200);
+    expect(res.headers()["content-type"], path).toContain(type);
+    if (path === "/robots.txt")
+      expect(await res.text()).toContain(home + "sitemap.xml");
+    if (path === "/sitemap.xml")
+      expect((await res.text()).match(/<loc>.*?<\/loc>/g)).toEqual([
+        "<loc>" + home + "</loc>",
+      ]);
+  }
+  const missing = await page.goto("/stranka-neexistuje");
+  expect(missing?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "Tak tady jsme se zamotali." }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Zpátky na úvod" }).click();
+  await expect(page).toHaveURL(/\/welcome$/);
+  for (const path of [
+    "/inbox",
+    "/settings/team",
+    "/orders",
+    "/cases/N-1001",
+    "/purchases",
+    "/deliveries",
+    "/inventory",
+  ]) {
+    const res = await request.get(path, { maxRedirects: 0 });
+    expect(res.status(), path).toBe(307);
+    expect(res.headers().location).toMatch(/\/login$/);
+  }
+  expect((await request.get("/api/workspace")).status()).toBe(401);
+  await page.goto("/login");
+  await expect(page.locator("meta[name=robots]")).toHaveAttribute(
+    "content",
+    /noindex/,
+  );
+  expect(calls).toEqual([]);
+});

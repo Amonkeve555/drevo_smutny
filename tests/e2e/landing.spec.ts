@@ -18,7 +18,7 @@ for (const width of [1440, 1024, 768, 390, 320]) {
       "none",
     );
     const heading = page.getByRole("heading", { level: 1 });
-    await expect(heading).toHaveText(/Máte práce\s*nad hlavu/);
+    await expect(heading).toHaveText(/Máš práce\s*nad hlavu/);
     await page.evaluate(() => document.fonts.ready);
     await expect(
       page.getByRole("img", { name: /Majitel firmy/ }),
@@ -97,12 +97,38 @@ for (const width of [1440, 1024, 768, 390, 320]) {
       }
       await capture(name);
     }
+    const story = page.locator("#uvod");
+    const actionLink = story.getByRole("link", { name: "Pojďme to probrat" });
+    await expect(actionLink).toBeInViewport({ ratio: 1 });
+    await expect(actionLink).toHaveAttribute(
+      "href",
+      /^mailto:marek\.sedlak555@gmail\.com\?subject=/,
+    );
+    const replay = story.getByRole("button", { name: "Přehrát znovu" });
+    await expect(replay).toBeInViewport({ ratio: 1 });
+    await actionLink.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("textbox").fill("Test & kontrola? #1");
+    const url = new URL(
+      (await dialog
+        .getByRole("link", { name: "Otevřít e-mail" })
+        .getAttribute("href"))!,
+    );
+    expect(url.searchParams.get("body")).toBe("Test & kontrola? #1");
+    expect(url.pathname).toBe("marek.sedlak555@gmail.com");
+    await capture("contact");
+    if (width === 390)
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(actionLink).toBeFocused();
+    await chapters.getByRole("button", { name: /Chaos/ }).click();
     await page
       .getByRole("main")
-      .getByRole("link", { name: "Co vás štve?" })
+      .getByRole("link", { name: "Co tě štve?" })
       .click();
     await expect(
-      page.getByRole("heading", { name: /Co vás a vaše kolegy/ }),
+      page.getByRole("heading", { name: /Co tebe a tvoje kolegy/ }),
     ).toBeInViewport();
     await page.getByText("Kdo měl sakra odpovědět?").click();
     await expect(page.getByText(/Poptávka přistane/)).toBeVisible();
@@ -134,7 +160,9 @@ for (const width of [1440, 1024, 768, 390, 320]) {
       page.getByRole("heading", { name: /A kolik to jako bude stát/ }),
     ).toBeInViewport();
     await expect(login).toHaveAttribute("href", "/login");
-    const contact = page.getByRole("link", { name: "Pojďme to probrat" });
+    const contact = page
+      .locator("#cena")
+      .getByRole("link", { name: "Pojďme to probrat" });
     await expect(contact).toHaveAttribute(
       "href",
       /^mailto:marek\.sedlak555@gmail\.com\?subject=/,
@@ -168,7 +196,7 @@ test("scroll controls the story in both directions and interrupts playback", asy
   await expect(page.getByRole("button", { name: "Pozastavit" })).toHaveCount(0);
   await expect(heading).toContainText("Jeden e-mail");
   await page.mouse.wheel(0, -1400);
-  await expect(heading).toContainText("Máte práce");
+  await expect(heading).toContainText("Máš práce");
 });
 
 test("the knot straightens and the falling tasks follow scroll progress", async ({
@@ -261,4 +289,31 @@ test("workspace and login share the animated Untangle wordmark", async ({
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(thread).toHaveCSS("animation-name", "none");
   }
+});
+
+test("mobile menu offers contact and can copy the address without opening mail", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (value: string) => {
+          if (value !== "marek.sedlak555@gmail.com")
+            throw new Error("Unexpected address");
+        },
+      },
+    });
+  });
+  await page.goto("/welcome");
+  const menu = page.getByRole("button", { name: "Menu" });
+  await menu.click();
+  await page.getByRole("link", { name: "Napiš nám" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Kopírovat adresu" }).click();
+  await expect(dialog.getByRole("status")).toHaveText("Adresa je ve schránce.");
+  await dialog.getByRole("button", { name: "Zavřít" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await expect(page).toHaveURL(/\/welcome$/);
 });

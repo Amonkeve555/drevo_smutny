@@ -1,9 +1,24 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { cloudEnabled, supabaseConfig } from "./server/supabase/config";
+import { isWorkspacePath } from "./workspace-path";
+
+// This reserved URL deliberately has no route. Let Next render not-found
+// directly even when a local rewrite re-enters the proxy.
+const missingPage = "/nenalezeno";
+
+const publicFiles = new Set([
+  "/favicon.ico",
+  "/icon.svg",
+  "/untangle-share.jpg",
+  "/robots.txt",
+  "/sitemap.xml",
+]);
 
 export async function proxy(request: NextRequest) {
-  if (!cloudEnabled()) return NextResponse.next();
+  const { pathname } = request.nextUrl;
+  if (!cloudEnabled() || publicFiles.has(pathname) || pathname === missingPage)
+    return NextResponse.next();
   let config;
   try {
     config = supabaseConfig();
@@ -37,20 +52,26 @@ export async function proxy(request: NextRequest) {
     error,
   } = await client.auth.getUser();
   const publicRoute =
-    request.nextUrl.pathname === "/" ||
-    request.nextUrl.pathname === "/welcome" ||
-    request.nextUrl.pathname === "/login" ||
-    request.nextUrl.pathname.startsWith("/auth/") ||
-    request.nextUrl.pathname === "/api/auth";
+    pathname === "/" ||
+    pathname === "/welcome" ||
+    pathname === "/login" ||
+    pathname.startsWith("/auth/") ||
+    pathname === "/api/auth";
   if ((!user || error || user.is_anonymous) && !publicRoute) {
-    const denied = request.nextUrl.pathname.startsWith("/api/")
+    // Unknown guest URLs go to a fixed missing route, never through to an
+    // unrecognized application page. Private modules keep their login redirect.
+    const denied = pathname.startsWith("/api/")
       ? NextResponse.json({ error: "Přihlaste se znovu." }, { status: 401 })
-      : NextResponse.redirect(
-          new URL(
-            "/login",
-            `${request.nextUrl.protocol}//${request.headers.get("host") ?? request.nextUrl.host}`,
-          ),
-        );
+      : isWorkspacePath(pathname)
+        ? NextResponse.redirect(
+            new URL(
+              "/login",
+              `${request.nextUrl.protocol}//${request.headers.get("host") ?? request.nextUrl.host}`,
+            ),
+          )
+        : NextResponse.rewrite(new URL(missingPage, request.url), {
+            status: 404,
+          });
     response.cookies.getAll().forEach((cookie) => denied.cookies.set(cookie));
     denied.headers.set("Cache-Control", "private, no-store");
     return denied;
@@ -59,5 +80,5 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image).*)"],
 };

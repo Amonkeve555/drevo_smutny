@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import consulting from "./art/cena.webp";
@@ -5,16 +6,41 @@ import { Crew, Glyph } from "./graphics";
 import { Wordmark } from "@/components/wordmark";
 import { Navigation } from "./navigation";
 import { Story } from "./story";
+import { ContactDialog, ContactLink } from "./contact";
+import { email, home, mailto } from "./site";
 import "@fontsource-variable/caveat";
 
-export const landingMetadata = {
-  title: "Untangle | Máte práce nad hlavu?",
-  description:
-    "Jak můžou AI agenti pomoct s poptávkami, nabídkami a skladem? Projdi si s námi jedno pondělí v malé firmě.",
+const title = "Untangle | Máš práce nad hlavu?";
+const description =
+  "Ukaž nám, kde se ti práce zadrhává. Na jedné zakázce ti ukážeme, jak AI agenti pomůžou s poptávkou, skladem i nabídkou.";
+const shareImage = {
+  url: home + "untangle-share.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Untangle – Máš práce nad hlavu? Rozmotáme to. Komiksová kancelář zavalená úkoly.",
 };
 
-const email = "marek.sedlak555@gmail.com";
-const contact = `mailto:${email}?subject=${encodeURIComponent("Untangle – pojďme to probrat")}`;
+export const landingMetadata: Metadata = {
+  title,
+  description,
+  alternates: { canonical: home },
+  robots: { index: true, follow: true },
+  openGraph: {
+    title,
+    description,
+    url: home,
+    siteName: "Untangle",
+    type: "website",
+    locale: "cs_CZ",
+    images: [shareImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+    images: [shareImage],
+  },
+};
 
 const problems = [
   [
@@ -30,8 +56,8 @@ const problems = [
     "Před potvrzením termínu může agent porovnat nabídku se stavem skladu. U každé položky ukáže, co chybí, a připraví návrh nákupu pro kolegu, který o něm rozhodne.",
   ],
   [
-    "Celý pátek dáváme dohromady report.",
-    "Agent může ze zakázek sestavit přehled otevřených nabídek a zpožděných dodávek. U každého čísla se proklikneš ke zdroji a zkontroluješ, že sedí.",
+    "Kolik bude stát doprava? Zase to počítám od nuly.",
+    "Zákazník čeká na telefonu a ty hledáš ceník. Agent může podle adresy, nákladu a tvých sazeb navrhnout cenu dopravy. Než ji slíbíš, zkontroluješ výpočet.",
   ],
 ];
 
@@ -77,10 +103,10 @@ export function Landing({
             "Přihlásit se"
           )}
         </Link>
-        <Navigation contact={contact} />
+        <Navigation />
         {signedOut && (
           <p className="lp-signed-out" role="status">
-            Jste odhlášeni.
+            Odhlášení proběhlo v pořádku.
           </p>
         )}
       </header>
@@ -96,9 +122,9 @@ export function Landing({
               <Glyph name="knot" />
             </div>
             <h2 id="lp-problem-title">
-              Co vás a vaše kolegy nejvíc <em>štve?</em>
+              Co tebe a tvoje kolegy nejvíc <em>štve?</em>
             </h2>
-            <p>Vyber, co u vás slýcháš nejčastěji.</p>
+            <p>Kterou větu slýcháš v práci nejčastěji?</p>
           </div>
           <div className="lp-faq">
             {problems.map(([summary, text], i) => (
@@ -149,8 +175,8 @@ export function Landing({
               třetí musí přepsat ručně.
             </p>
             <p>
-              Postavíme ukázku podle toho, jak pracujete. Co smí agent připravit
-              a co musí vždycky schválit člověk, domluvíme spolu.
+              Postavíme ukázku podle toho, jak tvoje firma funguje. Co smí agent
+              připravit a co musí vždycky schválit člověk, domluvíme spolu.
             </p>
           </div>
         </section>
@@ -164,19 +190,17 @@ export function Landing({
               A kolik to jako <em>bude stát?</em>
             </h2>
             <p>
-              Každá firma to má trochu jinak. Chvíli vám budeme koukat přes
-              rameno, až budete řešit běžnou zakázku. Společně najdeme, kde to
-              máte zacuckaný.
+              Každá firma to má trochu jinak. Chvíli ti budeme koukat přes
+              rameno, až budeš řešit běžnou zakázku. Společně najdeme, kde to
+              máš zacuckaný.
             </p>
             <p>
               Možná stačí zrychlit odpovědi na poptávky. Možná bude potřeba
-              propojit obchod se skladem. Dostanete konkrétní návrh řešení i s
-              cenou a sami se rozhodnete, jestli do toho půjdeme.
+              propojit obchod se skladem. Dostaneš konkrétní návrh řešení i s
+              cenou. Pak se rozhodneš, jestli do toho půjdeme.
             </p>
-            <a className="lp-button" href={contact}>
-              Pojďme to probrat <Glyph name="expand" />
-            </a>
-            <a className="lp-email" href={contact}>
+            <ContactLink />
+            <a className="lp-email" href={mailto}>
               {email}
             </a>
           </div>
@@ -193,6 +217,7 @@ export function Landing({
           </a>
         </footer>
       </main>
+      <ContactDialog />
     </div>
   );
 }

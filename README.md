@@ -18,7 +18,7 @@ The original `index.html` is preserved in pushed Git commit `33ca7ec9cc4f8059621
 
 On the hosted Supabase app, signed-out visitors see a Czech landing page at `/`; signed-in users keep the dashboard at `/`. `/welcome` always opens the landing page and `/login` opens password login. Use **Účet** (the person icon on mobile) in the workspace top bar to see the signed-in email and choose **Odhlásit se**. Logout waits for queued React saves; failed saves require an explicit discard choice. Successful logout returns to the landing page. Vercel Authentication protects preview deployments only; production visitors use the application's Supabase login without Vercel access approval.
 
-The local demo keeps its existing dashboard at `/` for baseline compatibility. Open `/welcome` to review the Untangle landing locally. The public menu links to the story, common problems, approach, team and pricing at `/welcome#cena`. Contact links use the visitor's email application. The upper-right account link opens `/login` for guests and the workspace for a verified user. Original screenshot references remain archived.
+The local demo keeps its existing dashboard at `/` for baseline compatibility. Open `/welcome` to review the Untangle landing locally. The public menu links to the story, common problems, approach, team and pricing at `/welcome#cena`. The final chapter and pricing section let visitors prepare a message for their own mail app or copy the contact address. The upper-right account link opens `/login` for guests and the workspace for a verified user. Original screenshot references remain archived.
 
 ## Run locally
 

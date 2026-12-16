@@ -18,6 +18,7 @@ import { currentAccount } from "@/server/supabase/account";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Untangle | Pracovní prostor",
+  robots: { index: false, follow: false },
   description: "Provozní pracovní prostor · ukázková data",
 };
 export default async function RootLayout({

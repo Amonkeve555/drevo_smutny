@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
+import { isWorkspacePath } from "@/workspace-path";
 import { CloudStore } from "./cloud-store";
 type Account = { id: string; email: string } | null;
 const Context = createContext<{
@@ -40,9 +41,8 @@ export function CloudProvider({
       : null,
   );
   useEffect(() => {
-    // Login does not load or initialize business data.
-    if (enabled && account && pathname !== "/login" && pathname !== "/welcome")
-      void store?.load();
+    // Public pages and unknown URLs must not initialize a workspace.
+    if (enabled && account && isWorkspacePath(pathname)) void store?.load();
   }, [enabled, store, account, pathname]);
   useEffect(() => {
     if (!store) return;

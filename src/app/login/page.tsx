@@ -21,8 +21,8 @@ export default async function Login({
           <Wordmark />
         </Link>
         <div className="eyebrow">UKÁZKOVÉ PROSTŘEDÍ</div>
-        <h1 id="login-title">Vítejte zpět</h1>
-        <p>Přihlaste se do svého pracovního prostoru.</p>
+        <h1 id="login-title">Vítej zpět</h1>
+        <p>Přihlas se do svého pracovního prostoru.</p>
         {cloudEnabled() ? (
           <form action="/api/auth" method="post">
             <label htmlFor="email">E-mail</label>
@@ -45,7 +45,7 @@ export default async function Login({
             />
             {params.error && (
               <p role="alert" className="inbox-feedback error">
-                Přihlášení se nepodařilo. Zkontrolujte údaje a zkuste to znovu.
+                Přihlášení se nepodařilo. Zkontroluj údaje a zkus to znovu.
               </p>
             )}
             <button type="submit" className="primary">

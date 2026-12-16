@@ -470,7 +470,7 @@ body:has(.lp) {
   gap: 9px;
   min-height: 44px;
 }
-.lp-actions a:hover,
+.lp-actions a:not(.lp-button):hover,
 .lp-footer a:hover,
 .lp .lp-scroll:hover {
   color: var(--orange);
@@ -780,9 +780,11 @@ body:has(.lp) {
   );
 }
 .lp-price .lp-email {
-  display: block;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   width: fit-content;
-  margin-top: 16px;
+  margin-top: 6px;
   color: var(--dim);
   font-size: 15px;
   text-decoration: underline;
@@ -1227,4 +1229,151 @@ body:has(.lp) {
   .lp .lp-scroll {
     display: none;
   }
+}
+
+.lp .lp-replay {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  background: transparent;
+  white-space: nowrap;
+}
+.lp .lp-replay:hover,
+.lp-message .lp-close:hover {
+  color: var(--orange);
+}
+
+@media (max-width: 380px), (min-width: 901px) and (max-width: 1100px) {
+  .lp .lp-replay svg {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .lp-actions .lp-button svg {
+    display: none;
+  }
+}
+body:has(.lp-message[open]) {
+  overflow: hidden;
+}
+.lp-message {
+  position: fixed;
+  inset: 0;
+  width: min(490px, 94vw);
+  max-height: 92dvh;
+  margin: auto;
+  padding: clamp(22px, 5vw, 36px);
+  border: 1px solid var(--rule);
+  border-radius: 24px;
+  background: #19191a;
+  color: var(--chalk);
+  font: inherit;
+  color-scheme: dark;
+}
+.lp-message::backdrop {
+  background: #030303c9;
+  backdrop-filter: blur(6px);
+}
+.lp-message .lp-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.lp-message h2 {
+  margin-right: 22px;
+  font-size: clamp(23px, 5vw, 34px);
+  letter-spacing: -0.05em;
+  line-height: 1.15;
+}
+.lp-message label {
+  display: block;
+  margin: 24px 0 8px;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+}
+.lp-message textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  min-height: 96px;
+  margin: 0 0 10px;
+  padding: 14px;
+  background: var(--night);
+  color: var(--chalk);
+  border: 1px solid #878787;
+  border-radius: 12px;
+  font: inherit;
+}
+.lp-message textarea::placeholder,
+.lp-message p {
+  color: var(--dim);
+}
+.lp-message p {
+  font-size: 14px;
+}
+.lp-message .lp-button {
+  margin-block: 20px;
+  min-height: 48px;
+}
+.lp-address {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  font-size: 15px;
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+}
+.lp-address button {
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: var(--orange);
+}
+
+main.lp-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+  max-width: none;
+  padding: 48px 24px;
+  margin: 0;
+  background: radial-gradient(ellipse at 50% 40%, #251b17, var(--night) 60%);
+}
+.lp-error-code {
+  display: flex;
+  align-items: center;
+  margin: 0.25em 0 0.14em;
+  font:
+    800 min(26vw, 26svh, 225px)/1 "Manrope Variable",
+    sans-serif;
+  letter-spacing: -0.07em;
+}
+.lp-error-code svg {
+  color: var(--orange);
+  width: 1.05em;
+  margin-inline: 0.08em 0.02em;
+}
+.lp-missing h1 {
+  font: 700 clamp(38px, 5vw, 72px)/1 var(--hand);
+  letter-spacing: -0.035em;
+  transform: rotate(-2deg);
+  text-wrap: balance;
+}
+.lp-missing p {
+  margin: 24px 0 32px;
+  color: var(--dim);
+}
+.lp-missing .lp-button svg {
+  transform: rotate(-90deg);
 }
