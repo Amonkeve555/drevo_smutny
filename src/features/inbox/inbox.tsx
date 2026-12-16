@@ -15,6 +15,8 @@ import { Button } from "@/components/ui";
 import { Icon } from "@/components/icon";
 import { useAiConnection } from "@/features/ai/client";
 import { MailSyncButton } from "@/features/mail/sync-button";
+import { SendReply } from "@/features/mail/send-reply";
+import { replyEnvelope } from "@/domain/mail-sync";
 export function Inbox() {
   const repository = useDemoRepository(),
     params = useSearchParams(),
@@ -145,6 +147,9 @@ export function Inbox() {
       (quote) => repository.state.mails[quote.mail]?.id === selected.id,
     );
   const approved = !!selected?.sent && unsaved[selected.id] === undefined;
+  // A message from a connected mailbox gets a real reply instead of the demo approval.
+  const live = !!selected && !!replyEnvelope(repository.state, selected.id);
+  const liveSent = live && !!selected?.sent;
   return (
     <section className="inbox-workspace" aria-label="E-mailová schránka">
       <div className="inbox-toolbar">
@@ -233,7 +238,9 @@ export function Inbox() {
             </div>
           )}
           <div className="inbox-list-footer">
-            Ukázkové schránky · bez živého připojení
+            {realMail
+              ? "Připojená schránka · odpovědi až po vašem potvrzení"
+              : "Ukázkové schránky · bez živého připojení"}
           </div>
         </div>
         <div className="inbox-reader">
@@ -252,7 +259,11 @@ export function Inbox() {
                     {recipient(selected)}
                   </span>
                   <span className={`mail-state${approved ? " approved" : ""}`}>
-                    {approved ? "Odpověď schválena (demo)" : "Čeká na odpověď"}
+                    {approved
+                      ? live
+                        ? "Odpověď odeslána"
+                        : "Odpověď schválena (demo)"
+                      : "Čeká na odpověď"}
                   </span>
                 </div>
                 <h2 ref={subject} id="mail-subject" tabIndex={-1}>
@@ -268,7 +279,10 @@ export function Inbox() {
                   </span>
                   <div>
                     <strong>{selected.from}</strong>
-                    <small>Komu: {recipient(selected)} · ukázka</small>
+                    <small>
+                      Komu: {recipient(selected)}
+                      {live ? "" : " · ukázka"}
+                    </small>
                   </div>
                 </div>
                 <p className="mail-body">{selected.body}</p>
@@ -282,17 +296,20 @@ export function Inbox() {
                     <div className="eyebrow">ODPOVĚĎ ZÁKAZNÍKOVI</div>
                     <h2 id="reply-title">Návrh odpovědi</h2>
                   </div>
-                  <span className="reply-demo-tag">✦ Ukázkový návrh</span>
+                  {!live && (
+                    <span className="reply-demo-tag">✦ Ukázkový návrh</span>
+                  )}
                 </div>
                 <p className="reply-description" id="draft-help">
-                  Text před schválením zkontrolujte. Žádný skutečný e-mail
-                  nebude odeslán.
+                  {live
+                    ? "Text před odesláním zkontrolujte. Odešle se z vaší schránky až po potvrzení."
+                    : "Text před schválením zkontrolujte. Žádný skutečný e-mail nebude odeslán."}
                 </p>
                 <label className="sr-only" htmlFor="draft">
                   Návrh odpovědi
                 </label>
                 <textarea
-                  readOnly={repository.readOnly}
+                  readOnly={repository.readOnly || liveSent}
                   id="draft"
                   aria-describedby="draft-help"
                   rows={7}
@@ -324,21 +341,34 @@ export function Inbox() {
                   </div>
                 )}
                 <div className="reply-actions">
-                  <Button
-                    primary
-                    disabled={
-                      pending ||
-                      !draft.trim() ||
-                      approved ||
-                      !!repository.error ||
-                      repository.readOnly
-                    }
-                    onClick={approve}
-                  >
-                    {approved
-                      ? "Odpověď schválena (demo)"
-                      : "Schválit odpověď (demo)"}
-                  </Button>
+                  {live ? (
+                    <SendReply
+                      key={selected.id}
+                      mailId={selected.id}
+                      draft={draft}
+                      dirty={unsaved[selected.id] !== undefined}
+                      onResult={(result) => {
+                        setError(result.error ?? "");
+                        setNotice(result.notice ?? "");
+                      }}
+                    />
+                  ) : (
+                    <Button
+                      primary
+                      disabled={
+                        pending ||
+                        !draft.trim() ||
+                        approved ||
+                        !!repository.error ||
+                        repository.readOnly
+                      }
+                      onClick={approve}
+                    >
+                      {approved
+                        ? "Odpověď schválena (demo)"
+                        : "Schválit odpověď (demo)"}
+                    </Button>
+                  )}
                   <Button
                     disabled={
                       pending || !!repository.error || repository.readOnly

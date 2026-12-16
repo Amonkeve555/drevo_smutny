@@ -1,12 +1,14 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { WorkspaceScope } from "@/domain/workspace-access";
 import {
   connectMailbox,
   disconnectMailbox,
   mailCommandSchema,
+  markReplySent,
   mergeFetchedMail,
   providerLabel,
+  replyEnvelope,
   type MailCommand,
 } from "@/domain/mail-sync";
 import {
@@ -17,6 +19,7 @@ import {
 import { MailSetupError, normalizeMailHost } from "./host";
 import { friendlyImapError, type MailReader } from "./imap";
 import { openMailSecret, sealMailSecret } from "./secret";
+import { classifySmtpError, MailSendError, type MailSender } from "./smtp";
 
 /** Fixed RPC surface of the mail_connections migration. */
 export interface MailCredentialStore {
@@ -26,10 +29,35 @@ export interface MailCredentialStore {
     settings: {
       imapHost: string;
       imapPort: 993;
+      smtpHost: string;
+      smtpPort: 465 | 587;
       username: string;
       secret: string;
     },
   ): Promise<void>;
+  beginSend(
+    scope: WorkspaceScope,
+    input: {
+      mailId: string;
+      mailboxId: string;
+      payloadHash: string;
+      recipient: string;
+      subject: string;
+    },
+  ): Promise<unknown>;
+  completeSend(
+    scope: WorkspaceScope,
+    id: number,
+    outcome: "sent" | "failed" | "uncertain",
+    providerMessageId: string | null,
+    error: string | null,
+  ): Promise<void>;
+  resolveSend(
+    scope: WorkspaceScope,
+    mailId: string,
+    outcome: "sent" | "failed",
+  ): Promise<unknown>;
+  listSends(scope: WorkspaceScope): Promise<unknown>;
   read(scope: WorkspaceScope): Promise<unknown>;
   status(scope: WorkspaceScope): Promise<unknown>;
   recordSync(
@@ -42,6 +70,7 @@ export type MailDependencies = {
   persistence: DemoCommandPersistence;
   credentials: MailCredentialStore;
   reader: MailReader;
+  sender: MailSender;
   key: Buffer | null;
 };
 
@@ -50,14 +79,35 @@ const credentialList = z.array(
     mailboxId: z.string(),
     imapHost: z.string(),
     imapPort: z.number(),
+    smtpHost: z.string().nullable().optional(),
+    smtpPort: z
+      .union([z.literal(465), z.literal(587)])
+      .nullable()
+      .optional(),
     username: z.string(),
     secret: z.string(),
+  }),
+);
+const beginResult = z.object({
+  status: z.enum(["new", "sending", "sent", "failed", "uncertain", "limit"]),
+  id: z.number().optional(),
+  sameContent: z.boolean().optional(),
+});
+export const sendList = z.array(
+  z.object({
+    mailId: z.string(),
+    status: z.enum(["sending", "sent", "failed", "uncertain"]),
+    recipient: z.string(),
+    createdAt: z.string(),
+    completedAt: z.string().nullable(),
+    error: z.string().nullable(),
   }),
 );
 export const statusList = z.array(
   z.object({
     mailboxId: z.string(),
     imapHost: z.string(),
+    smtpHost: z.string().nullable().optional(),
     username: z.string(),
     connectedAt: z.string(),
     lastSyncAt: z.string().nullable(),
@@ -90,7 +140,8 @@ export async function handleMailStatus(deps: MailDependencies) {
     );
   try {
     const connections = statusList.parse(await deps.credentials.status(scope));
-    return reply({ enabled: !!deps.key, connections });
+    const sends = sendList.parse(await deps.credentials.listSends(scope));
+    return reply({ enabled: !!deps.key, connections, sends });
   } catch {
     return reply({ error: "Stav schránek nelze načíst." }, 503);
   }
@@ -137,10 +188,25 @@ export async function handleMailCommand(
         username: command.username,
         password: command.password,
       };
+      const smtpHost = normalizeMailHost(command.smtpHost);
+      if (!smtpHost) throw new Error("Neplatný název serveru pro odesílání.");
       try {
         await deps.reader.verify(settings);
       } catch (error) {
         throw new MailSetupError(friendlyImapError(error));
+      }
+      try {
+        await deps.sender.verify({
+          smtpHost,
+          smtpPort: command.smtpPort,
+          username: command.username,
+          password: command.password,
+        });
+      } catch (error) {
+        const reason = classifySmtpError(error).message;
+        throw new MailSetupError(
+          `Čtení funguje, ale odesílání ne: ${reason.replace(" E-mail nebyl odeslán.", "")}`,
+        );
       }
       const connected = connectMailbox(
         state,
@@ -155,6 +221,8 @@ export async function handleMailCommand(
         await deps.credentials.save(scope, connected.mailboxId, {
           imapHost,
           imapPort: 993,
+          smtpHost,
+          smtpPort: command.smtpPort,
           username: command.username,
           secret: sealMailSecret(
             key,
@@ -177,6 +245,142 @@ export async function handleMailCommand(
         return null;
       };
       return next;
+    }
+    if (command.kind === "mail-send-resolve") {
+      if (snapshot.role !== "owner")
+        throw new Error("Výsledek odeslání potvrzuje vlastník firmy.");
+      const mail = state.mails.find((item) => item.id === command.mailId);
+      if (!mail) throw new Error("Zpráva nebyla nalezena.");
+      let resolved: unknown;
+      try {
+        resolved = await deps.credentials.resolveSend(
+          scope,
+          command.mailId,
+          command.outcome,
+        );
+      } catch {
+        throw new Error("Není co potvrzovat. Obnovte stránku.");
+      }
+      report = { resolved };
+      return command.outcome === "sent"
+        ? markReplySent(state, mail.id, mail.draft, new Date().toISOString())
+        : state;
+    }
+    if (command.kind === "mail-send") {
+      if (snapshot.role !== "owner" && snapshot.role !== "operator")
+        throw new Error("Pro odesílání nemáte oprávnění.");
+      const mail = state.mails.find((item) => item.id === command.mailId);
+      if (!mail) throw new Error("Zpráva nebyla nalezena.");
+      const envelope = replyEnvelope(state, mail.id);
+      if (!envelope)
+        throw new Error(
+          "Na tuto zprávu nelze odpovědět ze skutečné schránky (schránka není připojená nebo chybí adresa odesílatele).",
+        );
+      // Approval is bound to exactly what the person reviewed.
+      if (
+        command.to !== envelope.to ||
+        command.subject !== envelope.subject ||
+        command.body !== mail.draft ||
+        !command.body.trim()
+      )
+        throw new Error(
+          "Text, adresát nebo předmět se mezitím změnil. Zkontrolujte odpověď znovu.",
+        );
+      const credentials = credentialList.parse(
+        await deps.credentials.read(scope),
+      );
+      const credential = credentials.find(
+        (c) => c.mailboxId === envelope.mailboxId,
+      );
+      if (!credential?.smtpHost || !credential.smtpPort)
+        throw new Error(
+          "Schránka nemá nastavené odesílání. Připojte ji v Nastavení znovu.",
+        );
+      const payloadHash = createHash("sha256")
+        .update(
+          JSON.stringify([
+            envelope.mailboxId,
+            envelope.to,
+            envelope.subject,
+            envelope.inReplyTo ?? "",
+            command.body,
+          ]),
+        )
+        .digest("hex");
+      const begun = beginResult.parse(
+        await deps.credentials.beginSend(scope, {
+          mailId: mail.id,
+          mailboxId: envelope.mailboxId,
+          payloadHash,
+          recipient: envelope.to,
+          subject: envelope.subject,
+        }),
+      );
+      const now = new Date().toISOString();
+      if (begun.status === "sent") {
+        // Already delivered earlier (e.g. the page save failed afterwards): record, never resend.
+        if (!begun.sameContent)
+          throw new Error("Na tuto zprávu už byla odeslána jiná odpověď.");
+        report = { send: "sent", repeated: true };
+        return markReplySent(state, mail.id, command.body, now);
+      }
+      if (begun.status === "limit")
+        throw new Error("Denní limit 100 odeslaných e-mailů je vyčerpán.");
+      if (begun.status !== "new" || begun.id === undefined)
+        throw new Error(
+          "Předchozí odeslání této odpovědi nemá potvrzený výsledek. Zkontrolujte složku Odeslané ve své schránce a výsledek potvrďte.",
+        );
+      const sendId = begun.id;
+      const box = (state.mailboxes ?? []).find(
+        (b) => b.id === envelope.mailboxId,
+      );
+      let sent: { messageId: string; raw: Buffer };
+      try {
+        const password = openMailSecret(
+          key,
+          scope.tenantId,
+          envelope.mailboxId,
+          credential.secret,
+        );
+        sent = await deps.sender.send(
+          {
+            smtpHost: credential.smtpHost,
+            smtpPort: credential.smtpPort,
+            username: credential.username,
+            password,
+          },
+          { ...envelope, fromName: box?.label },
+          command.body,
+        );
+        await deps.credentials.completeSend(
+          scope,
+          sendId,
+          "sent",
+          sent.messageId,
+          null,
+        );
+        // A copy in the Sent folder is helpful but never blocks the result.
+        let copied = false;
+        try {
+          copied = await deps.reader.appendSent(
+            {
+              imapHost: credential.imapHost,
+              username: credential.username,
+              password,
+            },
+            sent.raw,
+          );
+        } catch {}
+        report = { send: "sent", copiedToSent: copied };
+        return markReplySent(state, mail.id, command.body, now);
+      } catch (error) {
+        const failure =
+          error instanceof MailSendError ? error : classifySmtpError(error);
+        await deps.credentials
+          .completeSend(scope, sendId, failure.outcome, null, failure.message)
+          .catch(() => {});
+        throw new Error(failure.message);
+      }
     }
     // Synchronize every connected mailbox; one failing mailbox does not stop the others.
     const credentials = credentialList.parse(

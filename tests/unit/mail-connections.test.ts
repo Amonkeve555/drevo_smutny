@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { businessDb, secondActor } from "../helpers/business-db";
+import { businessDb, firstActor, secondActor } from "../helpers/business-db";
 import { TeamRepository } from "../../src/server/business/team-repository";
 import {
   connectMailbox,
@@ -23,6 +23,7 @@ import {
 } from "../../src/server/mail/host";
 import { htmlToText, stableMailId } from "../../src/server/mail/imap";
 import { handleMailCommand } from "../../src/server/mail/handler";
+import { MailSendError } from "../../src/server/mail/smtp";
 import { createDemoState } from "../../src/demo/schema";
 import type { DemoState } from "../../src/demo/schema";
 
@@ -359,6 +360,10 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
   const recorded: unknown[] = [];
   let verifyFails = false;
   let fetchCalls = 0;
+  let sendCalls = 0;
+  let sendFails: unknown = null;
+  const sends: { id: number; mailId: string; status: string; hash: string }[] =
+    [];
   const deps = {
     key,
     persistence: {
@@ -394,8 +399,51 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
       remove: async (_s: unknown, id: string) => {
         stored.delete(id);
       },
+      beginSend: async (
+        _s: unknown,
+        input: { mailId: string; payloadHash: string },
+      ) => {
+        const active = sends.find(
+          (x) => x.mailId === input.mailId && x.status !== "failed",
+        );
+        if (active)
+          return {
+            status: active.status,
+            id: active.id,
+            sameContent: active.hash === input.payloadHash,
+          };
+        const row = {
+          id: sends.length + 1,
+          mailId: input.mailId,
+          status: "sending",
+          hash: input.payloadHash,
+        };
+        sends.push(row);
+        return { status: "new", id: row.id };
+      },
+      completeSend: async (_s: unknown, id: number, outcome: string) => {
+        sends.find((x) => x.id === id)!.status = outcome;
+      },
+      resolveSend: async (_s: unknown, mailId: string, outcome: string) => {
+        const row = sends.find(
+          (x) => x.mailId === mailId && x.status === "uncertain",
+        );
+        if (!row) throw new Error("nothing");
+        row.status = outcome;
+        return { status: outcome };
+      },
+      listSends: async () => [],
+    },
+    sender: {
+      verify: async () => {},
+      send: async () => {
+        sendCalls++;
+        if (sendFails) throw sendFails;
+        return { messageId: "<m@firma.cz>", raw: Buffer.from("raw") };
+      },
     },
     reader: {
+      appendSent: async () => true,
       verify: async (settings: { password: string }) => {
         assert.equal(settings.password, "app-heslo");
         if (verifyFails)
@@ -446,6 +494,8 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
     kind: "mail-connect",
     address: "poptavky@firma.cz",
     imapHost: "imap.seznam.cz",
+    smtpHost: "smtp.seznam.cz",
+    smtpPort: 465,
     username: "poptavky@firma.cz",
     password: "app-heslo",
   };
@@ -492,6 +542,80 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
   // Viewers cannot synchronize.
   role = "viewer";
   assert.equal((await send({ kind: "mail-sync" })).status, 403);
+  // Sending a reply: bound to the reviewed recipient/subject/text, never twice.
+  role = "operator";
+  const incoming = state.mails.at(-1)!;
+  const reviewed = {
+    kind: "mail-send",
+    mailId: incoming.id,
+    to: "zakaznik@example.cz",
+    subject: "Re: Poptávka modřín",
+    body: "Dobrý den, posíláme nabídku.",
+  };
+  // The saved draft must equal the reviewed text.
+  response = await send(reviewed);
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /změnil/);
+  state = {
+    ...state,
+    mails: state.mails.map((m) =>
+      m.id === incoming.id ? { ...m, draft: reviewed.body } : m,
+    ),
+  };
+  // A different recipient is refused (recipient changes need a new review).
+  response = await send({ ...reviewed, to: "jiny@example.cz" });
+  assert.equal(response.status, 400);
+  assert.equal(sendCalls, 0);
+  // Known failure (server refused login): recorded as failed, may retry.
+  sendFails = new MailSendError("Server odmítl přihlášení.", "failed");
+  response = await send(reviewed);
+  assert.equal(response.status, 400);
+  assert.equal(sends[0].status, "failed");
+  // Uncertain outcome blocks any further attempt until resolved.
+  sendFails = new MailSendError("Nevíme jistě.", "uncertain");
+  response = await send(reviewed);
+  assert.equal(response.status, 400);
+  assert.equal(sends[1].status, "uncertain");
+  sendFails = null;
+  response = await send(reviewed);
+  assert.match((await response.json()).error, /nemá potvrzený výsledek/);
+  assert.equal(sendCalls, 2);
+  // Only the owner records the outcome after checking the Sent folder.
+  assert.equal(
+    (
+      await send({
+        kind: "mail-send-resolve",
+        mailId: incoming.id,
+        outcome: "failed",
+      })
+    ).status,
+    400,
+  );
+  role = "owner";
+  response = await send({
+    kind: "mail-send-resolve",
+    mailId: incoming.id,
+    outcome: "failed",
+  });
+  assert.equal(response.status, 200);
+  role = "operator";
+  response = await send(reviewed);
+  assert.equal(response.status, 200);
+  const sentBody = await response.json();
+  assert.equal(sentBody.send, "sent");
+  assert.equal(sendCalls, 3);
+  const answered = state.mails.find((m) => m.id === incoming.id)!;
+  assert.equal(answered.sent, true);
+  assert.equal(typeof (answered as { sentAt?: unknown }).sentAt, "string");
+  // Repeating the request (e.g. after a lost response) never sends again.
+  response = await send(reviewed);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).repeated, true);
+  assert.equal(sendCalls, 3);
+  // Viewers cannot send.
+  role = "viewer";
+  assert.equal((await send(reviewed)).status, 403);
+  role = "owner";
   // Disconnect (owner) removes the stored password but keeps messages.
   role = "owner";
   response = await send({ kind: "mail-disconnect", mailboxId });
@@ -516,4 +640,156 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
     { ...deps, key: null },
   );
   assert.equal(noKey.status, 400);
+});
+
+test("send records: one reply per message, uncertain until an owner resolves, daily cap, roles", async () => {
+  const { db, login, rpc } = await businessDb();
+  const key = randomBytes(32);
+  try {
+    await login();
+    const team = new TeamRepository(rpc);
+    const w = await team.load();
+    const scope = {
+      tenantId: w.tenantId,
+      selectionVersion: w.selectionVersion,
+    };
+    const connected = connectMailbox(
+      w.state as DemoState,
+      { address: "poptavky@firma.cz", provider: "Seznam" },
+      "mbx-1",
+    );
+    const withMail = mergeFetchedMail(connected.state, "mbx-1", [
+      {
+        id: "imap-msg1",
+        fromAddress: "zakaznik@example.cz",
+        subject: "Poptávka",
+        body: "Dobrý den",
+        attachmentCount: 0,
+      },
+    ]).state;
+    assert.equal((await team.save(w.revision, withMail, scope)).error, false);
+    const q = <T>(sql: string, args: unknown[]) =>
+      db.query<{ r: T }>(sql, args).then((r) => r.rows[0]?.r);
+    const saveCred = (smtp: boolean) =>
+      db.query("select public.save_mail_credential($1,$2,'mbx-1',$3)", [
+        scope.tenantId,
+        scope.selectionVersion,
+        JSON.stringify({
+          imapHost: "imap.seznam.cz",
+          imapPort: 993,
+          ...(smtp ? { smtpHost: "smtp.seznam.cz", smtpPort: 465 } : {}),
+          username: "poptavky@firma.cz",
+          secret: secret(key, scope.tenantId, "mbx-1"),
+        }),
+      ]);
+    const hash = (n: string) => n.repeat(64);
+    const begin = (h = hash("a"), mail = "imap-msg1", s = scope) =>
+      q<{ status: string; id?: number; sameContent?: boolean }>(
+        "select public.begin_mail_send($1,$2,$3,'mbx-1',$4,'zakaznik@example.cz','Re: Poptávka') r",
+        [s.tenantId, s.selectionVersion, mail, h],
+      );
+    const complete = (id: number, outcome: string, s = scope) =>
+      db.query("select public.complete_mail_send($1,$2,$3,$4,null,null)", [
+        s.tenantId,
+        s.selectionVersion,
+        id,
+        outcome,
+      ]);
+    // Without SMTP settings the mailbox cannot send.
+    await saveCred(false);
+    await assert.rejects(begin());
+    await saveCred(true);
+    // Unknown message or a message of another mailbox is refused.
+    await assert.rejects(begin(hash("a"), "imap-unknown"));
+    const first = await begin();
+    assert.equal(first.status, "new");
+    // A second attempt while the first is in flight is not a new send.
+    assert.deepEqual(await begin(), {
+      status: "sending",
+      id: first.id,
+      sameContent: true,
+    });
+    await complete(first.id!, "failed");
+    await assert.rejects(
+      complete(first.id!, "sent"),
+      "only pending sends complete",
+    );
+    const second = await begin();
+    assert.equal(second.status, "new");
+    await complete(second.id!, "uncertain");
+    assert.equal((await begin()).status, "uncertain");
+    // Stale in-flight claims become uncertain after two minutes.
+    await db.exec("reset role");
+    await db.query(
+      "update business_hub_private.mail_sends set status='sending',created_at=clock_timestamp()-interval '5 minutes' where id=$1",
+      [second.id],
+    );
+    await login();
+    assert.equal((await begin()).status, "uncertain");
+    // Operator cannot resolve; owner can.
+    await db.exec("reset role");
+    await db.query(
+      "insert into public.bh_memberships(tenant_id,user_id,role) values($1,$2,'operator')",
+      [w.tenantId, secondActor],
+    );
+    await db.query(
+      "insert into public.bh_workspace_selections(user_id,tenant_id) values($1,$2) on conflict(user_id) do update set tenant_id=excluded.tenant_id,selection_version=bh_workspace_selections.selection_version+1",
+      [secondActor, w.tenantId],
+    );
+    const opSel = (
+      await db.query<{ v: number }>(
+        "select selection_version v from public.bh_workspace_selections where user_id=$1",
+        [secondActor],
+      )
+    ).rows[0].v;
+    const op = { tenantId: w.tenantId, selectionVersion: opSel };
+    await login(secondActor);
+    await assert.rejects(
+      db.query("select public.resolve_mail_send($1,$2,'imap-msg1','sent')", [
+        op.tenantId,
+        op.selectionVersion,
+      ]),
+    );
+    await login();
+    const resolved = await q<{ status: string }>(
+      "select public.resolve_mail_send($1,$2,'imap-msg1','sent') r",
+      [scope.tenantId, scope.selectionVersion],
+    );
+    assert.equal(resolved.status, "sent");
+    // Sent: a different text is reported, never a new send.
+    assert.deepEqual(await begin(hash("b")), {
+      status: "sent",
+      id: second.id,
+      sameContent: false,
+    });
+    // The operator cannot complete someone else's send.
+    await db.exec("reset role");
+    await db.query("delete from business_hub_private.mail_sends");
+    await login();
+    const mine = await begin();
+    await login(secondActor);
+    await assert.rejects(complete(mine.id!, "sent", op));
+    // Viewers and direct table access are refused.
+    await assert.rejects(
+      db.query("select * from business_hub_private.mail_sends"),
+    );
+    // Daily cap.
+    await db.exec("reset role");
+    await db.query("delete from business_hub_private.mail_sends");
+    await db.query(
+      "insert into business_hub_private.mail_sends(tenant_id,mail_id,mailbox_id,payload_hash,recipient,subject,status,actor_id) select $1,'m'||g,'mbx-1',$2,'a@b.cz','s','failed',$3 from generate_series(1,100) g",
+      [w.tenantId, hash("c"), firstActor],
+    );
+    await login();
+    assert.equal((await begin()).status, "limit");
+    // History is listed without content.
+    const list = await q<{ mailId: string }[]>(
+      "select public.list_mail_sends($1,$2) r",
+      [scope.tenantId, scope.selectionVersion],
+    );
+    assert.equal(list.length, 100);
+    assert.ok(!JSON.stringify(list[0]).includes("payload"));
+  } finally {
+    await db.close();
+  }
 });

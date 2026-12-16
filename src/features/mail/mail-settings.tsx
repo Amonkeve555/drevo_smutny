@@ -2,11 +2,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { useDemoRepository } from "@/demo/repository";
-import { suggestImapHost } from "@/domain/mail-sync";
+import { suggestImapHost, suggestSmtpHost } from "@/domain/mail-sync";
 
 type Connection = {
   mailboxId: string;
   imapHost: string;
+  smtpHost?: string | null;
   username: string;
   connectedAt: string;
   lastSyncAt: string | null;
@@ -32,6 +33,9 @@ export function MailSettings() {
     [label, setLabel] = useState(""),
     [imapHost, setImapHost] = useState(""),
     [hostTouched, setHostTouched] = useState(false),
+    [smtpHost, setSmtpHost] = useState(""),
+    [smtpTouched, setSmtpTouched] = useState(false),
+    [smtpPort, setSmtpPort] = useState<465 | 587>(465),
     [username, setUsername] = useState(""),
     [userTouched, setUserTouched] = useState(false),
     [password, setPassword] = useState("");
@@ -140,7 +144,7 @@ export function MailSettings() {
                     <p className="settings-muted">
                       {box.connection === "connected"
                         ? info
-                          ? `Server ${info.imapHost} · poslední načtení ${time(info.lastSyncAt)}`
+                          ? `Čtení ${info.imapHost} · odesílání ${info.smtpHost ?? "nenastaveno, připojte znovu"} · poslední načtení ${time(info.lastSyncAt)}`
                           : "Chybí přihlašovací údaje, připojte schránku znovu."
                         : "Odpojeno. Stažené zprávy zůstávají v aplikaci."}
                     </p>
@@ -213,6 +217,8 @@ export function MailSettings() {
                   address: address.trim(),
                   label: label.trim() || undefined,
                   imapHost: imapHost.trim(),
+                  smtpHost: smtpHost.trim(),
+                  smtpPort,
                   username: username.trim(),
                   password,
                 },
@@ -223,8 +229,10 @@ export function MailSettings() {
                 setAddress("");
                 setLabel("");
                 setImapHost("");
+                setSmtpHost("");
                 setUsername("");
                 setHostTouched(false);
+                setSmtpTouched(false);
                 setUserTouched(false);
               }
             }}
@@ -241,7 +249,11 @@ export function MailSettings() {
                   onChange={(event) => {
                     const value = event.target.value;
                     setAddress(value);
-                    if (!hostTouched) setImapHost(suggestImapHost(value));
+                    if (!hostTouched) {
+                      setImapHost(suggestImapHost(value));
+                      if (!smtpTouched)
+                        setSmtpHost(suggestSmtpHost(suggestImapHost(value)));
+                    }
                     if (!userTouched) setUsername(value.trim());
                   }}
                   placeholder="poptavky@firma.cz"
@@ -266,9 +278,37 @@ export function MailSettings() {
                   onChange={(event) => {
                     setHostTouched(true);
                     setImapHost(event.target.value);
+                    if (!smtpTouched)
+                      setSmtpHost(suggestSmtpHost(event.target.value));
                   }}
                   placeholder="imap.seznam.cz"
                 />
+              </label>
+              <label>
+                Server SMTP (odesílání)
+                <input
+                  required
+                  maxLength={253}
+                  autoComplete="off"
+                  value={smtpHost}
+                  onChange={(event) => {
+                    setSmtpTouched(true);
+                    setSmtpHost(event.target.value);
+                  }}
+                  placeholder="smtp.seznam.cz"
+                />
+              </label>
+              <label>
+                Zabezpečení odesílání
+                <select
+                  value={smtpPort}
+                  onChange={(event) =>
+                    setSmtpPort(event.target.value === "587" ? 587 : 465)
+                  }
+                >
+                  <option value={465}>Port 465 (SSL/TLS)</option>
+                  <option value={587}>Port 587 (STARTTLS)</option>
+                </select>
               </label>
               <label>
                 Uživatelské jméno
@@ -295,8 +335,8 @@ export function MailSettings() {
                 />
               </label>
               <p className="settings-muted">
-                Připojení probíhá zabezpečeně (port 993, TLS). Nejdřív ověříme
-                přihlášení, teprve potom se schránka uloží.
+                Připojení probíhá zabezpečeně (čtení port 993, TLS). Nejdřív
+                ověříme čtení i odesílání, teprve potom se schránka uloží.
               </p>
               <Button primary type="submit">
                 {pending ? "Ověřuji…" : "Ověřit a připojit"}
