@@ -32,14 +32,18 @@ export interface MailSender {
     settings: SmtpSettings,
     envelope: ReplyEnvelope & { fromName?: string },
     body: string,
+    files?: ReplyFile[],
   ): Promise<{ messageId: string; raw: Buffer }>;
 }
+/** A file attached to a reply by the person who reviewed it. */
+export type ReplyFile = { name: string; content: Buffer };
 export type SmtpTestTarget = { address: string; port: number; ca: string };
 
 /** Build the exact message once, so the sent bytes and the Sent-folder copy are the same. */
 export async function composeReply(
   envelope: ReplyEnvelope & { fromName?: string },
   body: string,
+  files: ReplyFile[] = [],
 ) {
   const domain = envelope.from.split("@")[1] ?? "business-hub.invalid";
   const messageId = `<${randomUUID()}@${domain}>`;
@@ -50,6 +54,14 @@ export async function composeReply(
     to: envelope.to,
     subject: envelope.subject,
     text: body,
+    ...(files.length
+      ? {
+          attachments: files.map((file) => ({
+            filename: file.name,
+            content: file.content,
+          })),
+        }
+      : {}),
     messageId,
     date: new Date(),
     ...(envelope.inReplyTo
@@ -157,8 +169,9 @@ export class SmtpMailSender implements MailSender {
     settings: SmtpSettings,
     envelope: ReplyEnvelope & { fromName?: string },
     body: string,
+    files: ReplyFile[] = [],
   ) {
-    const { messageId, raw } = await composeReply(envelope, body);
+    const { messageId, raw } = await composeReply(envelope, body, files);
     let transport;
     try {
       transport = await this.transport(settings);

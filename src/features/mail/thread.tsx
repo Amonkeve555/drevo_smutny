@@ -6,6 +6,15 @@ import { splitQuoted } from "@/domain/mail-thread";
 
 type Mail = DemoState["mails"][number];
 
+const sentFiles = (mail: Mail) => {
+  const value = (mail as { sentAttachments?: unknown }).sentAttachments;
+  return Array.isArray(value)
+    ? value.filter(
+        (file): file is { name: string } => typeof file?.name === "string",
+      )
+    : [];
+};
+
 const when = (value: unknown) =>
   typeof value === "string" && !Number.isNaN(Date.parse(value))
     ? new Date(value).toLocaleString("cs-CZ", {
@@ -64,6 +73,14 @@ export function ThreadEntries({
                 <small>{splitQuoted(entry.mail.draft).text.slice(0, 90)}</small>
               </summary>
               <p className="mail-body">{entry.mail.draft}</p>
+              {sentFiles(entry.mail).length > 0 && (
+                <p className="mail-thread-files">
+                  Přílohy:{" "}
+                  {sentFiles(entry.mail)
+                    .map((file) => file.name)
+                    .join(", ")}
+                </p>
+              )}
             </details>
           </li>
         ) : (

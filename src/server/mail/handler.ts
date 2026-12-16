@@ -7,6 +7,7 @@ import {
   mailCommandSchema,
   markReplySent,
   mergeFetchedMail,
+  storedAttachments,
   deleteMail,
   deletedMailIds,
   providerLabel,
@@ -21,7 +22,12 @@ import {
 import { MailSetupError, normalizeMailHost } from "./host";
 import { friendlyImapError, type MailReader } from "./imap";
 import { openMailSecret, sealMailSecret } from "./secret";
-import { classifySmtpError, MailSendError, type MailSender } from "./smtp";
+import {
+  classifySmtpError,
+  MailSendError,
+  type MailSender,
+  type ReplyFile,
+} from "./smtp";
 
 /** Fixed RPC surface of the mail_connections migration. */
 export interface MailCredentialStore {
@@ -149,6 +155,113 @@ export async function handleMailStatus(deps: MailDependencies) {
   }
 }
 
+/** RFC 6266 file name for the download header (ASCII fallback + UTF-8 name). */
+function contentDisposition(name: string) {
+  const ascii = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\x20-\x7e]|["\\]/g, "_");
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
+}
+
+/**
+ * Attachments are read from the mailbox on request (never stored by Business Hub): without
+ * `part` the list, with `part` the file as a forced download.
+ */
+export async function handleMailAttachment(
+  request: Request,
+  deps: MailDependencies,
+) {
+  const url = new URL(request.url);
+  const mailId = url.searchParams.get("mail") ?? "";
+  const part = url.searchParams.get("part");
+  if (
+    !/^imap-[a-f0-9]{40}$/.test(mailId) ||
+    (part && !/^\d+(\.\d+){0,9}$/.test(part))
+  )
+    return reply({ error: "Neplatný požadavek." }, 400);
+  const current = await deps.persistence.read();
+  const scope = scopeOf(current.data);
+  if (!current.data || !scope)
+    return reply(
+      {
+        error:
+          current.status === 401 ? "Přihlaste se znovu." : "Data nelze načíst.",
+      },
+      current.status === 200 ? 503 : current.status,
+    );
+  if (current.data.role === "viewer")
+    return reply(
+      { error: "Přílohy může otevřít vlastník nebo pracovník." },
+      403,
+    );
+  if (!deps.key)
+    return reply({ error: "Připojení e-mailu není na serveru zapnuté." }, 400);
+  const mail = current.data.state.mails.find((item) => item.id === mailId);
+  if (!mail?.mailboxId) return reply({ error: "Zpráva nebyla nalezena." }, 404);
+  if (!part) {
+    const stored = storedAttachments(mail);
+    if (stored) return reply({ attachments: stored });
+  }
+  let credential;
+  try {
+    credential = credentialList
+      .parse(await deps.credentials.read(scope))
+      .find((item) => item.mailboxId === mail.mailboxId);
+  } catch {
+    return reply({ error: "Schránku nelze načíst." }, 503);
+  }
+  if (!credential) return reply({ error: "Schránka není připojená." }, 409);
+  const settings = {
+    imapHost: credential.imapHost,
+    username: credential.username,
+    password: openMailSecret(
+      deps.key,
+      scope.tenantId,
+      credential.mailboxId,
+      credential.secret,
+    ),
+  };
+  try {
+    if (!part) {
+      const listed = await deps.reader.listAttachments(
+        settings,
+        credential.mailboxId,
+        mailId,
+      );
+      if (!listed) return reply({ error: "Zpráva už ve schránce není." }, 404);
+      return reply({ attachments: listed });
+    }
+    const file = await deps.reader.downloadAttachment(
+      settings,
+      credential.mailboxId,
+      mailId,
+      part,
+    );
+    if (!file) return reply({ error: "Příloha už ve schránce není." }, 404);
+    // Untrusted content: always a download, never rendered by the browser.
+    return new Response(file.stream, {
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "Content-Disposition": contentDisposition(file.name),
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox; default-src 'none'",
+      },
+    });
+  } catch (error) {
+    return reply(
+      {
+        error:
+          error instanceof MailSetupError
+            ? error.message
+            : friendlyImapError(error),
+      },
+      502,
+    );
+  }
+}
+
 /**
  * Connect, disconnect and synchronize run through the ordinary command path: same-origin,
  * company selection and revision checks, and one CAS save of the inbox records.
@@ -156,6 +269,8 @@ export async function handleMailStatus(deps: MailDependencies) {
 export async function handleMailCommand(
   request: Request,
   deps: MailDependencies,
+  /** Files uploaded with a reply (multipart request), checked against the command. */
+  files: ReplyFile[] = [],
 ) {
   let snapshot: DemoCommandSnapshot | null = null;
   let after: (() => Promise<string | null>) | null = null;
@@ -338,6 +453,17 @@ export async function handleMailCommand(
         throw new Error(
           "Schránka nemá nastavené odesílání. Připojte ji v Nastavení znovu.",
         );
+      // The uploaded files must be exactly the ones listed in the reviewed command.
+      const declared = command.attachments ?? [];
+      const uploaded = files.map((file) => ({
+        name: file.name,
+        size: file.content.length,
+        sha256: createHash("sha256").update(file.content).digest("hex"),
+      }));
+      if (JSON.stringify(declared) !== JSON.stringify(uploaded))
+        throw new Error(
+          "Přílohy se mezitím změnily. Zkontrolujte odpověď znovu.",
+        );
       const payloadHash = createHash("sha256")
         .update(
           JSON.stringify([
@@ -346,9 +472,11 @@ export async function handleMailCommand(
             envelope.subject,
             envelope.inReplyTo ?? "",
             command.body,
+            ...(uploaded.length ? [uploaded.map((file) => file.sha256)] : []),
           ]),
         )
         .digest("hex");
+      const sentFiles = uploaded.map(({ name, size }) => ({ name, size }));
       const begun = beginResult.parse(
         await deps.credentials.beginSend(scope, {
           mailId: mail.id,
@@ -364,7 +492,7 @@ export async function handleMailCommand(
         if (!begun.sameContent)
           throw new Error("Na tuto zprávu už byla odeslána jiná odpověď.");
         report = { send: "sent", repeated: true };
-        return markReplySent(state, mail.id, command.body, now);
+        return markReplySent(state, mail.id, command.body, now, sentFiles);
       }
       if (begun.status === "limit")
         throw new Error("Denní limit 100 odeslaných e-mailů je vyčerpán.");
@@ -393,6 +521,7 @@ export async function handleMailCommand(
           },
           { ...envelope, fromName: box?.label },
           command.body,
+          files,
         );
         await deps.credentials.completeSend(
           scope,
@@ -414,7 +543,7 @@ export async function handleMailCommand(
           );
         } catch {}
         report = { send: "sent", copiedToSent: copied };
-        return markReplySent(state, mail.id, command.body, now);
+        return markReplySent(state, mail.id, command.body, now, sentFiles);
       } catch (error) {
         const failure =
           error instanceof MailSendError ? error : classifySmtpError(error);

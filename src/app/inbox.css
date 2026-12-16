@@ -814,3 +814,63 @@
     overscroll-behavior: contain;
   }
 }
+/* Attachments of a received message. */
+.workspace-root .mail-attachments {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--divider);
+}
+.workspace-root .mail-attachments ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.workspace-root .mail-attachments li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-soft);
+  font-size: 12px;
+  max-width: 100%;
+}
+.workspace-root .mail-attachments a {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.workspace-root .mail-attachments small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.workspace-root .mail-send-files {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  justify-items: start;
+}
+.workspace-root .mail-send-files ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+.workspace-root .mail-send-files li button {
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.workspace-root .mail-thread-files {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
