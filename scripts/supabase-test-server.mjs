@@ -36,6 +36,7 @@ for (const name of [
   "20261215082901_stock_movements.sql",
   "20261215181819_ai_requests.sql",
   "20261216112457_mail_connections.sql",
+  "20261216120000_mail_sending.sql",
 ]) {
   await db.exec(
     await readFile(
@@ -310,6 +311,30 @@ createServer(async (req, res) => {
       "expected_selection",
       "mailbox",
     ],
+    begin_mail_send: [
+      "expected_tenant",
+      "expected_selection",
+      "mail",
+      "mailbox",
+      "payload_hash",
+      "recipient",
+      "subject",
+    ],
+    complete_mail_send: [
+      "expected_tenant",
+      "expected_selection",
+      "send_id",
+      "outcome",
+      "provider_message_id",
+      "error",
+    ],
+    resolve_mail_send: [
+      "expected_tenant",
+      "expected_selection",
+      "mail",
+      "outcome",
+    ],
+    list_mail_sends: ["expected_tenant", "expected_selection"],
   };
   if (scopedKeys[name])
     signatures[name] = scopedKeys[name].map((_, i) => `$${i + 1}`).join(",");

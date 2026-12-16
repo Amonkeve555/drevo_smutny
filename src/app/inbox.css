@@ -475,3 +475,56 @@
   align-items: center;
   font-size: 0.85rem;
 }
+
+.mail-send-dialog {
+  max-width: 560px;
+  width: calc(100% - 32px);
+  border: 1px solid var(--line, #e5e7eb);
+  border-radius: 16px;
+  padding: 24px;
+}
+.mail-send-dialog::backdrop {
+  background: rgb(15 23 42 / 45%);
+}
+.mail-send-dialog dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 12px 0;
+}
+.mail-send-dialog dt {
+  font-weight: 600;
+}
+.mail-send-dialog dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.mail-send-body {
+  white-space: pre-wrap;
+  font: inherit;
+  max-height: 40vh;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--surface-muted, #f5f6fa);
+}
+.mail-send-dialog .actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.mail-send-uncertain p {
+  margin: 0 0 8px;
+}
+.mail-send-dialog label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.mail-send-dialog input[type="checkbox"] {
+  flex: none;
+  width: auto;
+  margin: 3px 0 0;
+  padding: 0;
+}

@@ -21,6 +21,8 @@ export interface MailReader {
     mailboxId: string,
     known: Set<string>,
   ): Promise<FetchedMail[]>;
+  /** Best-effort copy of a sent reply into the Sent folder. */
+  appendSent(settings: ImapSettings, raw: Buffer): Promise<boolean>;
 }
 
 /** How far back the first synchronization looks, and how much one run downloads. */
@@ -128,6 +130,21 @@ export class ImapMailReader implements MailReader {
       await client.logout().catch(() => client.close());
     }
   }
+  async appendSent(settings: ImapSettings, raw: Buffer) {
+    // Gmail stores messages sent over its SMTP server by itself.
+    if (/(^|\.)(gmail|googlemail)\.com$/.test(settings.imapHost)) return false;
+    const client = await this.open(settings);
+    try {
+      const sent = (await client.list()).find(
+        (box) => box.specialUse === "\\Sent",
+      );
+      if (!sent) return false;
+      await client.append(sent.path, raw, ["\\Seen"]);
+      return true;
+    } finally {
+      await client.logout().catch(() => client.close());
+    }
+  }
   async fetchRecent(
     settings: ImapSettings,
     mailboxId: string,
@@ -187,6 +204,11 @@ export class ImapMailReader implements MailReader {
               ? date.toISOString()
               : undefined,
           attachmentCount: email.attachments.length,
+          messageId: email.messageId?.trim() || undefined,
+          replyTo: email.replyTo?.find(
+            (item): item is { name: string; address: string } =>
+              "address" in item && !!item.address,
+          )?.address,
         });
       }
       return result;

@@ -11,6 +11,10 @@ export type FetchedMail = {
   body: string;
   receivedAt?: string;
   attachmentCount: number;
+  /** RFC 5322 Message-ID, used to thread replies. */
+  messageId?: string;
+  /** Where replies go (Reply-To, otherwise From). */
+  replyTo?: string;
 };
 
 export const MAIL_BODY_LIMIT = 8000;
@@ -24,6 +28,8 @@ export const connectMailboxSchema = z
     address: z.email().max(320),
     label: z.string().trim().max(200).optional(),
     imapHost: z.string().trim().min(4).max(253),
+    smtpHost: z.string().trim().min(4).max(253),
+    smtpPort: z.union([z.literal(465), z.literal(587)]),
     username: z.string().trim().min(1).max(320),
     password: z.string().min(1).max(500),
   })
@@ -37,6 +43,23 @@ export const mailCommandSchema = z.discriminatedUnion("kind", [
     })
     .strict(),
   z.object({ kind: z.literal("mail-sync") }).strict(),
+  z
+    .object({
+      kind: z.literal("mail-send"),
+      mailId: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
+      // The exact content the person reviewed; the server re-derives and compares it.
+      to: z.email().max(320),
+      subject: z.string().max(400),
+      body: z.string().min(1).max(20000),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("mail-send-resolve"),
+      mailId: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
+      outcome: z.enum(["sent", "failed"]),
+    })
+    .strict(),
 ]);
 export type MailCommand = z.infer<typeof mailCommandSchema>;
 
@@ -63,6 +86,13 @@ export function suggestImapHost(address: string) {
   if (["icloud.com", "me.com", "mac.com"].includes(domain))
     return "imap.mail.me.com";
   return domain ? `imap.${domain}` : "";
+}
+
+/** Suggested SMTP server from the IMAP server name (user can change it). */
+export function suggestSmtpHost(imapHost: string) {
+  const host = imapHost.trim().toLowerCase();
+  if (host === "imap.mail.me.com") return "smtp.mail.me.com";
+  return host.startsWith("imap.") ? `smtp.${host.slice(5)}` : host;
 }
 
 /** Adds the mailbox as connected, or reconnects an existing one with the same address. */
@@ -163,4 +193,59 @@ export function mergeFetchedMail(
     added++;
   }
   return { state: { ...state, mails }, added, full };
+}
+
+const emailPattern = /<([^<>\s@]+@[^<>\s@]+)>\s*$/;
+/** The reply address of a message: explicit Reply-To/From address, else the one in "Name <a@b>". */
+export function replyAddress(mail: DemoState["mails"][number]) {
+  const explicit = (mail as { replyTo?: unknown }).replyTo;
+  const candidate =
+    typeof explicit === "string"
+      ? explicit
+      : (mail.from.match(emailPattern)?.[1] ?? mail.from.trim());
+  return z.email().max(320).safeParse(candidate).success ? candidate : null;
+}
+
+export type ReplyEnvelope = {
+  mailboxId: string;
+  from: string;
+  to: string;
+  subject: string;
+  inReplyTo?: string;
+};
+/** Recipient and subject of a reply are fixed by the original message, never free text. */
+export function replyEnvelope(
+  state: DemoState,
+  mailId: string,
+): ReplyEnvelope | null {
+  const mail = state.mails.find((item) => item.id === mailId);
+  if (!mail?.mailboxId) return null;
+  const box = (state.mailboxes ?? []).find((b) => b.id === mail.mailboxId);
+  const to = replyAddress(mail);
+  if (!box || box.connection !== "connected" || !to) return null;
+  const messageId = (mail as { messageId?: unknown }).messageId;
+  return {
+    mailboxId: box.id,
+    from: box.address,
+    to,
+    subject: /^\s*re:/i.test(mail.subject)
+      ? mail.subject.trim()
+      : `Re: ${mail.subject.trim()}`.slice(0, 400),
+    ...(typeof messageId === "string" ? { inReplyTo: messageId } : {}),
+  };
+}
+
+/** Marks the message answered with exactly the sent text. */
+export function markReplySent(
+  state: DemoState,
+  mailId: string,
+  body: string,
+  sentAt: string,
+) {
+  return {
+    ...state,
+    mails: state.mails.map((mail) =>
+      mail.id === mailId ? { ...mail, draft: body, sent: true, sentAt } : mail,
+    ),
+  };
 }

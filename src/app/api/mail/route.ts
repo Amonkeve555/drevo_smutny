@@ -11,6 +11,7 @@ import {
 } from "@/server/mail/handler";
 import { ImapMailReader } from "@/server/mail/imap";
 import { readMailKey } from "@/server/mail/secret";
+import { SmtpMailSender } from "@/server/mail/smtp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,11 +40,32 @@ const credentials: MailCredentialStore = {
     void (await call("record_mail_sync", { ...scoped(scope), results })),
   remove: async (scope, mailbox) =>
     void (await call("delete_mail_credential", { ...scoped(scope), mailbox })),
+  beginSend: (scope, input) =>
+    call("begin_mail_send", {
+      ...scoped(scope),
+      mail: input.mailId,
+      mailbox: input.mailboxId,
+      payload_hash: input.payloadHash,
+      recipient: input.recipient,
+      subject: input.subject,
+    }),
+  completeSend: async (scope, id, outcome, providerMessageId, error) =>
+    void (await call("complete_mail_send", {
+      ...scoped(scope),
+      send_id: id,
+      outcome,
+      provider_message_id: providerMessageId,
+      error,
+    })),
+  resolveSend: (scope, mail, outcome) =>
+    call("resolve_mail_send", { ...scoped(scope), mail, outcome }),
+  listSends: (scope) => call("list_mail_sends", scoped(scope)),
 };
 const deps = () => ({
   persistence: { read: readCloudWorkspace, save: saveCloudWorkspace },
   credentials,
   reader: new ImapMailReader(),
+  sender: new SmtpMailSender(),
   key: readMailKey(),
 });
 const unavailable = () =>

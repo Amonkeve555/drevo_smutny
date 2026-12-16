@@ -1,6 +1,6 @@
 # Real mailboxes over IMAP (v0.13, read-first) — 2026-12-16
 
-The owner asked (2026-12-16) for companies to connect their **own existing mailbox through standard protocols** instead of provider-specific integrations: IMAP for reading now, SMTP for approved sending later. This slice implements reading only.
+The owner asked (2026-12-16) for companies to connect their **own existing mailbox through standard protocols** instead of provider-specific integrations: IMAP for reading and SMTP for sending replies after explicit human approval.
 
 ## What it does
 
@@ -8,7 +8,17 @@ The owner asked (2026-12-16) for companies to connect their **own existing mailb
 - Inbox toolbar: "Načíst nové e-maily" (owners and operators) downloads new messages from INBOX of every connected mailbox. Viewers can read only. With a connected mailbox the list shows newest first; fictional samples keep their order.
 - Disconnect (owner) marks the mailbox disconnected and deletes the stored password. Downloaded messages stay.
 
-Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-only open). No mail is sent. Microsoft 365/Outlook.com do not allow password IMAP logins and are not supported by this adapter.
+Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-only open). The only additions are sent replies (below). Microsoft 365/Outlook.com do not allow password IMAP logins and are not supported by this adapter.
+
+## Sending replies (SMTP)
+
+- Connecting a mailbox also asks for the SMTP server (suggested `smtp.` + IMAP domain) and port 465 (implicit TLS) or 587 (STARTTLS required); both logins are verified before the mailbox is stored. Same user name and app password as IMAP.
+- A message from a connected mailbox shows "Odeslat odpověď…" instead of the demo approval. The dialog shows From, To, Subject and the exact text; sending needs an explicit checkbox. Unsaved draft edits block sending.
+- Recipient and subject are fixed by the original message (Reply-To/From, `Re:` subject, `In-Reply-To`/`References` from its Message-ID); they cannot be typed. The server re-derives them and requires the reviewed text to equal the saved draft, so any change needs a new review.
+- Migration `20261216120000_mail_sending.sql`: SMTP columns on `mail_credentials`; private `business_hub_private.mail_sends` (no grants) with a unique "one active/sent reply per message" index; RPCs `begin_mail_send` (owner/operator, checks the message belongs to the mailbox, 100 sends/company/day), `complete_mail_send` (same actor, only from `sending`), `resolve_mail_send` (owner) and `list_mail_sends` (members, metadata only, no text).
+- Execution order: reserve (`sending`) → SMTP → record `sent`, `failed` (server certainly refused: login, recipient, rejection) or `uncertain` (connection lost during DATA, unknown). A claim older than 2 minutes becomes `uncertain`. Uncertain sends block another attempt until the owner checks the Sent folder and records "odešlo/neodešlo". A repeated request after a successful send never sends again; it only marks the message answered.
+- After sending, a copy is appended to the IMAP folder marked `\Sent` (skipped for Gmail, which stores it itself). Failure to copy does not affect the result.
+- Operators and owners can send; viewers cannot. AI only drafts text; it cannot send or approve.
 
 ## Storage and secrets
 
@@ -23,12 +33,14 @@ Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-onl
 - First sync looks back 14 days; each run checks the last 60 messages and downloads at most 20 new ones (max 2 MB source each). Bodies are clipped to 8,000 characters, subjects to 300. HTML-only mail is converted to plain text. Attachments are counted, not stored.
 - Company data has a 2 MB payload cap; synchronization stops adding messages at about 1.5 MB and says the store is full. Archiving old messages is future work.
 - Mail content is untrusted text: it is rendered as text, AI only drafts replies for human review, and nothing in a message can trigger an action.
-- Sync is user-initiated (no scheduler, no service-role key).
+- Sync and sending are user-initiated (no scheduler, no service-role key). No attachments are sent.
 
 ## Verification
 
 - `tests/unit/mail-connections.test.ts`: encryption binding, host/address checks incl. rebinding, merge/dedup/clipping, database roles (owner/operator/viewer), two-company denial, stale selection, cascade on mailbox removal, and the command handler with a fake reader (wrong password, internal host, roles, stale revision, dedup, disconnect, missing key).
 - `tests/cloud/mail.spec.ts`: settings page and inbox link with the fake Supabase server; server refuses connect without the key; Axe.
+- `tests/unit/mail-smtp.test.ts`: real SMTP protocol against a local TLS `smtp-server` (login, exact bytes, Czech headers, threading, wrong password and rejected recipient = failed, untrusted certificate refused, uncertain classification). Unit/DB tests cover the send records, binding to reviewed content, retry/uncertain/resolve and roles. `tests/cloud/mailbox-reply.spec.ts` covers the dialog.
+- Manual: Sent-folder append against local Dovecot.
 - Manual: `ImapMailReader` against a local Dovecot over TLS (Czech headers, HTML-only mail with attachment, wrong password, untrusted certificate, second run downloads nothing, server mailbox unchanged). Not yet tested against a real provider mailbox.
 
 ## Rollout
@@ -37,4 +49,4 @@ Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-onl
 2. Set `BUSINESS_HUB_MAIL_SECRET_KEY` in Vercel (Production; Preview optional) and redeploy. Losing or changing the key makes stored passwords unreadable: mailboxes must then be reconnected.
 3. Owner connects a mailbox and runs a first sync.
 
-Next: SMTP sending of explicitly approved replies through the existing approval/outbox flow.
+Later: attachments, sending new (non-reply) messages, background sync.

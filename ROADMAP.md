@@ -6,7 +6,7 @@ The owner accepted the v0.11 real-data security gate, explicitly without backups
 
 ## Own mailboxes over IMAP (v0.13, read-first) — 2026-12-16
 
-The owner chose standard protocols over provider-specific integrations: a company connects its existing mailbox with IMAP and an app password (SMTP sending later). Owners connect/disconnect at Nastavení → E-mailové schránky; owners/operators load new mail into the inbox on demand. Read-only, deduplicated, password encrypted with a server-only key, public mail servers only. Microsoft 365/Outlook.com are not supported by password IMAP. See [mail connections](docs/MAIL_CONNECTIONS.md).
+The owner chose standard protocols over provider-specific integrations: a company connects its existing mailbox with IMAP and an app password (SMTP sending later). Owners connect/disconnect at Nastavení → E-mailové schránky; owners/operators load new mail into the inbox on demand and send replies over SMTP after reviewing the exact recipient and text (one reply per message, uncertain outcomes resolved by the owner). Server mail is never deleted, deduplicated, password encrypted with a server-only key, public mail servers only. Microsoft 365/Outlook.com are not supported by password IMAP. See [mail connections](docs/MAIL_CONNECTIONS.md).
 
 ## Hosted AI over company data (v0.12, first slice) — 2026-12-15
 

@@ -34,6 +34,7 @@ export const migrationNames = [
   "20261215082901_stock_movements.sql",
   "20261215181819_ai_requests.sql",
   "20261216112457_mail_connections.sql",
+  "20261216120000_mail_sending.sql",
 ];
 /** Supabase-like roles and auth stubs; role creation tolerates a shared cluster. */
 export const authBootstrapSql = `do $r$ begin create role anon; exception when duplicate_object then null; end $r$;do $r$ begin create role authenticated; exception when duplicate_object then null; end $r$;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);create function auth.uid() returns uuid language sql stable as $f$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $f$;create function auth.jwt() returns jsonb language sql stable as $f$ select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb $f$;grant usage on schema public,auth to anon,authenticated;grant execute on function auth.uid(),auth.jwt() to anon,authenticated;`;

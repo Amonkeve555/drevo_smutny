@@ -40,6 +40,8 @@ test("owner finds mailbox settings; without the server key nothing can be connec
         kind: "mail-connect",
         address: "poptavky@firma.cz",
         imapHost: "imap.seznam.cz",
+        smtpHost: "smtp.seznam.cz",
+        smtpPort: 465,
         username: "poptavky@firma.cz",
         password: "x",
       },
