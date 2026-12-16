@@ -12,7 +12,7 @@ Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-onl
 
 ## Storage and secrets
 
-- Migration `20261216113000_mail_connections.sql`: `bh_mailboxes.connection` now allows `connected`; new private table `business_hub_private.mail_credentials` (no application grants, RLS on) keyed by tenant+mailbox with a cascading FK to `bh_mailboxes`. Removing the mailbox (or a sample reset) removes credentials.
+- Migration `20261216112457_mail_connections.sql`: `bh_mailboxes.connection` now allows `connected`; new private table `business_hub_private.mail_credentials` (no application grants, RLS on) keyed by tenant+mailbox with a cascading FK to `bh_mailboxes`. Removing the mailbox (or a sample reset) removes credentials.
 - The password is encrypted on the server with AES-256-GCM (`src/server/mail/secret.ts`), bound to tenant and mailbox via associated data. The key is `BUSINESS_HUB_MAIL_SECRET_KEY` (32 random bytes, base64) in the server environment only. Without the key the feature is visibly off and connect/sync are refused.
 - Fixed scoped RPCs: `save_mail_credential` and `delete_mail_credential` (owner), `read_mail_credentials` (owner/operator, returns ciphertext for the server), `mail_connection_status` (all members, no secret), `record_mail_sync` (owner/operator). Each checks company selection and role in the database.
 - Messages use the existing inbox records (`bh_mail_messages`) through the normal command path: same-origin, selection and revision CAS (`handleDemoCommand`). Ids are `imap-` + SHA-256 of mailbox and Message-ID (fallback UIDVALIDITY:UID), so repeated syncs never duplicate. New messages are appended; existing positions never change because older quotes still refer to messages by position.

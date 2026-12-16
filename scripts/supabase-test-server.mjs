@@ -35,7 +35,7 @@ for (const name of [
   "20261214200116_quote_catalog_goods.sql",
   "20261215082901_stock_movements.sql",
   "20261215181819_ai_requests.sql",
-  "20261216113000_mail_connections.sql",
+  "20261216112457_mail_connections.sql",
 ]) {
   await db.exec(
     await readFile(
