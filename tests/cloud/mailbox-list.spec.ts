@@ -66,6 +66,15 @@ test("list: inquiry icon, filters and bulk actions on real mail", async ({
   await expect(page.locator(".mail-list-row")).toHaveCount(1);
   await page.getByRole("button", { name: "Zrušit filtry" }).click();
   await expect(page.locator(".mail-list-row")).toHaveCount(3);
+  // Search by subject or sender.
+  const search = page.getByLabel("Hledat podle předmětu nebo odesílatele");
+  await search.fill("faktura");
+  await expect(page.locator(".mail-list-row")).toHaveCount(1);
+  await search.fill("s2@example");
+  await expect(page.locator(".mail-list-row")).toHaveCount(1);
+  await expect(row("Newsletter prosinec")).toBeVisible();
+  await search.fill("");
+  await expect(page.locator(".mail-list-row")).toHaveCount(3);
   // Bulk: select all, mark read.
   await page.getByLabel("Vybrat všechny zobrazené zprávy").check();
   await expect(page.getByText("Vybráno 3")).toBeVisible();

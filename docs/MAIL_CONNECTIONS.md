@@ -40,7 +40,7 @@ Nothing is ever deleted, moved or flagged on the mail server (`EXAMINE`/read-onl
 - Triage marks (read/unread, priority, "Je to poptávka") are message extras in Business Hub only. Real mail enters the pipeline only when marked as an inquiry or quoted.
 - Deleting (`mail-delete`, owner/operator, synchronized `imap-` messages only): removes the message from Business Hub and remembers its id in `deletedMailIds` (last 1,000) so it is not synced again. With `trash: true` the message is first located in INBOX (last 120 days, up to 3,000 messages, by stable id) and moved to the `\Trash` special-use folder; no Trash folder = refused, message already gone = app-only delete. Messages used by a calculation cannot be deleted.
 - Bulk delete (`mail-delete-many`, owner/operator, 1–100 synchronized messages): same rules as `mail-delete`, all checked before anything moves on the server; with `trash: true` the chosen messages (not their Gmail conversations) are moved in one connection per mailbox. Bulk marks (read/unread, priority, inquiry) are one workspace save.
-- Inbox list: filters by priority, read, handled (= reply sent) and inquiry (browser-only, not saved); inquiry can be toggled from the row icons.
+- Inbox list: search by subject or sender (case- and diacritics-insensitive, all words must match), filters by priority, read, handled (= reply sent) and inquiry (browser-only, not saved); inquiry can be toggled from the row icons.
 
 ## Verification
 
