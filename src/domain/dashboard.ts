@@ -4,13 +4,13 @@ import { caseHref, normalizeCaseState, orderHref } from "@/demo/case-adapter";
 import { inboxHref } from "./inbox";
 import type { DemoQuote, DemoState } from "@/demo/schema";
 export const stages = [
-  ["Poptávky", "#8b79e0"],
-  ["Kalkulace", "#a18bd7"],
-  ["Nabídky", "#6689cc"],
-  ["Čeká na sklad", "#cb9455"],
-  ["Připraveno", "#747d9c"],
-  ["V rozvozu", "#477fc9"],
-  ["Dokončeno", "#5548ce"],
+  ["Poptávky", "#ff692e"],
+  ["Kalkulace", "#be6836"],
+  ["Nabídky", "#816655"],
+  ["Čeká na sklad", "#cb8e30"],
+  ["Připraveno", "#76746a"],
+  ["V rozvozu", "#4d6a73"],
+  ["Dokončeno", "#367557"],
 ] as const;
 export type Stage = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export interface PipelineRow {

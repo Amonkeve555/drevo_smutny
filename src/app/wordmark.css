@@ -8,7 +8,7 @@
   line-height: 1.15;
 }
 .untangle-wordmark svg {
-  color: #ff692e;
+  color: var(--orange);
   width: 1.36em;
   height: 1.36em;
   overflow: visible;

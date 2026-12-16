@@ -7,13 +7,13 @@
   justify-content: space-between;
   gap: 24px;
   padding: 28px;
-  border: 1px solid #47435d;
+  border: 1px solid #45413d;
   border-radius: 20px;
   color: #fff;
-  background: linear-gradient(120deg, #252436, #37334c);
+  background: linear-gradient(120deg, var(--night), #2b2926);
 }
 .delivery-hero .eyebrow {
-  color: #d5c9ff;
+  color: var(--orange);
 }
 .delivery-hero h2 {
   font-size: 26px;
@@ -21,7 +21,7 @@
   margin: 10px 0;
 }
 .delivery-hero p {
-  color: #e0dcea;
+  color: #d7d2ca;
   margin: 0;
   line-height: 1.6;
 }
@@ -29,7 +29,7 @@
   padding: 9px 12px;
   border-radius: 30px;
   background: #ffffff12;
-  color: #eeeafc;
+  color: var(--chalk);
   font-size: 11px;
   border: 1px solid #ffffff25;
   white-space: nowrap;
@@ -57,7 +57,7 @@
   letter-spacing: -0.5px;
 }
 .delivery-metric span {
-  color: #535c75;
+  color: var(--muted);
   font-size: 11px;
 }
 .delivery-layout {
@@ -82,7 +82,7 @@
   font-size: 15px;
 }
 .delivery-muted {
-  color: #535c75;
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.7;
 }
@@ -93,8 +93,8 @@
   margin-top: 16px;
 }
 .delivery-stop.selected {
-  border-color: #8473e6;
-  box-shadow: inset 0 0 0 1px #8473e6;
+  border-color: var(--focus);
+  box-shadow: inset 0 0 0 1px var(--focus);
 }
 .delivery-stop-top {
   display: flex;
@@ -110,7 +110,7 @@
   font-size: 12px;
 }
 .delivery-stop-top p {
-  color: #535c75;
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.6;
   margin-bottom: 0;
@@ -121,8 +121,8 @@
   width: 30px;
   height: 30px;
   border-radius: 10px;
-  background: #eeeaff;
-  color: #5542a7;
+  background: var(--accent-soft);
+  color: var(--accent);
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -146,8 +146,8 @@
   display: inline-block;
   padding: 5px 8px;
   border-radius: 7px;
-  background: #f0edff;
-  color: #55408a;
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 10px;
   line-height: 1.5;
 }
@@ -162,11 +162,11 @@
 }
 .delivery-history summary {
   cursor: pointer;
-  color: #535c75;
+  color: var(--muted);
 }
 .delivery-history small {
   display: block;
-  color: #535c75;
+  color: var(--muted);
 }
 .delivery-distance input {
   width: 100%;
@@ -199,7 +199,7 @@
   font-size: 12px;
 }
 .delivery-values dt {
-  color: #535c75;
+  color: var(--muted);
 }
 .delivery-values dd {
   margin: 0;
@@ -207,19 +207,19 @@
 }
 .delivery-values .delivery-gross {
   font-size: 16px;
-  color: #5542c1;
+  color: var(--accent);
   border: 0;
 }
 .delivery-values .delivery-gross dt {
-  color: #5542c1;
+  color: var(--accent);
 }
 .delivery-offline {
   margin-top: 20px;
-  background: #f6f4ff;
-  border: 1px solid #e6dfff;
+  background: #fff6ef;
+  border: 1px solid var(--accent-line);
   padding: 14px;
   border-radius: 12px;
-  color: #4d426b;
+  color: var(--ink);
   font-size: 12px;
   line-height: 1.7;
 }
@@ -244,7 +244,7 @@
   line-height: 1.7;
 }
 .delivery-notice {
-  color: #494069;
+  color: var(--ink);
   line-height: 1.7;
   font-size: 13px;
 }
@@ -253,7 +253,7 @@
   padding: 25px 10px;
   font-size: 12px;
   line-height: 1.7;
-  color: #535c75;
+  color: var(--muted);
 }
 .deliveries-workspace .delivery-orders {
   margin-top: 20px;
@@ -284,8 +284,8 @@
   width: 100%;
 }
 .deliveries-workspace .table th {
-  background: #f7f8fc;
-  color: #535c75;
+  background: var(--paper);
+  color: var(--muted);
   font-size: 10px;
   letter-spacing: 0.6px;
 }
@@ -298,15 +298,15 @@
 .deliveries-workspace .table small {
   display: block;
   font-size: 10px;
-  color: #535c75;
+  color: var(--muted);
   margin-top: 6px;
 }
 .deliveries-workspace .table td:first-child a {
   font-weight: 700;
-  color: #39315f;
+  color: var(--ink);
 }
 .deliveries-workspace .table tr.selected {
-  background: #f4f1ff;
+  background: var(--accent-soft);
 }
 .deliveries-workspace .table button {
   font-size: 11px;
@@ -315,7 +315,7 @@
   color: #87500c;
 }
 .delivery-planned {
-  color: #5542a7;
+  color: var(--accent);
   font-size: 11px;
 }
 @container workspace (max-width:1080px) {

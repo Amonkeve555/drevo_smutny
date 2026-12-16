@@ -21,12 +21,12 @@
   align-items: center;
   gap: 20px;
   padding: 24px;
-  border: 1px solid #dedbf3;
+  border: 1px solid var(--accent-line);
   border-radius: 18px;
-  background: linear-gradient(115deg, #f0eefb, #fbfbff);
+  background: linear-gradient(115deg, var(--accent-soft), var(--paper));
 }
 .order-hero p {
-  color: #555d72;
+  color: var(--muted);
   margin: 0;
 }
 .order-hero .button {
@@ -43,7 +43,7 @@
 }
 .order-metrics small,
 .order-muted {
-  color: #596174;
+  color: var(--muted);
 }
 .order-metrics strong {
   font-size: 30px;
@@ -56,7 +56,7 @@
   gap: 16px;
 }
 .orders-workspace a {
-  color: #4c3fba;
+  color: var(--accent);
   text-underline-offset: 3px;
 }
 .order-filters {
@@ -90,7 +90,7 @@
 .order-table-scroll small {
   display: block;
   margin-top: 7px;
-  color: #596174;
+  color: var(--muted);
 }
 .order-badge {
   display: inline-flex;
@@ -99,8 +99,8 @@
   white-space: nowrap;
   padding: 7px 12px;
   border-radius: 999px;
-  background: #eeecfa;
-  color: #4c3fba;
+  background: var(--accent-soft);
+  color: var(--accent);
   font-size: 12px;
   font-weight: 700;
 }
@@ -186,13 +186,13 @@
 }
 .order-history li {
   padding: 10px 0 10px 16px;
-  border-left: 2px solid #e4dff8;
+  border-left: 2px solid var(--accent-line);
 }
 .order-history p {
   margin: 0;
 }
 .order-history small {
-  color: #596174;
+  color: var(--muted);
 }
 @media (max-width: 1000px) {
   .order-detail-grid {

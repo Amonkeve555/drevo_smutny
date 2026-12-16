@@ -2,7 +2,7 @@
   min-width: 0;
 }
 .case-muted {
-  color: #60677b;
+  color: var(--muted);
   font-size: 12px;
   line-height: 1.75;
 }
@@ -11,20 +11,20 @@
   align-items: center;
   gap: 10px;
   font-size: 12px;
-  color: #60677b;
+  color: var(--muted);
   margin-bottom: 16px;
   flex-wrap: wrap;
 }
 .case-breadcrumb a {
-  color: #5548ce;
+  color: var(--accent);
   text-decoration: none;
 }
 .case-breadcrumb > span:last-child {
   margin-left: auto;
 }
 .case-hero {
-  background: linear-gradient(120deg, #252536, #38334f);
-  border: 1px solid #44405a;
+  background: linear-gradient(120deg, var(--night), #2b2926);
+  border: 1px solid #45413d;
   color: white;
   padding: 25px;
   border-radius: 18px;
@@ -39,7 +39,7 @@
 .case-hero small {
   font-size: 9px;
   letter-spacing: 1.5px;
-  color: #c6bcf0;
+  color: var(--orange);
   font-weight: 650;
 }
 .case-hero h2 {
@@ -49,13 +49,13 @@
 }
 .case-hero p {
   margin: 0;
-  color: #d4d0e3;
+  color: #d7d2ca;
   line-height: 1.7;
 }
 .case-status {
   background: #ffffff15;
   border: 1px solid #ffffff24;
-  color: #eeeafa;
+  color: var(--chalk);
   padding: 8px 11px;
   border-radius: 8px;
   font-size: 11px;
@@ -76,7 +76,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #c1bcce;
+  color: #d7d2ca;
   font-size: 10px;
   padding: 4px 10px 4px 0;
 }
@@ -84,7 +84,7 @@
   font-style: normal;
   width: 18px;
   height: 18px;
-  border: 1px solid #8a839e;
+  border: 1px solid #a09a94;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -95,8 +95,8 @@
 }
 .case-progress .complete i {
   color: #fff;
-  background: #7663d3;
-  border-color: #9383e4;
+  background: #a33c0c;
+  border-color: var(--focus);
 }
 .case-toolbar {
   display: flex;
@@ -115,14 +115,14 @@
   max-width: 100%;
   margin: 0;
   padding: 4px;
-  border: 1px solid #e3e5ee;
-  background: #eeeff6;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
   border-radius: 12px;
 }
 .case-tabs > [role="tab"] {
   border: 0;
   background: transparent;
-  color: #596174;
+  color: var(--muted);
   min-height: 40px;
   padding: 10px 13px;
   font-size: 12px;
@@ -130,12 +130,12 @@
 }
 .case-tabs > [aria-selected="true"] {
   background: white;
-  color: #5548ce;
-  box-shadow: 0 2px 6px #2023330a;
+  color: var(--accent);
+  box-shadow: 0 2px 6px #211a100a;
 }
 .case-save-state {
   font-size: 10px;
-  color: #60677b;
+  color: var(--muted);
   white-space: nowrap;
 }
 .case-error,
@@ -191,7 +191,7 @@
   margin: 9px 0;
 }
 .case-card-heading small {
-  color: #60677b;
+  color: var(--muted);
   font-size: 11px;
 }
 .case-hero + button {
@@ -211,11 +211,11 @@
 }
 .case-side > .card > small {
   font-size: 11px;
-  color: #60677b;
+  color: var(--muted);
 }
 .case-gross {
   display: block;
-  color: #5548ce;
+  color: var(--accent);
   font-size: 26px;
   line-height: 1.4;
   margin: 7px 0 20px;
@@ -228,12 +228,12 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  border-top: 1px solid #eceef5;
+  border-top: 1px solid var(--divider);
   padding: 11px 0;
   font-size: 11px;
 }
 .case-side dt {
-  color: #60677b;
+  color: var(--muted);
 }
 .case-side dd {
   margin: 0;
@@ -274,7 +274,7 @@
   margin-top: 20px;
 }
 .case-actions .primary {
-  box-shadow: 0 3px 8px #5548ce20;
+  box-shadow: 0 3px 8px #7c35161c;
 }
 .case-lock {
   color: #675016;
@@ -303,7 +303,7 @@
   position: relative;
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid #e3e5ee;
+  border: 1px solid var(--line);
   border-radius: 12px;
   margin: 0 0 16px;
 }
@@ -314,8 +314,8 @@
   margin: 0;
 }
 .case-workspace .quote-table th {
-  color: #60677b;
-  background: #f8f9fc;
+  color: var(--muted);
+  background: var(--paper);
   font-size: 10px;
   font-weight: 650;
   white-space: nowrap;
@@ -324,7 +324,7 @@
 .case-workspace .quote-table td {
   padding: 13px 12px;
   vertical-align: middle;
-  border-bottom: 1px solid #eceef5;
+  border-bottom: 1px solid var(--divider);
 }
 .case-workspace .quote-table input {
   width: 90px;
@@ -345,12 +345,12 @@
   display: block;
   margin-top: 7px;
   font-size: 10px;
-  color: #60677b;
+  color: var(--muted);
 }
 .case-workspace .quote-table :disabled {
-  color: #596174;
+  color: var(--muted);
   opacity: 1;
-  background: #f7f8fb;
+  background: var(--paper);
   cursor: default;
 }
 .case-workspace .quote-table [aria-invalid="true"] {
@@ -392,15 +392,15 @@
 }
 .case-workspace .case-totals > div {
   padding: 13px 12px;
-  background: #f6f7fb;
-  border: 1px solid #e6e8f0;
+  background: var(--paper);
+  border: 1px solid var(--line);
   border-radius: 10px;
   min-width: 0;
 }
 .case-totals small {
   display: block;
   font-size: 10px;
-  color: #60677b;
+  color: var(--muted);
 }
 .case-totals strong {
   display: block;
@@ -409,10 +409,10 @@
   overflow-wrap: anywhere;
 }
 .case-workspace .case-totals > div:last-child {
-  background: #eeebfc;
-  border-color: #ded9f3;
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
   grid-column: span 2;
-  color: #5548ce;
+  color: var(--accent);
 }
 .case-totals > div:last-child strong {
   font-size: 20px;
@@ -423,7 +423,7 @@
   justify-content: space-between;
   gap: 18px;
   padding: 16px 0;
-  border-bottom: 1px solid #eceef5;
+  border-bottom: 1px solid var(--divider);
 }
 .case-row > div {
   min-width: 0;
@@ -435,7 +435,7 @@
 }
 .case-row small {
   display: block;
-  color: #60677b;
+  color: var(--muted);
   font-size: 11px;
   margin-top: 5px;
   line-height: 1.6;
@@ -446,7 +446,7 @@
 .case-message {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  background: #f7f8fc;
+  background: var(--paper);
   padding: 18px;
   border-radius: 12px;
   font-size: 13px;
@@ -469,13 +469,13 @@
   gap: 13px;
   position: relative;
   padding: 14px 0;
-  border-bottom: 1px solid #eceef5;
+  border-bottom: 1px solid var(--divider);
 }
 .history-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #8675db;
+  background: var(--orange);
   flex-shrink: 0;
   margin-top: 7px;
 }
@@ -488,7 +488,7 @@
 .case-history small {
   display: block;
   font-size: 10px;
-  color: #60677b;
+  color: var(--muted);
   margin-top: 5px;
 }
 .case-verification {
@@ -496,7 +496,7 @@
   gap: 15px;
   margin-top: 22px;
   padding-top: 20px;
-  border-top: 1px solid #e3e5ee;
+  border-top: 1px solid var(--line);
 }
 .case-verification label {
   display: flex;
@@ -509,10 +509,10 @@
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-  accent-color: #5548ce;
+  accent-color: var(--accent);
 }
 .case-verification small {
-  color: #60677b;
+  color: var(--muted);
   font-size: 11px;
 }
 .case-delivery-track {
@@ -523,15 +523,15 @@
 }
 .case-delivery-track span {
   font-size: 11px;
-  color: #60677b;
-  border: 1px solid #e3e5ee;
+  color: var(--muted);
+  border: 1px solid var(--line);
   padding: 10px 12px;
   border-radius: 10px;
 }
 .case-delivery-track .active {
-  color: #5548ce;
-  background: #eeebfa;
-  border-color: #dcd6f3;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
 }
 .case-document-form {
   display: grid;
@@ -549,14 +549,14 @@
 .case-revisions {
   margin-top: 25px;
   padding-top: 15px;
-  border-top: 1px solid #e3e5ee;
+  border-top: 1px solid var(--line);
 }
 .case-revisions h4 {
   font-size: 12px;
 }
 .case-revisions p {
   font-size: 12px;
-  color: #60677b;
+  color: var(--muted);
 }
 .case-list-heading {
   display: flex;
@@ -571,7 +571,7 @@
   letter-spacing: -0.5px;
 }
 .case-list-heading p {
-  color: #60677b;
+  color: var(--muted);
   font-size: 12px;
 }
 .case-card-grid {
@@ -591,16 +591,16 @@
   margin: 0;
 }
 .case-card-grid .card small {
-  color: #60677b;
+  color: var(--muted);
   font-size: 10px;
 }
 .case-card-grid .card p {
   font-size: 12px;
   line-height: 1.7;
-  color: #60677b;
+  color: var(--muted);
 }
 .case-card-grid .card strong {
-  color: #5548ce;
+  color: var(--accent);
 }
 .case-card-grid .card .button {
   margin-top: 10px;

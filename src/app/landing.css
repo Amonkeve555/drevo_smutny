@@ -1,9 +1,6 @@
 /* Untangle's comic is confined to the public introduction. */
 .lp {
-  --night: #0e0e0f;
-  --chalk: #fcfaf5;
   --dim: #bdbcbc;
-  --orange: #ff692e;
   --rule: #ffffff29;
   --hand: "Caveat Variable", cursive;
   --edge: clamp(14px, 1.5vw, 26px);
