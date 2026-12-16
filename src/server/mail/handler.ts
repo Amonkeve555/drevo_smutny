@@ -12,6 +12,7 @@ import {
   storedAttachments,
   deleteMail,
   deleteConversation,
+  deleteManyMails,
   deletedMailIds,
   providerLabel,
   replyEnvelope,
@@ -388,6 +389,56 @@ export async function handleMailCommand(
         command.mailboxId,
         command.gmailPrimaryOnly,
       );
+    }
+    if (command.kind === "mail-delete-many") {
+      // Checked first, so nothing is moved on the server for a message that must stay.
+      const { state: next, deleted } = deleteManyMails(state, command.mailIds);
+      if (!command.trash) {
+        report = { trash: "skipped", deleted: deleted.length };
+        return next;
+      }
+      const credentials = credentialList.parse(
+        await deps.credentials.read(scope),
+      );
+      let moved = 0;
+      for (const mailboxId of new Set(deleted.map((mail) => mail.mailboxId))) {
+        const credential = credentials.find(
+          (item) => item.mailboxId === mailboxId,
+        );
+        if (!credential)
+          throw new Error(
+            "Schránka není připojená. Smažte zprávy jen z aplikace.",
+          );
+        let outcome: Awaited<ReturnType<MailReader["moveConversationToTrash"]>>;
+        try {
+          outcome = await deps.reader.moveConversationToTrash(
+            {
+              imapHost: credential.imapHost,
+              username: credential.username,
+              password: openMailSecret(
+                key,
+                scope.tenantId,
+                credential.mailboxId,
+                credential.secret,
+              ),
+            },
+            credential.mailboxId,
+            deleted
+              .filter((mail) => mail.mailboxId === mailboxId)
+              .map((mail) => ({ mailId: mail.id, hint: locateHint(mail) })),
+            { gmailThread: false },
+          );
+        } catch (error) {
+          throw new Error(friendlyImapError(error));
+        }
+        if (outcome === "no-trash")
+          throw new Error(
+            "Schránka nemá složku Koš. Smažte zprávy jen z aplikace.",
+          );
+        moved += outcome.moved;
+      }
+      report = { trash: "moved", deleted: deleted.length, moved };
+      return next;
     }
     if (command.kind === "mail-delete") {
       const mail = state.mails.find((item) => item.id === command.mailId);

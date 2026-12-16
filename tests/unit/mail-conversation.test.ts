@@ -4,6 +4,7 @@ import { createDemoState } from "../../src/demo/schema";
 import {
   connectMailbox,
   deleteConversation,
+  deleteManyMails,
   deletedMailIds,
   deletedThreads,
   mergeFetchedMail,
@@ -55,4 +56,26 @@ test("deleting a conversation removes every message and keeps older ones from co
   );
   // The skipped one is remembered, so it is not downloaded again.
   assert.ok(deletedMailIds(later.state).includes(checkIn(mailboxId, 10).id));
+});
+
+test("bulk delete removes the chosen messages only", () => {
+  const { state: connected, mailboxId } = connectMailbox(
+    createDemoState(),
+    { address: "a@firma.cz", provider: "Gmail" },
+    "mbx-1",
+  );
+  const loaded = mergeFetchedMail(connected, mailboxId, [
+    checkIn(mailboxId, 14),
+    checkIn(mailboxId, 15),
+    checkIn(mailboxId, 16),
+  ]).state;
+  const ids = [checkIn(mailboxId, 14).id, checkIn(mailboxId, 16).id];
+  const { state, deleted } = deleteManyMails(loaded, ids);
+  assert.equal(deleted.length, 2);
+  assert.deepEqual(
+    state.mails.filter((m) => m.mailboxId === mailboxId).map((m) => m.body),
+    ["Den 15"],
+  );
+  for (const id of ids) assert.ok(deletedMailIds(state).includes(id));
+  assert.throws(() => deleteManyMails(state, ids), /nebyly nalezeny/);
 });

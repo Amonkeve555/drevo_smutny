@@ -42,6 +42,7 @@ export interface MailReader {
     settings: ImapSettings,
     mailboxId: string,
     targets: { mailId: string; hint?: LocateHint }[],
+    options?: { gmailThread?: boolean },
   ): Promise<{ moved: number; missing: number } | "no-trash">;
   /** Attachments of a message, from its structure (nothing is downloaded). */
   listAttachments(
@@ -130,6 +131,8 @@ const TRASH_SEARCH_DAYS = 120;
 const TRASH_CANDIDATES = 3000;
 /** Most messages moved for one conversation delete. */
 export const MAX_CONVERSATION = 50;
+/** Most messages moved in one bulk delete. */
+export const MAX_BULK = 100;
 
 export function stableMailId(
   mailboxId: string,
@@ -331,6 +334,7 @@ export class ImapMailReader implements MailReader {
     settings: ImapSettings,
     mailboxId: string,
     targets: { mailId: string; hint?: LocateHint }[],
+    options: { gmailThread?: boolean } = { gmailThread: true },
   ) {
     const client = await this.open(settings);
     try {
@@ -340,7 +344,7 @@ export class ImapMailReader implements MailReader {
       if (!trash) return "no-trash" as const;
       const uids = new Set<number>();
       let missing = 0;
-      for (const target of targets.slice(0, MAX_CONVERSATION)) {
+      for (const target of targets.slice(0, MAX_BULK)) {
         const match = await this.locate(
           client,
           mailboxId,
@@ -352,7 +356,11 @@ export class ImapMailReader implements MailReader {
         else missing++;
       }
       const first = [...uids][0];
-      if (first !== undefined && client.capabilities.has("X-GM-EXT-1")) {
+      if (
+        options.gmailThread &&
+        first !== undefined &&
+        client.capabilities.has("X-GM-EXT-1")
+      ) {
         const message = await client.fetchOne(
           String(first),
           { uid: true, threadId: true },

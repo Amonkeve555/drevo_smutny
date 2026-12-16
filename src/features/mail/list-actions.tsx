@@ -3,12 +3,14 @@ import { useEffect, useRef } from "react";
 import { useDemoRepository } from "@/demo/repository";
 import type { DemoState } from "@/demo/schema";
 import {
+  isInquiry,
   isRealMail,
   isUnread,
   mailPriorities,
   mailPriority,
   markMailRead,
   priorityLabels,
+  setMailInquiry,
   setMailPriority,
   type MailPriority,
 } from "@/domain/mail-flags";
@@ -71,6 +73,30 @@ export function MailListActions({
       >
         {unread ? mailIcons.markRead : mailIcons.markUnread}
       </button>
+      {isRealMail(mail) && (
+        <button
+          type="button"
+          className={`mail-icon-button${isInquiry(mail) ? " flagged" : ""}`}
+          disabled={disabled}
+          aria-pressed={isInquiry(mail)}
+          aria-label={
+            isInquiry(mail)
+              ? "Zrušit označení poptávky"
+              : "Označit jako poptávku"
+          }
+          title={
+            isInquiry(mail)
+              ? "Poptávka (kliknutím zrušíte)"
+              : "Označit jako poptávku"
+          }
+          onClick={() => {
+            const inquiry = !isInquiry(mail);
+            void change((state) => setMailInquiry(state, mail.id, inquiry));
+          }}
+        >
+          {mailIcons.inquiry}
+        </button>
+      )}
       <details ref={menu} className="mail-priority-menu">
         <summary
           className={`mail-icon-button${priority ? ` flagged ${priority}` : ""}`}

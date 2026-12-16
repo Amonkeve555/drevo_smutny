@@ -610,9 +610,9 @@
   right: 10px;
   top: 8px;
   display: flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 8px;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 10px;
   background: var(--paper);
   border: 1px solid var(--line);
   opacity: 0;
@@ -877,4 +877,139 @@
 
 .workspace-root .mail-delete-conversation {
   margin: 0.25rem 0 1rem;
+}
+/* Selection for bulk actions: a rounded tick box, not the system checkbox. */
+.workspace-root .mail-check {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  cursor: pointer;
+  flex: none;
+}
+.workspace-root .mail-check input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.workspace-root .mail-check span {
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+  transition:
+    background 0.12s,
+    border-color 0.12s;
+}
+.workspace-root .mail-check:hover span {
+  border-color: var(--accent-line);
+}
+.workspace-root .mail-check input:checked + span,
+.workspace-root .mail-check input:indeterminate + span {
+  background: var(--accent);
+  border-color: var(--accent);
+  background-repeat: no-repeat;
+  background-position: center;
+}
+.workspace-root .mail-check input:checked + span {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.workspace-root .mail-check input:indeterminate + span {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8h7' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.workspace-root .mail-check input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.workspace-root .inbox-list-heading {
+  gap: 10px;
+}
+.workspace-root .inbox-list-heading h2 {
+  margin-right: auto;
+}
+.workspace-root .mail-row-check {
+  position: absolute;
+  left: 10px;
+  top: 19px;
+  z-index: 1;
+}
+.workspace-root .mail-list-row .mail-list-item {
+  padding-left: 40px;
+}
+.workspace-root .mail-list-row.checked .mail-list-item {
+  border-color: var(--accent-line);
+}
+.workspace-root .mail-filters,
+.workspace-root .mail-bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.workspace-root .mail-filter,
+.workspace-root .mail-bulk-bar select {
+  width: auto;
+  min-width: 0;
+  flex: 0 1 auto;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.workspace-root .mail-filter.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.workspace-root .mail-filter-reset,
+.workspace-root .mail-bulk-bar > button {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.workspace-root .mail-filter-reset {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  text-decoration: underline;
+}
+.workspace-root .mail-bulk-bar {
+  background: var(--accent-soft);
+}
+.workspace-root .mail-bulk-bar strong {
+  font-size: 12px;
+  margin-right: 4px;
+}
+.workspace-root .mail-bulk-bar > button:hover:not(:disabled) {
+  border-color: var(--accent-line);
+  box-shadow: none;
+}
+.workspace-root .mail-bulk-bar > button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.workspace-root .mail-bulk-bar > button.danger {
+  color: #b42318;
+}
+.workspace-root .mail-bulk-bar .mail-bulk-clear {
+  margin-left: auto;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
 }

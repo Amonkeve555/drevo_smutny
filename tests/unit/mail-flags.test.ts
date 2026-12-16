@@ -7,6 +7,8 @@ import {
   markMailRead,
   setMailPriority,
   todoMails,
+  filterMails,
+  activeFilterCount,
 } from "../../src/domain/mail-flags";
 import { replyEnvelope, connectMailbox } from "../../src/domain/mail-sync";
 
@@ -162,4 +164,22 @@ test("deleting keeps quoted messages and shifts positional quote links", async (
     "link follows its message",
   );
   assert.deepEqual(deletedMailIds(state), ["imap-a"]);
+});
+
+test("list filters combine priority, read, handled and inquiry", () => {
+  const base = createDemoState().mails[0];
+  const mails = [
+    { ...base, id: "imap-a", read: false, priority: "high", inquiry: true },
+    { ...base, id: "imap-b", read: true, sent: true },
+    { ...base, id: "imap-c", read: true, priority: "low", inquiry: false },
+  ] as unknown as (typeof base)[];
+  const ids = (filters: Parameters<typeof filterMails>[1]) =>
+    filterMails(mails, filters).map((mail) => mail.id);
+  assert.deepEqual(ids({}), ["imap-a", "imap-b", "imap-c"]);
+  assert.deepEqual(ids({ priority: "high" }), ["imap-a"]);
+  assert.deepEqual(ids({ priority: "none" }), ["imap-b"]);
+  assert.deepEqual(ids({ read: "unread" }), ["imap-a"]);
+  assert.deepEqual(ids({ handled: "done" }), ["imap-b"]);
+  assert.deepEqual(ids({ inquiry: "no", read: "read" }), ["imap-b", "imap-c"]);
+  assert.equal(activeFilterCount({ read: "all", inquiry: "yes" }), 1);
 });

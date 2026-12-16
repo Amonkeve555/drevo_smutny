@@ -125,6 +125,16 @@ export const mailCommandSchema = z.discriminatedUnion("kind", [
     .strict(),
   z
     .object({
+      kind: z.literal("mail-delete-many"),
+      mailIds: z
+        .array(z.string().regex(/^imap-[a-f0-9]{40}$/))
+        .min(1)
+        .max(100),
+      trash: z.boolean(),
+    })
+    .strict(),
+  z
+    .object({
       kind: z.literal("mail-sync-settings"),
       mailboxId: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/),
       gmailPrimaryOnly: z.boolean(),
@@ -177,6 +187,23 @@ export function deletedThreads(state: DemoState): DeletedThread[] {
       )
     : [];
 }
+/** Deletes several messages at once; refuses all if any is quoted by a calculation. */
+export function deleteManyMails(state: DemoState, mailIds: string[]) {
+  const deleted = state.mails.filter((mail) => mailIds.includes(mail.id));
+  if (!deleted.length) throw new Error("Zprávy nebyly nalezeny.");
+  let next = state;
+  for (const mail of deleted) {
+    try {
+      next = deleteMail(next, mail.id);
+    } catch (error) {
+      throw new Error(
+        `„${mail.subject}“: ${error instanceof Error ? error.message : "nelze smazat"}`,
+      );
+    }
+  }
+  return { state: next, deleted };
+}
+
 /** Deletes the whole conversation of a message; refuses if any of it is quoted. */
 export function deleteConversation(
   state: DemoState,

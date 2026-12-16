@@ -806,6 +806,24 @@ test("mail commands: owner-only connect, verified login, sealed storage, dedupli
       .status,
     403,
   );
+  assert.equal(
+    (
+      await send({
+        kind: "mail-delete-many",
+        mailIds: [incoming.id],
+        trash: true,
+      })
+    ).status,
+    403,
+    "viewers cannot bulk delete",
+  );
+  role = "operator";
+  assert.equal(
+    (await send({ kind: "mail-delete-many", mailIds: [sample], trash: false }))
+      .status,
+    400,
+    "only synchronized messages",
+  );
   // Disconnect (owner) removes the stored password but keeps messages.
   role = "owner";
   response = await send({ kind: "mail-disconnect", mailboxId });

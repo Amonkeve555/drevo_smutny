@@ -97,3 +97,32 @@ export function senderParts(from: string) {
     ? { name: from, address: from as string | null }
     : { name: from, address: null as string | null };
 }
+
+/** List filters; "all" (or a missing value) does not filter. */
+export type MailFilters = {
+  priority?: "all" | MailPriority | "none";
+  read?: "all" | "unread" | "read";
+  /** Handled = a reply was sent. */
+  handled?: "all" | "open" | "done";
+  inquiry?: "all" | "yes" | "no";
+};
+export function filterMails<T extends Mail>(mails: T[], filters: MailFilters) {
+  return mails.filter((mail) => {
+    const priority = mailPriority(mail);
+    if (filters.priority && filters.priority !== "all") {
+      if (
+        filters.priority === "none" ? priority : priority !== filters.priority
+      )
+        return false;
+    }
+    if (filters.read === "unread" && !isUnread(mail)) return false;
+    if (filters.read === "read" && isUnread(mail)) return false;
+    if (filters.handled === "open" && mail.sent) return false;
+    if (filters.handled === "done" && !mail.sent) return false;
+    if (filters.inquiry === "yes" && !isInquiry(mail)) return false;
+    if (filters.inquiry === "no" && isInquiry(mail)) return false;
+    return true;
+  });
+}
+export const activeFilterCount = (filters: MailFilters) =>
+  Object.values(filters).filter((value) => value && value !== "all").length;
