@@ -38,6 +38,7 @@ for (const name of [
   "20261216112457_mail_connections.sql",
   "20261216173205_mail_sending.sql",
   "20261216202843_workspace_changes.sql",
+  "20261216214500_workspace_rows.sql",
 ]) {
   await db.exec(
     await readFile(
@@ -281,6 +282,13 @@ createServer(async (req, res) => {
       "expected_revision",
       "changes",
     ],
+    save_team_workspace_rows: [
+      "expected_tenant",
+      "expected_selection",
+      "expected_revision",
+      "changes",
+      "rows",
+    ],
     migrate_team_workspace: [
       "expected_tenant",
       "expected_selection",
@@ -374,7 +382,14 @@ createServer(async (req, res) => {
       await tx.exec("set local role authenticated");
       const args = scopedKeys[name]
         ? scopedKeys[name].map((k) =>
-            ["payload", "command", "settings", "results", "changes"].includes(k)
+            [
+              "payload",
+              "command",
+              "settings",
+              "results",
+              "changes",
+              "rows",
+            ].includes(k)
               ? JSON.stringify(body[k])
               : (body[k] ?? null),
           )

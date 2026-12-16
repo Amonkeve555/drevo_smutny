@@ -170,4 +170,4 @@ See docs/MAIL_CONNECTIONS.md. Owners connect existing mailboxes over IMAP (port 
 
 ## Partial saves
 
-See docs/PARTIAL_SAVES.md. Commands send only changed top-level record sections to `save_team_workspace_changes`, which merges stored sections in the same transaction and runs the existing writer; responses to the browser carry only changed state keys plus a checksum. Keep the full-save fallback, the checksum reload and full saves for resets.
+See docs/PARTIAL_SAVES.md. Commands send only changed top-level record sections to `save_team_workspace_changes`, which merges stored sections in the same transaction and runs the existing writer; responses to the browser carry only changed state keys plus a checksum. Row-level patches (`save_team_workspace_rows`, PUT /api/workspace `patch`, `x-business-hub-changes: 2`) send only changed rows of id-keyed arrays. Keep the fallbacks (rows → sections → full), the checksum reload and full saves for resets.

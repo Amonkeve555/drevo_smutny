@@ -9,7 +9,13 @@ import type { CatalogCommand } from "@/domain/catalog";
 import type { AssistantCommand } from "@/domain/assistant";
 import type { CaseCommand } from "@/domain/cases";
 import type { MailCommand } from "@/domain/mail-sync";
-import { applyTopLevelChanges, stateChecksum } from "./state-changes";
+import {
+  applyPatch,
+  applyTopLevelChanges,
+  diffState,
+  stateChecksum,
+  type StatePatch,
+} from "./state-changes";
 
 // Header name shared with src/server/demo/command-handler.ts (server-only module).
 const changesHeader = "x-business-hub-changes";
@@ -83,6 +89,36 @@ export class CloudStore {
     private fetcher: typeof fetch = (...args) => fetch(...args),
     private notify = () => {},
   ) {}
+  /**
+   * The state a successful response describes, merged onto `base` when the server sent
+   * only changes. null: the merged result does not match the server checksum.
+   */
+  private async resultState(
+    base: DemoState,
+    result: {
+      state?: unknown;
+      patch?: StatePatch;
+      changes?: Record<string, unknown>;
+      removed?: unknown;
+      checksum?: unknown;
+    },
+  ): Promise<DemoState | null | undefined> {
+    let next: DemoState;
+    if (result.patch && typeof result.patch === "object")
+      next = demoSchema.parse(applyPatch(base, result.patch));
+    else if (result.changes && typeof result.changes === "object")
+      next = demoSchema.parse(
+        applyTopLevelChanges(base, {
+          changes: result.changes,
+          removed: Array.isArray(result.removed) ? result.removed : [],
+        }),
+      );
+    else
+      return result.state === undefined
+        ? undefined
+        : demoSchema.parse(result.state);
+    return (await stateChecksum(next)) === result.checksum ? next : null;
+  }
   private async postMail(payload: string, files: File[]) {
     let body: string | FormData = payload;
     if (files.length) {
@@ -93,9 +129,11 @@ export class CloudStore {
     const response = await this.fetcher("/api/mail", {
       method: "POST",
       signal: AbortSignal.timeout(65000),
-      ...(files.length
-        ? {}
-        : { headers: { "Content-Type": "application/json" } }),
+      headers: {
+        ...(files.length ? {} : { "Content-Type": "application/json" }),
+        // The answer then carries only the changed rows, not the whole company.
+        ...(canMergeChanges() ? { [changesHeader]: "2" } : {}),
+      },
       body,
     });
     const data = await response.json().catch(() => ({}));
@@ -209,6 +247,7 @@ export class CloudStore {
       try {
         // The change is applied to the latest data on every attempt.
         let state = this.snapshot.state;
+        let sentPatch = false;
         const send = async (snapshot: CloudSnapshot) => {
           const scope = snapshot.selectionVersion
             ? {
@@ -217,6 +256,18 @@ export class CloudStore {
               }
             : undefined;
           state = demoSchema.parse(command(structuredClone(snapshot.state)));
+          // Small edits (one e-mail marked read, a draft) send only the changed rows.
+          sentPatch = !demoCommand && canMergeChanges();
+          const body = demoCommand
+            ? { revision: snapshot.revision, command: demoCommand, scope }
+            : sentPatch
+              ? {
+                  revision: snapshot.revision,
+                  patch: diffState(snapshot.state, state),
+                  checksum: await stateChecksum(state),
+                  scope,
+                }
+              : { revision: snapshot.revision, state, scope };
           return this.fetcher(
             demoCommand
               ? demoCommand.kind.startsWith("assistant-")
@@ -240,20 +291,10 @@ export class CloudStore {
               signal: AbortSignal.timeout(15000),
               headers: {
                 "Content-Type": "application/json",
-                // Commands can answer with only the changed sections of the state.
-                ...(demoCommand && canMergeChanges()
-                  ? { [changesHeader]: "1" }
-                  : {}),
+                // The answer then carries only the changed rows of the state.
+                ...(canMergeChanges() ? { [changesHeader]: "2" } : {}),
               },
-              body: JSON.stringify(
-                demoCommand
-                  ? {
-                      revision: snapshot.revision,
-                      command: demoCommand,
-                      scope,
-                    }
-                  : { revision: snapshot.revision, state, scope },
-              ),
+              body: JSON.stringify(body),
             },
           );
         };
@@ -284,30 +325,27 @@ export class CloudStore {
         if (
           result.revision !== this.snapshot.revision + 1 &&
           // A command that changed nothing keeps the revision.
-          !(result.changes && result.revision === this.snapshot.revision)
+          !(
+            (result.changes || result.patch) &&
+            result.revision === this.snapshot.revision
+          )
         )
           throw new Error("Neplatná verze uložených dat.");
-        let next: DemoState;
-        if (result.changes && typeof result.changes === "object") {
-          next = demoSchema.parse(
-            applyTopLevelChanges(this.snapshot.state, {
-              changes: result.changes,
-              removed: Array.isArray(result.removed) ? result.removed : [],
-            }),
-          );
-          // Never keep a merged state that differs from what the server saved.
-          if ((await stateChecksum(next)) !== result.checksum) {
-            this.loaded = false;
-            await this.load();
-            return this.error
-              ? { state: null, error: this.error }
-              : { state: this.snapshot!.state, error: null };
-          }
-        } else
-          next =
-            demoCommand || result.state
-              ? demoSchema.parse(result.state)
-              : state;
+        // Command answers describe changes to the stored data; workspace saves
+        // describe changes to what this window sent.
+        const merged = await this.resultState(
+          demoCommand ? this.snapshot.state : state,
+          result,
+        );
+        // Never keep a merged state that differs from what the server saved.
+        if (merged === null) {
+          this.loaded = false;
+          await this.load();
+          return this.error
+            ? { state: null, error: this.error }
+            : { state: this.snapshot!.state, error: null };
+        }
+        const next = merged ?? state;
         this.snapshot = {
           ...this.snapshot,
           revision: result.revision,
@@ -391,12 +429,28 @@ export class CloudStore {
           data.revision !== this.snapshot.revision
         )
           throw new Error("Neplatná verze uložených dat.");
-        const { state, revision, error, ...report } = data;
-        this.snapshot = {
-          ...this.snapshot,
+        const {
+          state: _state,
+          patch: _patch,
+          changes: _changes,
+          removed: _removed,
+          checksum: _checksum,
           revision,
-          state: demoSchema.parse(state),
-        };
+          error,
+          ...report
+        } = data;
+        void [_state, _patch, _changes, _removed, _checksum];
+        const merged = await this.resultState(this.snapshot.state, data);
+        if (!merged) {
+          // The merged result does not match what the server saved: load it.
+          if (!(await this.refresh()))
+            throw new Error("Neplatná verze uložených dat.");
+        } else
+          this.snapshot = {
+            ...this.snapshot,
+            revision,
+            state: merged,
+          };
         this.notify();
         return {
           state: this.snapshot.state,

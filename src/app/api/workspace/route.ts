@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { workspaceScopeSchema } from "@/domain/workspace-access";
-import { demoSchema } from "@/demo/schema";
+import { demoSchema, type DemoState } from "@/demo/schema";
+import { applyPatch, stateChecksum } from "@/demo/state-changes";
+import { stateReply } from "@/server/demo/command-handler";
 import { cloudEnabled, sameOrigin } from "@/server/supabase/config";
 import { serverSupabase } from "@/server/supabase/client";
 import { verifiedUser } from "@/server/supabase/verified-user";
@@ -13,13 +15,39 @@ export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
 const reply = (data: unknown, status = 200) =>
   Response.json(data, { status, headers });
-const input = z
+const fullInput = z
   .object({
     revision: z.number().int().nonnegative(),
     state: demoSchema,
     scope: workspaceScopeSchema,
   })
   .strict();
+// A small change (e.g. one e-mail marked read) sends only the changed rows plus a
+// checksum of the whole intended state; the server applies it to the stored data.
+const patchInput = z
+  .object({
+    revision: z.number().int().nonnegative(),
+    patch: z
+      .object({
+        set: z.record(z.string(), z.unknown()),
+        rows: z.record(
+          z.string(),
+          z
+            .object({
+              key: z.enum(["id", "mail_id"]),
+              order: z.array(z.string()),
+              upsert: z.array(z.unknown()),
+            })
+            .strict(),
+        ),
+        removed: z.array(z.string()),
+      })
+      .strict(),
+    checksum: z.string().regex(/^[0-9a-f]{64}$/),
+    scope: workspaceScopeSchema,
+  })
+  .strict();
+const input = z.union([fullInput, patchInput]);
 export async function GET() {
   if (!cloudEnabled())
     return reply({ error: "Cloudové ukládání není zapnuté." }, 404);
@@ -65,10 +93,42 @@ export async function PUT(request: Request) {
     );
     if (!parsed.success)
       return reply({ error: "Data nejsou platná; změny nebyly uloženy." }, 400);
+    let state: DemoState,
+      base: DemoState | undefined,
+      exact = true;
+    if ("patch" in parsed.data) {
+      const stored = await readCloudWorkspace();
+      if (!stored.data)
+        return reply(
+          { error: "Data nelze načíst. Zkuste to znovu." },
+          stored.status,
+        );
+      if (stored.data.revision !== parsed.data.revision)
+        return reply(
+          {
+            error:
+              "Data se změnila v jiném okně. Zkopírujte rozepsaný text a obnovte stránku.",
+          },
+          409,
+        );
+      base = stored.data.state;
+      try {
+        state = demoSchema.parse(applyPatch(base, parsed.data.patch));
+      } catch {
+        return reply(
+          { error: "Data nejsou platná; změny nebyly uloženy." },
+          400,
+        );
+      }
+      // Same revision but a differently normalized copy in the browser (e.g. times the
+      // database assigned): save anyway, but answer with the full state, not a patch.
+      exact = (await stateChecksum(state)) === parsed.data.checksum;
+    } else state = parsed.data.state;
     const saved = await saveCloudWorkspace(
       parsed.data.revision,
-      parsed.data.state,
+      state,
       parsed.data.scope,
+      { base },
     );
     const { error } = saved;
     if (error)
@@ -84,7 +144,11 @@ export async function PUT(request: Request) {
         },
         409,
       );
-    return reply({ revision: saved.revision, state: saved.state });
+    return reply(
+      exact
+        ? await stateReply(request, state, saved.state ?? state, saved.revision)
+        : { state: saved.state ?? state, revision: saved.revision },
+    );
   } catch {
     return reply({ error: "Neplatný požadavek; změny nebyly uloženy." }, 400);
   }

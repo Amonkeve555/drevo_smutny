@@ -6,7 +6,11 @@ import {
 import { demoSchema, type DemoState } from "@/demo/schema";
 import { sameOrigin } from "@/server/supabase/config";
 import { applyStockEffects } from "@/domain/stock";
-import { stateChecksum, topLevelChanges } from "@/demo/state-changes";
+import {
+  diffState,
+  stateChecksum,
+  topLevelChanges,
+} from "@/demo/state-changes";
 
 /** Browsers that can merge partial results send this header; others get the full state. */
 export const changesHeader = "x-business-hub-changes";
@@ -115,14 +119,7 @@ export async function handleDemoCommand<Command>(
   }
   // A command that returns the very same state object changed nothing: no save, same revision.
   const result = async (next: DemoState, revision: number) =>
-    request.headers.get(changesHeader) === "1"
-      ? reply({
-          ...topLevelChanges(current.data!.state, next),
-          // Same normalization the browser applies before it compares.
-          checksum: await stateChecksum(demoSchema.parse(next)),
-          revision,
-        })
-      : reply({ state: next, revision });
+    reply(await stateReply(request, current.data!.state, next, revision));
   if (options.skipUnchanged && state === current.data.state)
     return result(state, current.data.revision);
   const saved = await persistence.save(parsed.revision, state, parsed.scope, {
@@ -133,4 +130,23 @@ export async function handleDemoCommand<Command>(
   if (saved.revision === null)
     return reply({ error: "Data se změnila. Obnovte stránku." }, 409);
   return result(saved.state ?? state, saved.revision);
+}
+
+/**
+ * Response body for a browser that holds `base`: header "2" gets changed rows,
+ * "1" changed top-level keys (older open tabs), anything else the full state.
+ */
+export async function stateReply(
+  request: Request,
+  base: DemoState,
+  next: DemoState,
+  revision: number,
+) {
+  const format = request.headers.get(changesHeader);
+  if (format !== "1" && format !== "2") return { state: next, revision };
+  // Same normalization the browser applies before it compares.
+  const checksum = await stateChecksum(demoSchema.parse(next));
+  return format === "2"
+    ? { patch: diffState(base, next), checksum, revision }
+    : { ...topLevelChanges(base, next), checksum, revision };
 }

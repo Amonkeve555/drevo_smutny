@@ -11,7 +11,7 @@ import { fromSupplyRecords } from "./supply-records";
 import { fromDeliveryRecords } from "./delivery-records";
 import { fromMailRecords } from "./mail-records";
 import { toAssistantRecords, fromAssistantRecords } from "./assistant-records";
-import { topLevelChanges } from "@/demo/state-changes";
+import { diffState, topLevelChanges } from "@/demo/state-changes";
 
 export class TeamRepository {
   constructor(private rpc: BusinessRpc) {}
@@ -66,15 +66,23 @@ export class TeamRepository {
         expected_selection: scope.selectionVersion,
         expected_revision: revision,
       };
+      const previous = base && !reset ? toAssistantRecords(base) : null;
+      const patch = previous ? diffState(previous, payload) : null;
+      // Changed rows only (e.g. one e-mail), then whole changed sections, then everything:
+      // each step is used while the database does not have the newer function yet.
       let response =
-        base && !reset
-          ? await this.rpc("save_team_workspace_changes", {
+        patch && !patch.removed.length
+          ? await this.rpc("save_team_workspace_rows", {
               ...target,
-              changes: topLevelChanges(toAssistantRecords(base), payload)
-                .changes,
+              changes: patch.set,
+              rows: patch.rows,
             })
           : null;
-      // Before the partial-save migration is installed, fall back to the full save.
+      if (previous && (!response || missingFunction(response.error)))
+        response = await this.rpc("save_team_workspace_changes", {
+          ...target,
+          changes: topLevelChanges(previous, payload).changes,
+        });
       if (!response || missingFunction(response.error))
         response = await this.rpc(
           reset ? "reset_team_workspace" : "save_team_workspace",
