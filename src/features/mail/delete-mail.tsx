@@ -88,14 +88,22 @@ export function DeleteMail({
           koše, odkud ho lze ještě obnovit.
         </p>
         {conversationSize > 1 && (
-          <label className="mail-delete-conversation">
+          <label className="mail-settings-option mail-delete-conversation">
             <input
               type="checkbox"
+              role="switch"
+              className="mail-switch-input"
               checked={whole}
               onChange={(event) => setWhole(event.target.checked)}
             />
-            Smazat celou konverzaci ({conversationSize} zpráv se stejným
-            odesílatelem a předmětem, i starší, které se ještě nenačetly)
+            <span className="mail-switch" aria-hidden="true" />
+            <span>
+              Smazat celou konverzaci ({conversationSize} zpráv)
+              <small>
+                Stejný odesílatel a předmět, i starší zprávy, které se ještě
+                nenačetly.
+              </small>
+            </span>
           </label>
         )}
         <div className="actions">

@@ -876,9 +876,5 @@
 }
 
 .workspace-root .mail-delete-conversation {
-  display: flex;
-  gap: 0.5rem;
-  align-items: flex-start;
   margin: 0.25rem 0 1rem;
-  font-size: 0.9rem;
 }
