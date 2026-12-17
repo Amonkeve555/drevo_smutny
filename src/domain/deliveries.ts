@@ -6,9 +6,15 @@ import {
   normalizeCaseState,
   orderHref,
   orderIsPlanned,
+  pruneDeliveryRuns,
   setRouteOrderIds,
 } from "@/demo/case-adapter";
 import { applyCaseCommand, parseCaseNumber } from "./cases";
+import {
+  applyRunCommand,
+  isRunCommand,
+  runCommandSchema,
+} from "./delivery-runs";
 export const deliveriesHref = (id?: string) =>
   `/deliveries${id ? `?order=${encodeURIComponent(id)}` : ""}`;
 export const deliverySignature = (order: DemoState["orders"][number]) =>
@@ -90,6 +96,7 @@ export const deliveryCommandSchema = z.discriminatedUnion("kind", [
       })
       .strict(),
   ),
+  ...runCommandSchema.options,
 ]);
 export type DeliveryCommand = z.infer<typeof deliveryCommandSchema>;
 export function applyDeliveryCommand(
@@ -97,7 +104,15 @@ export function applyDeliveryCommand(
   input: DeliveryCommand,
   now = new Date().toISOString(),
 ): DemoState {
+  return pruneDeliveryRuns(applyDeliveryChange(source, input, now));
+}
+function applyDeliveryChange(
+  source: DemoState,
+  input: DeliveryCommand,
+  now: string,
+): DemoState {
   const command = deliveryCommandSchema.parse(input);
+  if (isRunCommand(command)) return applyRunCommand(source, command);
   const state = normalizeCaseState(source);
   if (command.kind === "delivery-distance") {
     state.km = parseDistance(command.value);

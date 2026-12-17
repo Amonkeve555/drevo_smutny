@@ -1,0 +1,304 @@
+import { z } from "zod";
+import { demoSchema, manualStopSchema, type DemoState } from "@/demo/schema";
+import { normalizeCaseState } from "@/demo/case-adapter";
+import { parseCaseNumber } from "./cases";
+
+export type DeliveryRun = NonNullable<DemoState["deliveryRuns"]>[number];
+export type ManualStop = NonNullable<DemoState["manualStops"]>[number];
+export const manualStopKinds = {
+  delivery: "Závoz",
+  pickup: "Vyzvednutí",
+  other: "Jiná zastávka",
+} as const;
+
+/** Calendar date in Prague, YYYY-MM-DD. */
+export function pragueDate(now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Prague",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+export function shiftDate(date: string, days: number) {
+  const value = new Date(`${date}T12:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+}
+export function formatRunDate(date: string) {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString("cs-CZ", {
+    weekday: "long",
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/**
+ * Drops run stops that no longer exist: orders taken out of the plan (unless
+ * delivered, which stay as history) and unknown ids.
+ */
+export function normalizeRuns(state: DemoState) {
+  const manual = new Set((state.manualStops ?? []).map((stop) => stop.id));
+  const planned = new Set(state.routeOrderIds ?? []);
+  const keep = (id: string) => {
+    if (manual.has(id)) return true;
+    const order = state.orders.find((order) => order.id === id);
+    return !!order && (planned.has(id) || order.status === "Dokončeno");
+  };
+  const runs = (state.deliveryRuns ?? []).map((run) => ({
+    ...run,
+    stops: run.stops.filter(keep),
+  }));
+  return { ...state, deliveryRuns: runs };
+}
+
+export type RunStop =
+  | {
+      kind: "order";
+      id: string;
+      order: DemoState["orders"][number];
+    }
+  | { kind: "manual"; id: string; stop: ManualStop };
+
+export function runStops(state: DemoState, run: DeliveryRun): RunStop[] {
+  return run.stops.flatMap((id): RunStop[] => {
+    const stop = state.manualStops?.find((stop) => stop.id === id);
+    if (stop) return [{ kind: "manual", id, stop }];
+    const order = state.orders.find((order) => order.id === id);
+    return order ? [{ kind: "order", id, order }] : [];
+  });
+}
+export const runPlace = (stop: RunStop) =>
+  stop.kind === "manual" ? stop.stop.place : stop.order.place;
+export const runStopDone = (stop: RunStop) =>
+  stop.kind === "manual" ? stop.stop.done : stop.order.status === "Dokončeno";
+
+/** Planned orders that are not in any dated run yet. */
+export function unscheduledOrderIds(source: DemoState) {
+  const state = normalizeRuns(normalizeCaseState(source));
+  const scheduled = new Set(state.deliveryRuns.flatMap((run) => run.stops));
+  return state.routeOrderIds!.filter((id) => !scheduled.has(id));
+}
+export function runOfStop(state: DemoState, id: string) {
+  return state.deliveryRuns?.find((run) => run.stops.includes(id));
+}
+export function runLabel(run: DeliveryRun, runs: DeliveryRun[]) {
+  if (run.name.trim()) return run.name.trim();
+  const sameDay = runs.filter((other) => other.date === run.date);
+  return sameDay.length > 1 ? `Trasa ${sameDay.indexOf(run) + 1}` : "Trasa";
+}
+
+const id = z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/);
+const runId = z.string().regex(/^run-[a-zA-Z0-9_-]{1,100}$/);
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const manualInput = manualStopSchema.omit({ done: true });
+export const runCommandSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("run-create"),
+      runId,
+      date,
+      name: z.string().max(60),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("run-update"),
+      runId,
+      date,
+      name: z.string().max(60),
+    })
+    .strict(),
+  z.object({ kind: z.literal("run-delete"), runId }).strict(),
+  z
+    .object({
+      kind: z.literal("run-assign"),
+      orderId: id,
+      runId: runId.nullable(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("run-reorder"),
+      runId,
+      stops: z.array(id).max(100),
+      expected: z.array(id).max(100),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("run-distance"),
+      runId,
+      value: z.string().max(30),
+    })
+    .strict(),
+  z.object({ kind: z.literal("stop-save"), runId, stop: manualInput }).strict(),
+  z
+    .object({
+      kind: z.literal("stop-remove"),
+      stopId: z.string().regex(/^ms-[a-zA-Z0-9_-]{1,100}$/),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("stop-done"),
+      stopId: z.string().regex(/^ms-[a-zA-Z0-9_-]{1,100}$/),
+      done: z.boolean(),
+    })
+    .strict(),
+]);
+export type RunCommand = z.infer<typeof runCommandSchema>;
+const runCommandKinds = new Set<string>(
+  runCommandSchema.options.map((option) => option.shape.kind.value),
+);
+export const isRunCommand = (command: {
+  kind: string;
+}): command is RunCommand => runCommandKinds.has(command.kind);
+
+const inTransit = (state: DemoState, ids: string[]) =>
+  ids.some(
+    (id) =>
+      state.orders.find((order) => order.id === id)?.status === "V rozvozu",
+  );
+
+export function applyRunCommand(
+  source: DemoState,
+  input: RunCommand,
+): DemoState {
+  const command = runCommandSchema.parse(input);
+  const state = normalizeRuns(normalizeCaseState(source));
+  const runs = state.deliveryRuns,
+    manual = state.manualStops ?? [];
+  const find = (id: string) => {
+    const run = runs.find((run) => run.id === id);
+    if (!run) throw new Error("Trasa už neexistuje. Obnovte stránku.");
+    return run;
+  };
+  const done = (next: DemoState) =>
+    demoSchema.parse({ ...next, deliveryRuns: runs, manualStops: manual });
+  switch (command.kind) {
+    case "run-create": {
+      const existing = runs.find((run) => run.id === command.runId);
+      if (existing) {
+        if (existing.date !== command.date)
+          throw new Error("Trasa s tímto označením už existuje.");
+        return done(state);
+      }
+      if (runs.length >= 300)
+        throw new Error("Smažte starší trasy, než založíte další.");
+      runs.push({
+        id: command.runId,
+        date: command.date,
+        name: command.name.trim(),
+        km: 0,
+        stops: [],
+      });
+      return done(state);
+    }
+    case "run-update": {
+      const run = find(command.runId);
+      run.date = command.date;
+      run.name = command.name.trim();
+      return done(state);
+    }
+    case "run-delete": {
+      const run = find(command.runId);
+      const stops = runStops(state, run);
+      if (inTransit(state, run.stops))
+        throw new Error("Trasu s probíhajícím rozvozem nelze smazat.");
+      if (stops.some((stop) => stop.kind === "order" && runStopDone(stop)))
+        throw new Error(
+          "Trasa obsahuje doručené zakázky a zůstává v historii.",
+        );
+      runs.splice(runs.indexOf(run), 1);
+      const removed = new Set(run.stops);
+      return demoSchema.parse({
+        ...state,
+        deliveryRuns: runs,
+        manualStops: manual.filter((stop) => !removed.has(stop.id)),
+      });
+    }
+    case "run-assign": {
+      if (!state.routeOrderIds!.includes(command.orderId))
+        throw new Error("Zakázka není v plánu rozvozu.");
+      if (inTransit(state, [command.orderId]))
+        throw new Error("Rozváženou zakázku nelze přesunout do jiné trasy.");
+      const target = command.runId ? find(command.runId) : null;
+      if (target?.stops.includes(command.orderId)) return done(state);
+      if (target && target.stops.length >= 100)
+        throw new Error("Trasa má nejvýš 100 zastávek.");
+      for (const run of runs)
+        run.stops = run.stops.filter((id) => id !== command.orderId);
+      target?.stops.push(command.orderId);
+      return done(state);
+    }
+    case "run-reorder": {
+      const run = find(command.runId);
+      if (
+        new Set(command.stops).size !== command.stops.length ||
+        command.stops.length !== run.stops.length ||
+        command.stops.some((id) => !run.stops.includes(id))
+      )
+        throw new Error("Pořadí musí obsahovat stejné zastávky právě jednou.");
+      if (JSON.stringify(run.stops) === JSON.stringify(command.stops))
+        return done(state);
+      if (JSON.stringify(run.stops) !== JSON.stringify(command.expected))
+        throw new Error("Trasa se změnila. Zkontrolujte aktuální zastávky.");
+      if (inTransit(state, run.stops))
+        throw new Error("Během rozvozu nelze měnit pořadí zastávek.");
+      run.stops = [...command.stops];
+      return done(state);
+    }
+    case "run-distance": {
+      try {
+        find(command.runId).km = parseCaseNumber(command.value);
+      } catch {
+        throw new Error(
+          "Zadejte vzdálenost od 0 do 1 000 000 km, nejvýše se čtyřmi desetinnými místy.",
+        );
+      }
+      return done(state);
+    }
+    case "stop-save": {
+      const run = find(command.runId);
+      const existing = manual.find((stop) => stop.id === command.stop.id);
+      if (existing?.done) throw new Error("Hotovou zastávku už nelze upravit.");
+      const stop = manualStopSchema.parse({
+        ...command.stop,
+        done: false,
+      });
+      if (existing) {
+        Object.assign(existing, stop);
+        if (!run.stops.includes(stop.id)) {
+          for (const other of runs)
+            other.stops = other.stops.filter((id) => id !== stop.id);
+          run.stops.push(stop.id);
+        }
+      } else {
+        if (run.stops.length >= 100)
+          throw new Error("Trasa má nejvýš 100 zastávek.");
+        manual.push(stop);
+        run.stops.push(stop.id);
+      }
+      return done(state);
+    }
+    case "stop-remove": {
+      const stop = manual.find((stop) => stop.id === command.stopId);
+      if (!stop) return done(state);
+      if (stop.done)
+        throw new Error("Hotová zastávka zůstává v historii trasy.");
+      for (const run of runs)
+        run.stops = run.stops.filter((id) => id !== stop.id);
+      manual.splice(manual.indexOf(stop), 1);
+      return done(state);
+    }
+    case "stop-done": {
+      const stop = manual.find((stop) => stop.id === command.stopId);
+      if (!stop) throw new Error("Zastávka už neexistuje. Obnovte stránku.");
+      stop.done = command.done;
+      return done(state);
+    }
+  }
+}

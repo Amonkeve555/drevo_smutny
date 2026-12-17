@@ -108,6 +108,7 @@ export function normalizeCaseState(source: DemoState): DemoState {
       ...new Set(state.route.map((index) => state.orders[index].id!)),
     ],
   );
+  pruneDeliveryRuns(state);
   return state;
 }
 export function caseRecord(source: DemoState, id: string) {
@@ -155,4 +156,23 @@ export function orderHref(state: DemoState, id: string) {
     state.quotes.some((quote) => quote.id === order.quoteId)
     ? caseHref(order.quoteId, "delivery")
     : `/orders/${encodeURIComponent(id)}`;
+}
+
+/** Orders taken out of the plan leave their dated run; delivered ones stay as history. */
+export function pruneDeliveryRuns(state: DemoState) {
+  if (!state.deliveryRuns) return state;
+  const manual = new Set((state.manualStops ?? []).map((stop) => stop.id));
+  const planned = new Set(state.routeOrderIds ?? []);
+  state.deliveryRuns = state.deliveryRuns.map((run) => ({
+    ...run,
+    stops: run.stops.filter(
+      (id) =>
+        manual.has(id) ||
+        planned.has(id) ||
+        state.orders.some(
+          (order) => order.id === id && order.status === "Dokončeno",
+        ),
+    ),
+  }));
+  return state;
 }

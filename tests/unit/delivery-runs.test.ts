@@ -1,0 +1,198 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createDemoState, demoSchema } from "../../src/demo/schema";
+import { normalizeCaseState } from "../../src/demo/case-adapter";
+import {
+  applyDeliveryCommand,
+  deliveryRows,
+  deliverySignature,
+  type DeliveryCommand,
+} from "../../src/domain/deliveries";
+import {
+  runStops,
+  shiftDate,
+  unscheduledOrderIds,
+} from "../../src/domain/delivery-runs";
+
+const run = (
+  state: ReturnType<typeof createDemoState>,
+  ...commands: DeliveryCommand[]
+) =>
+  commands.reduce(
+    (current, command) => applyDeliveryCommand(current, command),
+    state,
+  );
+const manual = {
+  id: "ms-1",
+  kind: "pickup" as const,
+  title: "Vyzvednout OSB desky",
+  place: "Brno, Hájecká 12",
+  contact: "Sklad",
+  phone: "",
+  note: "",
+};
+
+test("dated runs take planned orders and manual stops in driving order", () => {
+  let state = normalizeCaseState(createDemoState());
+  assert.deepEqual(unscheduledOrderIds(state), [
+    "demo-order-1",
+    "demo-order-3",
+  ]);
+  state = run(
+    state,
+    { kind: "run-create", runId: "run-a", date: "2026-12-18", name: "" },
+    { kind: "run-assign", orderId: "demo-order-3", runId: "run-a" },
+    { kind: "stop-save", runId: "run-a", stop: manual },
+  );
+  assert.deepEqual(unscheduledOrderIds(state), ["demo-order-1"]);
+  assert.deepEqual(state.deliveryRuns![0].stops, ["demo-order-3", "ms-1"]);
+  state = run(state, {
+    kind: "run-reorder",
+    runId: "run-a",
+    stops: ["ms-1", "demo-order-3"],
+    expected: ["demo-order-3", "ms-1"],
+  });
+  assert.deepEqual(
+    runStops(state, state.deliveryRuns![0]).map((stop) => stop.kind),
+    ["manual", "order"],
+  );
+  assert.throws(
+    () =>
+      run(state, {
+        kind: "run-reorder",
+        runId: "run-a",
+        stops: ["demo-order-3", "ms-1"],
+        expected: ["demo-order-3", "ms-1"],
+      }),
+    /změnila/,
+  );
+  state = run(state, { kind: "run-distance", runId: "run-a", value: "47,3" });
+  assert.equal(state.deliveryRuns![0].km, 47.3);
+  // Repeated create with the same id is a no-op.
+  assert.deepEqual(
+    run(state, {
+      kind: "run-create",
+      runId: "run-a",
+      date: "2026-12-18",
+      name: "",
+    }),
+    state,
+  );
+  assert.doesNotThrow(() => demoSchema.parse(state));
+});
+
+test("removing an order from the plan also removes it from its run; delivered stays as history", () => {
+  let state = run(
+    normalizeCaseState(createDemoState()),
+    { kind: "run-create", runId: "run-a", date: "2026-12-18", name: "Brno" },
+    { kind: "run-assign", orderId: "demo-order-1", runId: "run-a" },
+  );
+  const row = deliveryRows(state).find((row) => row.id === "demo-order-1")!;
+  state = run(state, {
+    kind: "delivery-remove",
+    orderId: row.id,
+    expected: deliverySignature(row.order),
+  });
+  assert.deepEqual(state.deliveryRuns![0].stops, []);
+  // Re-adding to the plan does not silently restore the old run.
+  const again = deliveryRows(state).find((row) => row.id === "demo-order-1")!;
+  if (again.canPlan) {
+    state = run(state, {
+      kind: "delivery-add",
+      orderId: again.id,
+      expected: deliverySignature(again.order),
+    });
+    assert.deepEqual(state.deliveryRuns![0].stops, []);
+    assert.ok(unscheduledOrderIds(state).includes("demo-order-1"));
+  }
+});
+
+test("manual stops: done stops are locked, run delete returns orders to unscheduled", () => {
+  let state = run(
+    normalizeCaseState(createDemoState()),
+    { kind: "run-create", runId: "run-a", date: "2026-12-18", name: "" },
+    { kind: "run-assign", orderId: "demo-order-3", runId: "run-a" },
+    { kind: "stop-save", runId: "run-a", stop: manual },
+    { kind: "stop-done", stopId: "ms-1", done: true },
+  );
+  assert.throws(
+    () =>
+      run(state, {
+        kind: "stop-save",
+        runId: "run-a",
+        stop: { ...manual, title: "X" },
+      }),
+    /Hotovou/,
+  );
+  assert.throws(
+    () => run(state, { kind: "stop-remove", stopId: "ms-1" }),
+    /historii/,
+  );
+  state = run(
+    state,
+    { kind: "stop-done", stopId: "ms-1", done: false },
+    { kind: "run-delete", runId: "run-a" },
+  );
+  assert.deepEqual(state.deliveryRuns, []);
+  assert.deepEqual(state.manualStops, []);
+  assert.ok(unscheduledOrderIds(state).includes("demo-order-3"));
+});
+
+test("invalid inputs are rejected", () => {
+  const state = normalizeCaseState(createDemoState());
+  assert.throws(() =>
+    run(state, {
+      kind: "run-assign",
+      orderId: "demo-order-1",
+      runId: "run-missing",
+    }),
+  );
+  assert.throws(() =>
+    run(
+      state,
+      { kind: "run-create", runId: "run-a", date: "2026-12-18", name: "" },
+      { kind: "stop-save", runId: "run-a", stop: { ...manual, place: " " } },
+    ),
+  );
+  assert.throws(() =>
+    demoSchema.parse({
+      ...state,
+      deliveryRuns: [
+        { id: "run-a", date: "2026-12-18", name: "", km: 0, stops: ["x"] },
+        { id: "run-b", date: "2026-12-18", name: "", km: 0, stops: ["x"] },
+      ],
+    }),
+  );
+  assert.equal(shiftDate("2026-12-31", 1), "2027-01-01");
+});
+
+test("dated runs and manual stops survive a real database save and reload", async () => {
+  const { businessDb } = await import("../helpers/business-db");
+  const { TeamRepository } =
+    await import("../../src/server/business/team-repository");
+  const { db, login, rpc } = await businessDb();
+  try {
+    await login();
+    const repo = new TeamRepository(rpc);
+    const w = await repo.load();
+    const planned = normalizeCaseState(w.state).routeOrderIds!;
+    const commands: DeliveryCommand[] = [
+      { kind: "run-create", runId: "run-db", date: "2026-12-18", name: "Brno" },
+      { kind: "stop-save", runId: "run-db", stop: manual },
+    ];
+    if (planned[0])
+      commands.splice(1, 0, {
+        kind: "run-assign",
+        orderId: planned[0],
+        runId: "run-db",
+      });
+    const next = run(w.state, ...commands);
+    const saved = await repo.save(w.revision, next, w, false, w.state);
+    assert.equal(saved.error, false);
+    const again = await repo.load();
+    assert.deepEqual(again.state.deliveryRuns, next.deliveryRuns);
+    assert.deepEqual(again.state.manualStops, next.manualStops);
+  } finally {
+    await db.close();
+  }
+});

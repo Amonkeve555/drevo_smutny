@@ -15,6 +15,7 @@ export function StopCard({
   selected,
   onRun,
   onMove,
+  extra,
 }: {
   row: DeliveryRow;
   index: number;
@@ -23,7 +24,10 @@ export function StopCard({
   movingLocked: boolean;
   selected: boolean;
   onRun(command: DeliveryCommand): Promise<boolean>;
-  onMove(index: number, direction: number): void;
+  /** Without it the stop has no up/down arrows (unscheduled list). */
+  onMove?: (index: number, direction: number) => void;
+  /** Additional actions, e.g. moving the stop between dated routes. */
+  extra?: React.ReactNode;
 }) {
   const { order } = row;
   return (
@@ -49,26 +53,29 @@ export function StopCard({
         <Link className="button" href={row.href}>
           {row.quote ? `Zakázka ${row.quote.id}` : "Detail objednávky"} ↗
         </Link>
-        <div
-          className="delivery-move"
-          role="group"
-          aria-label={`Pořadí zastávky ${index + 1}`}
-        >
-          <Button
-            aria-label={`Posunout zastávku ${index + 1} nahoru`}
-            disabled={blocked || movingLocked || index === 0}
-            onClick={() => onMove(index, -1)}
+        {onMove && (
+          <div
+            className="delivery-move"
+            role="group"
+            aria-label={`Pořadí zastávky ${index + 1}`}
           >
-            ↑
-          </Button>
-          <Button
-            aria-label={`Posunout zastávku ${index + 1} dolů`}
-            disabled={blocked || movingLocked || index === count - 1}
-            onClick={() => onMove(index, 1)}
-          >
-            ↓
-          </Button>
-        </div>
+            <Button
+              aria-label={`Posunout zastávku ${index + 1} nahoru`}
+              disabled={blocked || movingLocked || index === 0}
+              onClick={() => onMove(index, -1)}
+            >
+              ↑
+            </Button>
+            <Button
+              aria-label={`Posunout zastávku ${index + 1} dolů`}
+              disabled={blocked || movingLocked || index === count - 1}
+              onClick={() => onMove(index, 1)}
+            >
+              ↓
+            </Button>
+          </div>
+        )}
+        {extra}
         {order.status !== "V rozvozu" && (
           <Button
             disabled={blocked}
