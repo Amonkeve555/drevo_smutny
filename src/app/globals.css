@@ -1245,3 +1245,49 @@ a.pipeline-item {
   margin: 0 0 14px;
   font-weight: 650;
 }
+
+/* Address input with Mapy.com suggestions */
+.address-input {
+  position: relative;
+  display: block;
+}
+.address-input > input {
+  width: 100%;
+}
+.address-suggestions {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 10px 24px #211a1018;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.address-suggestions li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink);
+}
+.address-suggestions li strong {
+  font-weight: 600;
+}
+.address-suggestions li small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.address-suggestions li:hover,
+.address-suggestions li.is-active {
+  background: var(--accent-soft);
+}

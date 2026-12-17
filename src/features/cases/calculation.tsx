@@ -1,4 +1,5 @@
 "use client";
+import { AddressInput } from "@/components/address-input";
 import Link from "next/link";
 import { inventoryHref } from "@/domain/inventory";
 import type { CaseViewProps } from "./types";
@@ -45,16 +46,16 @@ export function CaseCalculation({
         )}
         <label className="case-place" htmlFor="qplace">
           Místo dodání
-          <input
+          <AddressInput
             id="qplace"
             maxLength={300}
             disabled={locked}
             value={drafts.place ?? quote.place}
-            onChange={(event) =>
-              field("place", event.target.value, {
+            onValueChange={(value) =>
+              field("place", value, {
                 kind: "place",
                 quoteId,
-                value: event.target.value,
+                value,
               })
             }
           />

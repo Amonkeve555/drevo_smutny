@@ -1,4 +1,5 @@
 "use client";
+import { AddressInput } from "@/components/address-input";
 import { CompanyDocuments } from "@/features/settings/documents";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -44,15 +45,24 @@ function FieldsForm({
       ).map(([field, label, max]) => (
         <label key={field}>
           {label}
-          <input
-            required={field === "name"}
-            maxLength={max}
-            value={value[field]}
-            disabled={disabled}
-            onChange={(event) =>
-              onChange({ ...value, [field]: event.target.value })
-            }
-          />
+          {field === "place" ? (
+            <AddressInput
+              maxLength={max}
+              value={value.place}
+              disabled={disabled}
+              onValueChange={(place) => onChange({ ...value, place })}
+            />
+          ) : (
+            <input
+              required={field === "name"}
+              maxLength={max}
+              value={value[field]}
+              disabled={disabled}
+              onChange={(event) =>
+                onChange({ ...value, [field]: event.target.value })
+              }
+            />
+          )}
         </label>
       ))}
     </div>

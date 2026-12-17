@@ -2,14 +2,19 @@ import {
   bestOrder,
   deliveryOrigin,
   mapyRouteRequestSchema,
+  mapySuggestRequestSchema,
   mapyWebRouteUrl,
   metersToKm,
   routePoints,
   routeLine,
   routeQuery,
   staticMapQuery,
+  suggestionValue,
   type MapyPoint,
+  type MapyRouteRequest,
+  type MapySuggestRequest,
 } from "@/domain/mapy";
+import { z } from "zod";
 import { sameOrigin } from "@/server/supabase/config";
 
 const api = "https://api.mapy.com/v1";
@@ -124,17 +129,13 @@ type MapyOptions = {
   fetcher?: typeof fetch;
   signedIn: () => Promise<boolean>;
 };
-type MapyInput = { places: string[]; roundTrip: boolean };
-
 /** Shared checks for the Mapy.com endpoints; `compute` runs only for valid, signed-in requests. */
-async function handleMapy(
+async function handleMapy<T>(
   request: Request,
   options: MapyOptions,
-  compute: (
-    input: MapyInput,
-    fetcher: typeof fetch,
-    key: string,
-  ) => Promise<unknown>,
+  compute: (input: T, fetcher: typeof fetch, key: string) => Promise<unknown>,
+  schema: z.ZodType<T> = mapyRouteRequestSchema as unknown as z.ZodType<T>,
+  invalid = "Neplatný seznam zastávek.",
 ) {
   const reply = (data: unknown, status = 200) =>
     Response.json(data, {
@@ -164,9 +165,8 @@ async function handleMapy(
   } catch {
     return reply({ error: "Neplatný požadavek." }, 400);
   }
-  const parsed = mapyRouteRequestSchema.safeParse(body);
-  if (!parsed.success)
-    return reply({ error: "Neplatný seznam zastávek." }, 400);
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) return reply({ error: invalid }, 400);
   try {
     return reply(
       await compute(parsed.data, options.fetcher ?? fetch, options.key),
@@ -174,7 +174,7 @@ async function handleMapy(
   } catch (error) {
     if (error instanceof MapyError)
       return reply({ error: error.message }, error.status);
-    return reply({ error: "Trasu se nepodařilo spočítat." }, 502);
+    return reply({ error: "Mapy.com teď neodpověděly. Zkuste to znovu." }, 502);
   }
 }
 
@@ -185,29 +185,33 @@ const geocodeAll = (fetcher: typeof fetch, key: string, places: string[]) =>
 
 /** POST /api/maps/route: geocode stops and measure the car route from Sivice. */
 export const handleMapyRoute = (request: Request, options: MapyOptions) =>
-  handleMapy(request, options, async (input, fetcher, key) => {
-    const [origin, ...stops] = await geocodeAll(fetcher, key, input.places);
-    const points = routePoints(origin, stops, input.roundTrip);
-    const route = (await callMapy(
-      fetcher,
-      "/routing/route",
-      routeQuery(points),
-      key,
-    )) as { length?: unknown; duration?: unknown; geometry?: unknown };
-    if (typeof route.length !== "number" || route.length < 0)
-      throw new MapyError("Mapy.com nevrátily délku trasy.", 502);
-    return {
-      km: metersToKm(route.length),
-      minutes:
-        typeof route.duration === "number"
-          ? Math.round(route.duration / 60)
-          : 0,
-      roundTrip: input.roundTrip,
-      points,
-      webUrl: mapyWebRouteUrl(points),
-      mapImage: await staticMap(fetcher, key, points, route.geometry),
-    };
-  });
+  handleMapy<MapyRouteRequest>(
+    request,
+    options,
+    async (input, fetcher, key) => {
+      const [origin, ...stops] = await geocodeAll(fetcher, key, input.places);
+      const points = routePoints(origin, stops, input.roundTrip);
+      const route = (await callMapy(
+        fetcher,
+        "/routing/route",
+        routeQuery(points),
+        key,
+      )) as { length?: unknown; duration?: unknown; geometry?: unknown };
+      if (typeof route.length !== "number" || route.length < 0)
+        throw new MapyError("Mapy.com nevrátily délku trasy.", 502);
+      return {
+        km: metersToKm(route.length),
+        minutes:
+          typeof route.duration === "number"
+            ? Math.round(route.duration / 60)
+            : 0,
+        roundTrip: input.roundTrip,
+        points,
+        webUrl: mapyWebRouteUrl(points),
+        mapImage: await staticMap(fetcher, key, points, route.geometry),
+      };
+    },
+  );
 
 /** Full duration/length matrix, fetched in row chunks (Mapy.com allows 100 cells per call). */
 async function travelMatrix(
@@ -269,31 +273,80 @@ async function travelMatrix(
 
 /** POST /api/maps/optimize: fastest stop order from Sivice (exact for up to 15 stops). */
 export const handleMapyOptimize = (request: Request, options: MapyOptions) =>
-  handleMapy(request, options, async (input, fetcher, key) => {
-    if (input.places.length < 2)
-      throw new MapyError("Seřadit lze trasu se dvěma a více zastávkami.", 400);
-    const points = await geocodeAll(fetcher, key, input.places);
-    const matrix = await travelMatrix(fetcher, key, points);
-    const order = bestOrder(matrix.duration, input.roundTrip);
-    const path = [0, ...order, ...(input.roundTrip ? [0] : [])];
-    const sum = (table: number[][]) =>
-      path.slice(1).reduce((total, to, i) => total + table[path[i]][to], 0);
-    const current = [
-      0,
-      ...input.places.map((_, i) => i + 1),
-      ...(input.roundTrip ? [0] : []),
-    ];
-    const currentSeconds = current
-      .slice(1)
-      .reduce((total, to, i) => total + matrix.duration[current[i]][to], 0);
-    return {
-      order: order.map((index) => index - 1),
-      km: metersToKm(sum(matrix.length)),
-      minutes: Math.round(sum(matrix.duration) / 60),
-      savedMinutes: Math.max(
+  handleMapy<MapyRouteRequest>(
+    request,
+    options,
+    async (input, fetcher, key) => {
+      if (input.places.length < 2)
+        throw new MapyError(
+          "Seřadit lze trasu se dvěma a více zastávkami.",
+          400,
+        );
+      const points = await geocodeAll(fetcher, key, input.places);
+      const matrix = await travelMatrix(fetcher, key, points);
+      const order = bestOrder(matrix.duration, input.roundTrip);
+      const path = [0, ...order, ...(input.roundTrip ? [0] : [])];
+      const sum = (table: number[][]) =>
+        path.slice(1).reduce((total, to, i) => total + table[path[i]][to], 0);
+      const current = [
         0,
-        Math.round((currentSeconds - sum(matrix.duration)) / 60),
-      ),
-      roundTrip: input.roundTrip,
-    };
-  });
+        ...input.places.map((_, i) => i + 1),
+        ...(input.roundTrip ? [0] : []),
+      ];
+      const currentSeconds = current
+        .slice(1)
+        .reduce((total, to, i) => total + matrix.duration[current[i]][to], 0);
+      return {
+        order: order.map((index) => index - 1),
+        km: metersToKm(sum(matrix.length)),
+        minutes: Math.round(sum(matrix.duration) / 60),
+        savedMinutes: Math.max(
+          0,
+          Math.round((currentSeconds - sum(matrix.duration)) / 60),
+        ),
+        roundTrip: input.roundTrip,
+      };
+    },
+  );
+
+/** POST /api/maps/suggest: address suggestions while typing (Czech addresses and places). */
+export const handleMapySuggest = (request: Request, options: MapyOptions) =>
+  handleMapy(
+    request,
+    options,
+    async (input: MapySuggestRequest, fetcher, key) => {
+      const params = new URLSearchParams({
+        query: input.query,
+        lang: "cs",
+        limit: "6",
+        locality: "cz",
+      });
+      for (const type of [
+        "regional.address",
+        "regional.street",
+        "regional.municipality",
+        "regional.municipality_part",
+        "poi",
+      ])
+        params.append("type", type);
+      const data = (await callMapy(fetcher, "/suggest", params, key)) as {
+        items?: { name?: unknown; location?: unknown; zip?: unknown }[];
+      };
+      const items = (data.items ?? []).flatMap((item) => {
+        if (typeof item.name !== "string" || !item.name) return [];
+        const location = typeof item.location === "string" ? item.location : "";
+        const zip = typeof item.zip === "string" ? item.zip : "";
+        return [
+          {
+            name: item.name,
+            location,
+            zip,
+            value: suggestionValue(item.name, location, zip),
+          },
+        ];
+      });
+      return { items };
+    },
+    mapySuggestRequestSchema,
+    "Neplatný dotaz na adresu.",
+  );
