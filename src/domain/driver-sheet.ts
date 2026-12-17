@@ -30,6 +30,8 @@ export type SheetStop = {
   done: boolean;
   navigateUrl: string;
   proof: NonNullable<DemoState["deliveryProofs"]>[string] | null;
+  /** Agreed time window, e.g. "9:00–11:00", or "". */
+  window: string;
 };
 
 /** Mapy.com search link for one address; opens the app on a phone. */
@@ -63,6 +65,10 @@ export function driverSheet(source: DemoState, runId: string) {
   const load = runLoad(state, run);
   const stops = runStops(state, run).map((stop): SheetStop => {
     const kg = run.loads?.[stop.id] ?? null;
+    const slot = run.windows?.[stop.id];
+    const window = slot
+      ? `${slot.from.replace(/^0(\d)/, "$1")}–${slot.to.replace(/^0(\d)/, "$1")}`
+      : "";
     if (stop.kind === "manual")
       return {
         id: stop.id,
@@ -78,6 +84,7 @@ export function driverSheet(source: DemoState, runId: string) {
         done: stop.stop.done,
         navigateUrl: mapySearchUrl(stop.stop.place),
         proof: state.deliveryProofs?.[stop.id] ?? null,
+        window,
       };
     const order = stop.order;
     return {
@@ -94,6 +101,7 @@ export function driverSheet(source: DemoState, runId: string) {
       done: order.status === "Dokončeno",
       navigateUrl: mapySearchUrl(order.place),
       proof: state.deliveryProofs?.[stop.id] ?? null,
+      window,
     };
   });
   return {

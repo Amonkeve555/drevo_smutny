@@ -11,12 +11,14 @@ import {
   runPlace,
   runStops,
   shiftDate,
+  windowConflicts,
   type DeliveryRun,
 } from "@/domain/delivery-runs";
 import { StopCard } from "./stop-card";
 import { LoadInput, RunCrew, VehicleManager } from "./run-crew";
 import { DistanceForm } from "./distance-form";
 import { ProofPanel } from "./proof-panel";
+import { StopNotice, WindowInput } from "./stop-notice";
 import { ManualStopCard, ManualStopForm, emptyManualStop } from "./manual-stop";
 
 /** Dated routes: pick a day, its routes, their stops (orders and manual stops). */
@@ -281,6 +283,7 @@ function RunDetail({
   onDeleted(): void;
 }) {
   const stops = runStops(state, run);
+  const conflicts = windowConflicts(run);
   const movingLocked = stops.some(
     (stop) => stop.kind === "order" && stop.order.status === "V rozvozu",
   );
@@ -434,6 +437,23 @@ function RunDetail({
                     blocked={blocked}
                     onRun={onRun}
                   />
+                  {stop.order.status !== "Dokončeno" && (
+                    <>
+                      <WindowInput
+                        run={run}
+                        stopId={stop.id}
+                        blocked={blocked}
+                        conflict={conflicts.includes(stop.id)}
+                        onRun={onRun}
+                      />
+                      <StopNotice
+                        run={run}
+                        stopId={stop.id}
+                        blocked={blocked}
+                        onRun={onRun}
+                      />
+                    </>
+                  )}
                   {stop.order.status === "Dokončeno" && (
                     <ProofPanel
                       stopId={stop.id}
@@ -470,6 +490,23 @@ function RunDetail({
                     blocked={blocked}
                     onRun={onRun}
                   />
+                  {!stop.stop.done && (
+                    <>
+                      <WindowInput
+                        run={run}
+                        stopId={stop.id}
+                        blocked={blocked}
+                        conflict={conflicts.includes(stop.id)}
+                        onRun={onRun}
+                      />
+                      <StopNotice
+                        run={run}
+                        stopId={stop.id}
+                        blocked={blocked}
+                        onRun={onRun}
+                      />
+                    </>
+                  )}
                   {stop.stop.done && (
                     <ProofPanel
                       stopId={stop.id}

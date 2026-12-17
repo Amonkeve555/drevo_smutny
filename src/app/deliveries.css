@@ -940,3 +940,36 @@
     grid-template-columns: 1fr;
   }
 }
+.delivery-window-input input {
+  width: 56px;
+}
+.delivery-window-input.is-conflict input {
+  border-color: var(--accent);
+}
+.delivery-window-warning {
+  color: var(--accent);
+  font-weight: 600;
+}
+.delivery-notice-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.delivery-notice-done {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+.delivery-notice-form textarea {
+  font: inherit;
+  white-space: pre-wrap;
+}
+.driver-sheet-window {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}

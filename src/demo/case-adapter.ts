@@ -180,6 +180,14 @@ export function pruneDeliveryRuns(state: DemoState) {
       run.loads = Object.fromEntries(
         Object.entries(run.loads).filter(([id]) => run.stops.includes(id)),
       );
+    if (run.windows)
+      run.windows = Object.fromEntries(
+        Object.entries(run.windows).filter(([id]) => run.stops.includes(id)),
+      );
+    if (run.notified)
+      run.notified = Object.fromEntries(
+        Object.entries(run.notified).filter(([id]) => run.stops.includes(id)),
+      );
     if (run.vehicleId && !vehicles.has(run.vehicleId)) run.vehicleId = null;
     return run;
   });
