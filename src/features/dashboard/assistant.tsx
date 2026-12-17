@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAiConnection } from "@/features/ai/client";
 import { useDemoRepository } from "@/demo/repository";
@@ -209,9 +210,9 @@ export function Assistant({
                     : "✦ Asistent · simulace"}
                 </small>
                 <p>{message.a}</p>
-                <a className="button" href={destinationForTab(message.tab)}>
+                <Link className="button" href={destinationForTab(message.tab)}>
                   Zobrazit data
-                </a>
+                </Link>
               </div>
             </div>
           ))}
@@ -287,7 +288,7 @@ export function Assistant({
           >
             Vymazat chat
           </Button>
-          <a href="/settings/ai">Připojení AI</a>
+          <Link href="/settings/ai">Připojení AI</Link>
         </div>
       </form>
     </dialog>

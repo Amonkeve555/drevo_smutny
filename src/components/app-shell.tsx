@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { inboxHref } from "@/domain/inbox";
 import { useCloudStore } from "@/demo/cloud-provider";
@@ -183,7 +184,7 @@ export function AppShell({
         <nav aria-label="Hlavní navigace">
           <div className="navlabel">PRACOVNÍ PLOCHA</div>
           {navigation.map(([label, href], i) => (
-            <a
+            <Link
               key={href}
               href={href}
               className={`${i === activeNav ? "active" : ""} ${i > 2 ? "desktop-nav" : ""}`}
@@ -191,17 +192,17 @@ export function AppShell({
             >
               <Icon index={i} />
               <span>{label}</span>
-            </a>
+            </Link>
           ))}
           <div className="navlabel">SPRÁVA</div>
-          <a
+          <Link
             className={`desktop-nav ${settingsSection ? "active" : ""}`}
             aria-current={settingsSection ? "page" : undefined}
             href="/settings"
           >
             <Icon index={8} />
             <span>Nastavení</span>
-          </a>
+          </Link>
           <div className="mobile-more" ref={moreRef}>
             <Button
               ref={moreButton}
@@ -235,10 +236,10 @@ export function AppShell({
                     icon: 8,
                   },
                 ].map((item) => (
-                  <a key={item.href} href={item.href}>
+                  <Link key={item.href} href={item.href}>
                     <Icon index={item.icon} />
                     {item.label}
-                  </a>
+                  </Link>
                 ))}
               </div>
             )}
@@ -250,14 +251,14 @@ export function AppShell({
           </div>
           <div>
             {cloud ? (
-              <a
+              <Link
                 className="company-switch"
                 href="/settings/team"
                 aria-label={`Přepnout firmu: ${companyName}`}
               >
                 <span>{companyName}</span>
                 <span aria-hidden="true">⌄</span>
-              </a>
+              </Link>
             ) : (
               <b>{companyName}</b>
             )}
@@ -277,14 +278,14 @@ export function AppShell({
           <div>
             <span className="breadcrumb-prefix">Pracovní prostor / </span>
             {cloud ? (
-              <a
+              <Link
                 className="company-switch"
                 href="/settings/team"
                 aria-label={`Přepnout firmu: ${companyName}`}
               >
                 <span>{companyName}</span>
                 <span aria-hidden="true">⌄</span>
-              </a>
+              </Link>
             ) : (
               <b>{companyName}</b>
             )}
@@ -310,13 +311,13 @@ export function AppShell({
             </h1>
             <p>{pageCopy[section][2]}</p>
           </div>
-          <a
+          <Link
             className="button heading-action"
             href={section === "overview" ? inboxHref() : "/"}
           >
             {section === "overview" ? "Otevřít e-maily" : "Zpět na přehled"}{" "}
             <span aria-hidden="true">↗</span>
-          </a>
+          </Link>
         </header>
         {children}
         <footer>

@@ -420,12 +420,12 @@ export function Inventory() {
                       {pending ? "Ukládání…" : "Připravit doplnění (demo)"}
                     </Button>
                   )}
-                  <a
+                  <Link
                     className="button"
                     href={purchaseHref(selected.replenishment?.id)}
                   >
                     Otevřít nákup ↗
-                  </a>
+                  </Link>
                 </div>
               )}
               {selected.qty !== null && !repository.readOnly && (

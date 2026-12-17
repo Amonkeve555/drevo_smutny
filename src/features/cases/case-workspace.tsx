@@ -56,9 +56,9 @@ export function CaseWorkspace({ quoteId }: { quoteId?: string }) {
             Od poptávky až po doručení. Každý případ má vlastní souvislosti.
           </p>
         </div>
-        <a className="button primary" href="/inbox">
+        <Link className="button primary" href="/inbox">
           Nová poptávka z e-mailu ↗
-        </a>
+        </Link>
       </div>
       <div className="case-card-grid">
         {repository.state.quotes.map((quote) => (
@@ -69,9 +69,9 @@ export function CaseWorkspace({ quoteId }: { quoteId?: string }) {
             <h3>{quote.customer}</h3>
             <p>{quote.subject}</p>
             <strong>{formatMoney(caseTotals(quote).gross)} s DPH</strong>
-            <a className="button" href={caseHref(quote.id)}>
+            <Link className="button" href={caseHref(quote.id)}>
               Otevřít zakázku ↗
-            </a>
+            </Link>
           </Card>
         ))}
       </div>
@@ -186,13 +186,13 @@ function CaseDetail({ quoteId }: { quoteId: string }) {
     message: string,
   ) => run({ kind, quoteId }, message);
   const sourceLink = (
-    <a
+    <Link
       className="button"
       href={inboxHref(mail.id)}
       data-action={`mail:${quote.mail}`}
     >
       Zdrojový e-mail ↗
-    </a>
+    </Link>
   );
   const approveActions = (
     <div className="case-actions">
