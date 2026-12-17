@@ -640,7 +640,7 @@
 }
 .delivery-crew-form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 10px;
   align-items: end;
 }
@@ -736,4 +736,149 @@
 .delivery-vehicle button {
   padding: 6px 10px;
   font-size: 11px;
+}
+
+/* Driver sheet: one route for the driver, readable on a phone and on paper. */
+.driver-sheet {
+  display: grid;
+  gap: 16px;
+  max-width: 860px;
+}
+.driver-sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.driver-sheet-head {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.driver-sheet-head h2 {
+  margin: 4px 0 12px;
+  font-size: 1.25rem;
+}
+.driver-sheet-head dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px 18px;
+  margin: 0;
+}
+.driver-sheet-head dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.driver-sheet-head dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+.driver-sheet-stops {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.driver-sheet-stops > li {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  break-inside: avoid;
+}
+.driver-sheet-stops > li.is-done {
+  opacity: 0.65;
+}
+.driver-sheet-number {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+.driver-sheet-body p {
+  margin: 4px 0;
+}
+.driver-sheet-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.driver-sheet-kind {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.driver-sheet-place {
+  font-size: 1.05rem;
+}
+.driver-sheet-nav {
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.driver-sheet-muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.driver-sheet-goods {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+.driver-sheet-sign {
+  display: none;
+}
+
+@media print {
+  body:has(.driver-sheet) aside,
+  body:has(.driver-sheet) .topbar,
+  body:has(.driver-sheet) .skip-link,
+  body:has(.driver-sheet) .cloud-session,
+  body:has(.driver-sheet) #notice,
+  body:has(.driver-sheet) #chatPanel,
+  body:has(.driver-sheet) .page-heading,
+  body:has(.driver-sheet) main > footer,
+  .driver-sheet-actions,
+  .driver-sheet-nav {
+    display: none !important;
+  }
+  body:has(.driver-sheet) main {
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  .driver-sheet {
+    max-width: none;
+  }
+  .driver-sheet-head,
+  .driver-sheet-stops > li {
+    border-color: #999;
+    background: #fff;
+  }
+  .driver-sheet-stops > li.is-done {
+    opacity: 1;
+  }
+  .driver-sheet-sign {
+    display: grid;
+    grid-template-columns: 2fr 2fr 1fr;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .driver-sheet-sign span {
+    padding-top: 22px;
+    border-bottom: 1px solid #555;
+    font-size: 0.8rem;
+  }
 }

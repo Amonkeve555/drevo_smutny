@@ -11,6 +11,8 @@ import {
   type DeliveryCommand,
 } from "@/domain/deliveries";
 import { StopCard } from "./stop-card";
+import { DriverSheetView } from "./driver-sheet";
+import { driverSheet } from "@/domain/driver-sheet";
 import { RunMove, RunPlanner } from "./run-planner";
 import {
   pragueDate,
@@ -93,6 +95,19 @@ export function Deliveries() {
         ].some((text) => text.toLocaleLowerCase("cs").includes(needle))),
   );
   if (!repository.ready) return <Card role="status">Načítání rozvozů…</Card>;
+  const sheetId = params.get("sheet");
+  if (sheetId) {
+    const sheet = driverSheet(repository.state, sheetId);
+    return sheet ? (
+      <DriverSheetView sheet={sheet} />
+    ) : (
+      <Card role="alert">
+        <h2>Trasa nenalezena</h2>
+        <p>Trasa mohla být smazána nebo přesunuta.</p>
+        <Link href="/deliveries">← Zpět na plán rozvozů</Link>
+      </Card>
+    );
+  }
   return (
     <section className="deliveries-workspace" aria-label="Plánování rozvozů">
       <div className="delivery-hero">

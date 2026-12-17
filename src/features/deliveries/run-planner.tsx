@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { Button, Card } from "@/components/ui";
 import type { DemoState } from "@/demo/schema";
@@ -351,6 +352,12 @@ function RunDetail({
             <>
               <h4>{runLabel(run, runs)}</h4>
               <div className="delivery-stop-actions">
+                <Link
+                  className="button"
+                  href={`/deliveries?sheet=${encodeURIComponent(run.id)}`}
+                >
+                  Podklad pro řidiče
+                </Link>
                 <Button
                   disabled={blocked}
                   onClick={() => onEditing({ name: run.name, date: run.date })}

@@ -129,6 +129,23 @@ test("add/reorder stops, dispatch and delivery stay consistent with case, dashbo
   await page.getByRole("button", { name: "Seřadit nejkratší trasu" }).click();
   await page.getByRole("button", { name: "Použít toto pořadí" }).click();
   await expect(runStops.first()).toContainText("Pozořice");
+  // Driver sheet: same order, goods from the quote, navigation links, no a11y issues.
+  await page.getByRole("link", { name: "Podklad pro řidiče" }).click();
+  await expect(page).toHaveURL(/\/deliveries\?sheet=run-/);
+  const sheetStops = page.locator(".driver-sheet-stops > li");
+  await expect(sheetStops).toHaveCount(3);
+  await expect(sheetStops.first()).toContainText("Pozořice");
+  await expect(
+    page.getByRole("link", { name: "Navigovat ↗" }).first(),
+  ).toHaveAttribute("href", /^https:\/\/mapy\.com\/fnc\/v1\/search\?query=/);
+  await expect(page.locator(".driver-sheet-goods li").first()).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator("aside")).toBeHidden();
+  await expect(page.locator(".driver-sheet-sign").first()).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
+  await page.getByRole("link", { name: "← Zpět na plán rozvozů" }).click();
+  await expect(runStops).toHaveCount(3);
   const stop = runStops.filter({
     has: page.getByRole("link", { name: "Zakázka N-1001 ↗", exact: true }),
   });
