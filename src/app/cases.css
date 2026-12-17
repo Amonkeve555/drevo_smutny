@@ -696,3 +696,23 @@
 .case-workspace .case-row strong a:hover {
   text-decoration: underline;
 }
+.case-transport {
+  display: grid;
+  gap: 8px;
+  margin: -4px 0 16px;
+}
+.case-transport-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.case-transport-result {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+.case-transport-result p {
+  margin: 0 0 8px;
+}

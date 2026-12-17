@@ -234,3 +234,39 @@ test("failed saves preserve the field and prevent approval; unknown case IDs fai
   ).toBeVisible();
   expect(caseRecord(seed(), "missing-record")).toBeNull();
 });
+
+test("transport distance from Mapy.com goes into the quote only on click", async ({
+  page,
+}) => {
+  await page.route("**/api/maps/route", (route) =>
+    route.fulfill({
+      json: {
+        km: 47.3,
+        minutes: 52,
+        roundTrip: true,
+        points: [
+          { query: "Sivice", label: "Sivice", lon: 16.78, lat: 49.2 },
+          { query: "Brno", label: "Brno, Česko", lon: 16.6, lat: 49.19 },
+          { query: "Sivice", label: "Sivice", lon: 16.78, lat: 49.2 },
+        ],
+        webUrl: "https://mapy.com/fnc/v1/route?start=1,2&end=1,2",
+        mapImage: null,
+      },
+    }),
+  );
+  await open(page, "calculation");
+  await page
+    .getByRole("button", { name: "Spočítat dopravu přes Mapy.com" })
+    .click();
+  const result = page.locator(".case-transport-result");
+  await expect(result).toContainText("47,3 km");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await result.getByRole("button", { name: /dopravu.*47,3 km/ }).click();
+  await expect(
+    page.getByRole("textbox", { name: "Množství Doprava", exact: true }),
+  ).toHaveValue("47.3");
+  await page.reload();
+  await expect(
+    page.getByRole("textbox", { name: "Množství Doprava", exact: true }),
+  ).toHaveValue("47.3");
+});

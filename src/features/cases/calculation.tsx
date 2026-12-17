@@ -6,6 +6,8 @@ import type { CaseViewProps } from "./types";
 import { Button, Card } from "@/components/ui";
 import { getProducts, lineProduct } from "@/demo/case-adapter";
 import { formatMoney } from "@/domain/dashboard";
+import { transportProduct } from "@/domain/cases";
+import { TransportEstimate } from "./transport-estimate";
 export function CaseCalculation({
   state,
   quoteId,
@@ -22,6 +24,16 @@ export function CaseCalculation({
   sourceLink,
   approveActions,
 }: CaseViewProps) {
+  const transport = transportProduct(state);
+  const transportLine = transport
+    ? quote.lines.find((line) => {
+        try {
+          return lineProduct(line, state).id === transport.id;
+        } catch {
+          return false;
+        }
+      })
+    : undefined;
   return (
     <>
       <Card>
@@ -60,6 +72,15 @@ export function CaseCalculation({
             }
           />
         </label>
+        {!locked && (
+          <TransportEstimate
+            place={drafts.place ?? quote.place}
+            pricePerKm={transportLine?.price ?? transport?.price ?? null}
+            currentKm={transportLine?.qty ?? null}
+            disabled={blocked}
+            onUse={(km) => run({ kind: "transport", quoteId, km })}
+          />
+        )}
         <div
           className="case-table-scroll"
           role="region"
