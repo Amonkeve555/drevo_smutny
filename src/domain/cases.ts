@@ -5,6 +5,7 @@ import { dispatchedStatuses, reservations } from "./stock";
 import {
   caseRecord,
   changeRoute,
+  getProducts,
   lineProduct,
   lineReference,
   orderIsPlanned,
@@ -31,6 +32,10 @@ export const caseCommandSchema = z.discriminatedUnion("kind", [
   z.object({ ...base, kind: z.literal("remove-line"), lineId: id }).strict(),
   z
     .object({ ...base, kind: z.literal("place"), value: z.string().max(300) })
+    .strict(),
+  // Transport distance (km) measured on Mapy.com: sets the "Doprava" line quantity.
+  z
+    .object({ ...base, kind: z.literal("transport"), km: z.string().max(30) })
     .strict(),
   z
     .object({ ...base, kind: z.literal("notes"), value: z.string().max(10000) })
@@ -123,6 +128,21 @@ export function caseShortages(state: DemoState, quote: DemoQuote) {
     ).toString();
   });
 }
+/** The per-km transport item: the demo "Doprava" or any service priced per km. */
+export function transportProduct(state: DemoState) {
+  const products = getProducts(state);
+  return (
+    products.find((product) => product.id === "delivery") ??
+    products.find(
+      (product) =>
+        product.unit.trim().toLowerCase() === "km" &&
+        "service" in product &&
+        !!product.service,
+    ) ??
+    products.find((product) => product.unit.trim().toLowerCase() === "km") ??
+    null
+  );
+}
 export function parseCaseNumber(raw: string, quantity = false) {
   const text = raw.trim().replace(",", ".");
   if (!/^\d+(?:\.\d{1,4})?$/.test(text))
@@ -193,6 +213,7 @@ export function applyCaseCommand(
     "add-line",
     "remove-line",
     "place",
+    "transport",
   ].includes(command.kind);
   if (editable && quote.state !== "Koncept")
     throw new Error(
@@ -247,6 +268,41 @@ export function applyCaseCommand(
     case "place":
       quote.place = command.value.trim();
       break;
+    case "transport": {
+      const km = parseCaseNumber(command.km);
+      if (km <= 0 || km > 10000)
+        throw new Error("Vzdálenost dopravy musí být mezi 0 a 10 000 km.");
+      const product = transportProduct(state);
+      if (!product)
+        throw new Error(
+          "V ceníku chybí položka dopravy s jednotkou km. Přidejte ji v Nastavení → Zboží.",
+        );
+      const existing = quote.lines.find((line) => {
+        try {
+          return lineProduct(line, state).id === product.id;
+        } catch {
+          return false;
+        }
+      });
+      if (existing) existing.qty = km;
+      else {
+        let number = quote.lineSequence ?? 1;
+        while (
+          quote.lines.some((line) => line.id === `${quote.id}-line-${number}`)
+        )
+          number++;
+        quote.lines.push({
+          id: `${quote.id}-line-${number}`,
+          ...lineReference(product),
+          qty: km,
+          price: product.price,
+          cost: product.cost,
+        });
+        quote.lineSequence = number + 1;
+      }
+      log(`Doprava ${String(km).replace(".", ",")} km podle Mapy.com`);
+      break;
+    }
     case "notes":
       quote.notes = command.value;
       break;

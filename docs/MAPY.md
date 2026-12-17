@@ -23,6 +23,10 @@ The UI only shows the proposal. The person clicks **Použít toto pořadí**, wh
 
 Address fields (manual stop, order "Místo dodání", calculation "Místo dodání") use `AddressInput`. After 3+ typed characters and a 350 ms pause the browser posts `{ query }` to `POST /api/maps/suggest` (same checks as the other endpoints). The server calls `GET https://api.mapy.com/v1/suggest` (`lang=cs`, `locality=cz`, `limit=6`, types address/street/municipality/part/poi) and returns `{ name, location, zip, value }`; `value` (e.g. "Masarykova 1, 602 00 Brno") fills the field only when the person picks it with mouse or arrow keys + Enter. Free text always works. Answers are cached per query in the tab; after a 401/503 (no key, local demo) the tab stops asking. Cost: 4 credits per suggest call.
 
+## Transport price in a quote
+
+In a draft quote's calculation, **Spočítat dopravu přes Mapy.com** measures the car route from Sivice to the quote's delivery place (switch "Tam i zpět", on by default) with the same `/api/maps/route` endpoint and shows km, minutes and the transport price (km × price of the per-km item). **Přidat / Změnit dopravu na … km** sends the case command `transport` (`{ quoteId, km }`): it sets the quantity of the quote's per-km transport line (the demo item "Doprava", otherwise a catalog item with unit km) or adds that line, and logs "Doprava … km podle Mapy.com". Locked (approved) quotes refuse it; a catalog without a per-km item gets a Czech error. Price and cost per km stay as in the catalog/line and can still be edited by hand.
+
 ## Configuration and limits
 
 - `MAPY_API_KEY` is a server-only environment variable (Vercel, Production). Without it the endpoint answers 503 with a Czech hint; the rest of the planner works unchanged.
