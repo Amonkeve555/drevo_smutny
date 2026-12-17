@@ -25,3 +25,7 @@ Owner request (2026-12-17): plan deliveries per day and add stops that have no o
 Both arrays live in the workspace's residual JSON (`bh_demo_snapshots.state`), which every writer already stores; no migration is needed. This is deliberate MVP debt: runs and manual stops are not normalized tables, have no FK from run stops to orders (dangling ids are pruned on the next command) and no separate audit beyond the workspace save audit. Mapy.com route measuring and the shortest-order proposal (applied via `run-reorder`) work per run with order and manual stop addresses.
 
 Tests: `tests/unit/delivery-runs.test.ts` (domain rules + save/reload through the real migrations in PGlite), `tests/e2e/deliveries.spec.ts`.
+
+## Driver sheet (step 5)
+
+Each route has **Podklad pro řidiče** (`/deliveries?sheet=<runId>`): date, vehicle, driver (phone as `tel:` link), km, total load, then stops in driving order with customer/title, address with a **Navigovat** link (`https://mapy.com/fnc/v1/search?query=…`, documented Mapy.com URL, no API key or credits), contact phone, order number/quote, goods from the linked quote lines and the entered load. **Vytisknout** uses the browser print dialog; print CSS hides the app shell and adds blank "Převzal(a) / Podpis / Čas" lines per stop for a paper proof of delivery. Read-only view built by `src/domain/driver-sheet.ts`; nothing is saved or sent.
