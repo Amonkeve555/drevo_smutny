@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import nodemailer from "nodemailer";
 import MailComposer from "nodemailer/lib/mail-composer";
 import type { ReplyEnvelope } from "@/domain/mail-sync";
+import type { MailAuth } from "./imap";
 import {
   MailSetupError,
   resolvePublicMailHost,
@@ -12,8 +13,7 @@ export type SmtpSettings = {
   smtpHost: string;
   smtpPort: 465 | 587;
   username: string;
-  password: string;
-};
+} & MailAuth;
 /**
  * The outcome of a send attempt. "failed" means the server certainly did not accept the
  * message (it is safe to try again); "uncertain" means it may have been delivered.
@@ -149,7 +149,14 @@ export class SmtpMailSender implements MailSender {
         minVersion: "TLSv1.2",
         ...(this.testTarget ? { ca: this.testTarget.ca } : {}),
       },
-      auth: { user: settings.username, pass: settings.password },
+      auth:
+        settings.accessToken !== undefined
+          ? {
+              type: "OAuth2" as const,
+              user: settings.username,
+              accessToken: settings.accessToken,
+            }
+          : { user: settings.username, pass: settings.password },
       connectionTimeout: 15000,
       greetingTimeout: 10000,
       socketTimeout: 30000,

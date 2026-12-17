@@ -8,12 +8,16 @@ import {
   resolvePublicMailHost,
   type MailHostResolver,
 } from "./host";
+import { isMicrosoftHost } from "./microsoft";
 
+/** Password login, or an OAuth access token (SASL XOAUTH2) for Microsoft mailboxes. */
+export type MailAuth =
+  | { password: string; accessToken?: undefined }
+  | { accessToken: string; password?: undefined };
 export type ImapSettings = {
   imapHost: string;
   username: string;
-  password: string;
-};
+} & MailAuth;
 /**
  * Mailbox access. Synchronization is read-only; the only change ever made on the server is
  * moving one message to Trash after a person confirmed deleting it.
@@ -213,7 +217,10 @@ export class ImapMailReader implements MailReader {
         minVersion: "TLSv1.2",
         ...(this.testTarget ? { ca: this.testTarget.ca } : {}),
       },
-      auth: { user: settings.username, pass: settings.password },
+      auth:
+        settings.accessToken !== undefined
+          ? { user: settings.username, accessToken: settings.accessToken }
+          : { user: settings.username, pass: settings.password },
       logger: false,
       disableAutoIdle: true,
       connectionTimeout: 15000,
@@ -234,8 +241,9 @@ export class ImapMailReader implements MailReader {
     }
   }
   async appendSent(settings: ImapSettings, raw: Buffer) {
-    // Gmail stores messages sent over its SMTP server by itself.
-    if (isGmailHost(settings.imapHost)) return false;
+    // Gmail and Microsoft store messages sent over their SMTP servers by themselves.
+    if (isGmailHost(settings.imapHost) || isMicrosoftHost(settings.imapHost))
+      return false;
     const client = await this.open(settings);
     try {
       const sent = (await client.list()).find(
