@@ -97,6 +97,38 @@ test("add/reorder stops, dispatch and delivery stay consistent with case, dashbo
     .getByRole("button", { name: "Posunout zastávku 1 dolů", exact: true })
     .click();
   await expect(runStops.first()).toContainText("Pozořice");
+  // Shortest-order proposal (Mapy.com mocked): shown first, applied on click.
+  await page.route("**/api/maps/optimize", (route) =>
+    route.fulfill({
+      json: {
+        order: [2, 1, 0],
+        km: 41.2,
+        minutes: 55,
+        savedMinutes: 9,
+        roundTrip: true,
+      },
+    }),
+  );
+  const who = async (index: number) =>
+    (await runStops.nth(index).getAttribute("aria-label"))!.replace(
+      /^Zastávka \d+: /,
+      "",
+    );
+  const [first, last] = [await who(0), await who(2)];
+  await page.getByRole("button", { name: "Seřadit nejkratší trasu" }).click();
+  await expect(page.getByText("ušetří asi 9 min")).toBeVisible();
+  await page.getByRole("button", { name: "Použít toto pořadí" }).click();
+  await expect(runStops.first()).toHaveAttribute(
+    "aria-label",
+    `Zastávka 1: ${last}`,
+  );
+  await expect(runStops.last()).toHaveAttribute(
+    "aria-label",
+    `Zastávka 3: ${first}`,
+  );
+  await page.getByRole("button", { name: "Seřadit nejkratší trasu" }).click();
+  await page.getByRole("button", { name: "Použít toto pořadí" }).click();
+  await expect(runStops.first()).toContainText("Pozořice");
   const stop = runStops.filter({
     has: page.getByRole("link", { name: "Zakázka N-1001 ↗", exact: true }),
   });

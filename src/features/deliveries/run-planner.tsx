@@ -487,6 +487,18 @@ function RunDetail({
         busy={busy}
         error={error}
         places={stops.map(runPlace)}
+        reorderLocked={movingLocked}
+        onReorder={
+          stops.length === run.stops.length
+            ? (order) =>
+                void onRun({
+                  kind: "run-reorder",
+                  runId: run.id,
+                  stops: order.map((index) => stops[index].id),
+                  expected: run.stops,
+                })
+            : undefined
+        }
         onChange={onDistance}
         onSave={() =>
           onRun({

@@ -5,18 +5,45 @@ import {
   deliveryOrigin,
   kmInput,
   maxRouteStops,
+  type MapyOptimizeResult,
   type MapyRouteResult,
 } from "@/domain/mapy";
+
+async function postMapy<T>(path: string, body: unknown) {
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = (await response.json().catch(() => ({}))) as
+      T | { error?: string };
+    if (!response.ok || (data as { error?: string }).error)
+      return {
+        error:
+          (data as { error?: string }).error || "Trasu se nepodařilo spočítat.",
+      };
+    return { data: data as T };
+  } catch {
+    return { error: "Mapy.com teď nejsou dostupné. Zkuste to za chvíli." };
+  }
+}
 
 /** Measures the planned route on Mapy.com; the person still reviews and saves the kilometers. */
 export function MapyRoute({
   places,
   disabled,
   onUse,
+  onReorder,
+  reorderLocked = false,
 }: {
   places: string[];
   disabled: boolean;
   onUse(km: string): void;
+  /** Applies a proposed order: indices into `places`. Omit to hide sorting. */
+  onReorder?(order: number[]): void;
+  /** Sorting is offered but blocked (e.g. the run is already on the road). */
+  reorderLocked?: boolean;
 }) {
   const [roundTrip, setRoundTrip] = useState(true),
     [busy, setBusy] = useState(false),
@@ -27,32 +54,44 @@ export function MapyRoute({
   const current = result && resultKey === key ? result : null;
   const tooMany = places.length > maxRouteStops,
     missing = places.some((place) => !place.trim());
+  const [proposal, setProposal] = useState<MapyOptimizeResult | null>(null),
+    [proposalKey, setProposalKey] = useState("");
+  const currentProposal = proposal && proposalKey === key ? proposal : null;
   const measure = async () => {
     setBusy(true);
     setError("");
-    try {
-      const response = await fetch("/api/maps/route", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ places, roundTrip }),
-      });
-      const data = (await response.json().catch(() => ({}))) as
-        MapyRouteResult | { error?: string };
-      if (!response.ok || !("km" in data)) {
-        setResult(null);
-        setError(
-          ("error" in data && data.error) || "Trasu se nepodařilo spočítat.",
-        );
-        return;
-      }
-      setResult(data);
-      setResultKey(key);
-    } catch {
-      setError("Mapy.com teď nejsou dostupné. Zkuste to za chvíli.");
-    } finally {
-      setBusy(false);
+    const answer = await postMapy<MapyRouteResult>("/api/maps/route", {
+      places,
+      roundTrip,
+    });
+    setBusy(false);
+    if (answer.error !== undefined || !answer.data) {
+      setResult(null);
+      setError(answer.error ?? "Trasu se nepodařilo spočítat.");
+      return;
     }
+    setResult(answer.data);
+    setResultKey(key);
   };
+  const optimize = async () => {
+    setBusy(true);
+    setError("");
+    const answer = await postMapy<MapyOptimizeResult>("/api/maps/optimize", {
+      places,
+      roundTrip,
+    });
+    setBusy(false);
+    if (answer.error !== undefined || !answer.data) {
+      setProposal(null);
+      setError(answer.error ?? "Pořadí se nepodařilo spočítat.");
+      return;
+    }
+    setProposal(answer.data);
+    setProposalKey(key);
+  };
+  const unchanged =
+    currentProposal?.order.every((value, index) => value === index) ?? false;
+  const blockedInput = !places.length || tooMany || missing;
   return (
     <div className="delivery-mapy">
       <strong>Výpočet trasy přes Mapy.com</strong>
@@ -81,12 +120,78 @@ export function MapyRoute({
       ) : missing ? (
         <p className="delivery-warning">Některá zastávka nemá adresu.</p>
       ) : null}
-      <Button
-        disabled={disabled || busy || !places.length || tooMany || missing}
-        onClick={() => void measure()}
-      >
-        {busy ? "Počítám trasu…" : "Spočítat přes Mapy.com"}
-      </Button>
+      <div className="delivery-form-actions">
+        <Button
+          disabled={disabled || busy || blockedInput}
+          onClick={() => void measure()}
+        >
+          {busy ? "Počítám trasu…" : "Spočítat přes Mapy.com"}
+        </Button>
+        {onReorder && (
+          <Button
+            disabled={
+              disabled ||
+              busy ||
+              blockedInput ||
+              reorderLocked ||
+              places.length < 2
+            }
+            onClick={() => void optimize()}
+          >
+            Seřadit nejkratší trasu
+          </Button>
+        )}
+      </div>
+      {onReorder && reorderLocked && (
+        <p className="delivery-muted">
+          Během rozvozu už pořadí zastávek měnit nelze.
+        </p>
+      )}
+      {currentProposal && onReorder && (
+        <div className="delivery-mapy-result" role="status">
+          {unchanged ? (
+            <p>
+              <strong>Pořadí už je nejkratší.</strong> Asi{" "}
+              {currentProposal.minutes} min jízdy, {kmInput(currentProposal.km)}{" "}
+              km.
+            </p>
+          ) : (
+            <>
+              <p>
+                <strong>Návrh pořadí</strong> · {kmInput(currentProposal.km)} km
+                · asi {currentProposal.minutes} min jízdy
+                {currentProposal.savedMinutes > 0 && (
+                  <> · ušetří asi {currentProposal.savedMinutes} min</>
+                )}
+              </p>
+              <ol className="delivery-mapy-points">
+                {currentProposal.order.map((index, position) => (
+                  <li key={`${position}-${index}`}>
+                    <span className="delivery-mapy-badge" aria-hidden="true">
+                      {position + 1}
+                    </span>
+                    {places[index]}
+                    {index !== position && <small> (teď {index + 1}.)</small>}
+                  </li>
+                ))}
+              </ol>
+              <div className="delivery-form-actions">
+                <Button
+                  primary
+                  disabled={disabled || reorderLocked}
+                  onClick={() => {
+                    onReorder(currentProposal.order);
+                    setProposal(null);
+                  }}
+                >
+                  Použít toto pořadí
+                </Button>
+                <Button onClick={() => setProposal(null)}>Zahodit návrh</Button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
       {error && (
         <p className="delivery-error" role="alert">
           {error}

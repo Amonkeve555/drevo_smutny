@@ -11,7 +11,13 @@ First Mapy.com slice (owner-requested 2026-12-17, ahead of the v0.14 roadmap ite
 3. draws the route with `GET https://api.mapy.com/v1/static/map` (route line simplified to at most 120 points, area from the route's bounding box, markers S = Sivice and 1…n = stops) and returns it inline as a PNG data URL; if only the picture fails, `mapImage` is null and the kilometers still work,
 4. returns kilometers (rounded to 0.1 km), driving minutes, the resolved place labels and a `https://mapy.com/fnc/v1/route` link that opens the same route without an API key.
 
-The person sees which place each address resolved to, clicks **Použít … km** to put the value into the distance field, and still saves it with the existing distance command. Nothing is saved automatically, stops are not reordered or optimized, and the estimate stays independent of approved quote transport lines.
+The person sees which place each address resolved to, clicks **Použít … km** to put the value into the distance field, and still saves it with the existing distance command. Nothing is saved automatically, and the estimate stays independent of approved quote transport lines.
+
+## Shortest order proposal
+
+On a dated route with at least two stops, **Seřadit nejkratší trasu** sends the same addresses and round-trip switch to `POST /api/maps/optimize`. The server geocodes origin + stops, asks `GET https://api.mapy.com/v1/routing/matrix-m` (car_fast) for the travel time and distance between every pair (split into requests of at most 100 cells), and finds the exact fastest visiting order with Held–Karp (fine for ≤ 15 stops). It returns `order` (indices into the sent places), km, minutes and minutes saved against the current order. An unreachable pair answers 422.
+
+The UI only shows the proposal. The person clicks **Použít toto pořadí**, which sends the existing `run-reorder` command (same stop set + expected current list), so a route changed meanwhile is rejected. Sorting is hidden when a stop can't be resolved and blocked while the route is on the road. Kilometers are not saved by sorting; measure and save them again afterwards.
 
 ## Configuration and limits
 
@@ -21,6 +27,7 @@ The person sees which place each address resolved to, clicks **Použít … km**
 - Cost: geocode and route are 4 credits each, so one route is 4 × (stops + 2) credits plus the static map (cost not listed on the pricing page; verify in the Mapy.com account). The Basic tariff includes 250,000 free credits per month; paid consumption must be turned on separately.
 - Addresses are sent to Seznam's Mapy.com API. Treat this as an external processor once real customer addresses are used.
 - The map is a static picture (no pan/zoom) so the key never reaches the browser; Mapy.com terms forbid storing or long-term caching it, so it is never saved.
-- Not implemented: address autocomplete, interactive map, route optimization, departure point setting, caching geocodes.
+- Matrix cost: 40 credits per 10 × 10 cells, so sorting 15 stops (16 × 16 points) costs about 4 × 17 geocode credits + ~110 matrix credits.
+- Not implemented: address autocomplete, interactive map, time windows/capacity in sorting, departure point setting, caching geocodes.
 
-Tests: `tests/unit/mapy.test.ts` uses a fake provider; no real Mapy.com call is made in tests.
+Tests: `tests/unit/mapy.test.ts` and `tests/unit/mapy-optimize.test.ts` use a fake provider; no real Mapy.com call is made in tests.
