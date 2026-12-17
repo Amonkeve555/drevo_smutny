@@ -31,6 +31,14 @@ export type MapyRouteResult = {
   /** PNG of the route as a data URL, or null when the map image failed. */
   mapImage: string | null;
 };
+/** Proposed visiting order from /api/maps/optimize (indices into the sent places). */
+export type MapyOptimizeResult = {
+  order: number[];
+  km: number;
+  minutes: number;
+  savedMinutes: number;
+  roundTrip: boolean;
+};
 
 const coord = (point: { lon: number; lat: number }) =>
   `${point.lon},${point.lat}`;
@@ -188,4 +196,51 @@ export function staticMapQuery(points: MapyPoint[], line: Coord[]) {
     ),
   );
   return params;
+}
+
+/**
+ * Exact shortest visiting order (Held–Karp) for node 0 = origin and nodes
+ * 1..n = stops; with `roundTrip` the route returns to the origin. Returns the
+ * stop nodes in visiting order. Fine for n ≤ 15 (≈ 7 M steps).
+ */
+export function bestOrder(cost: number[][], roundTrip: boolean): number[] {
+  const n = cost.length - 1;
+  if (n <= 1) return n === 1 ? [1] : [];
+  const full = (1 << n) - 1;
+  const best = new Float64Array((full + 1) * n).fill(Infinity);
+  const prev = new Int8Array((full + 1) * n).fill(-1);
+  for (let i = 0; i < n; i++) best[(1 << i) * n + i] = cost[0][i + 1];
+  for (let mask = 1; mask <= full; mask++)
+    for (let last = 0; last < n; last++) {
+      const value = best[mask * n + last];
+      if (!(mask & (1 << last)) || value === Infinity) continue;
+      for (let next = 0; next < n; next++) {
+        if (mask & (1 << next)) continue;
+        const nextMask = mask | (1 << next);
+        const candidate = value + cost[last + 1][next + 1];
+        if (candidate < best[nextMask * n + next]) {
+          best[nextMask * n + next] = candidate;
+          prev[nextMask * n + next] = last;
+        }
+      }
+    }
+  let end = 0,
+    total = Infinity;
+  for (let last = 0; last < n; last++) {
+    const value = best[full * n + last] + (roundTrip ? cost[last + 1][0] : 0);
+    if (value < total) {
+      total = value;
+      end = last;
+    }
+  }
+  const order: number[] = [];
+  let mask = full,
+    node = end;
+  while (node >= 0) {
+    order.unshift(node + 1);
+    const before = prev[mask * n + node];
+    mask &= ~(1 << node);
+    node = before;
+  }
+  return order;
 }

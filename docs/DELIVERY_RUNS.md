@@ -22,6 +22,6 @@ Owner request (2026-12-17): plan deliveries per day and add stops that have no o
 
 ## Persistence and limits
 
-Both arrays live in the workspace's residual JSON (`bh_demo_snapshots.state`), which every writer already stores; no migration is needed. This is deliberate MVP debt: runs and manual stops are not normalized tables, have no FK from run stops to orders (dangling ids are pruned on the next command) and no separate audit beyond the workspace save audit. Mapy.com route measuring works per run with order and manual stop addresses.
+Both arrays live in the workspace's residual JSON (`bh_demo_snapshots.state`), which every writer already stores; no migration is needed. This is deliberate MVP debt: runs and manual stops are not normalized tables, have no FK from run stops to orders (dangling ids are pruned on the next command) and no separate audit beyond the workspace save audit. Mapy.com route measuring and the shortest-order proposal (applied via `run-reorder`) work per run with order and manual stop addresses.
 
 Tests: `tests/unit/delivery-runs.test.ts` (domain rules + save/reload through the real migrations in PGlite), `tests/e2e/deliveries.spec.ts`.

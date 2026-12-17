@@ -12,6 +12,8 @@ export function DistanceForm({
   onSave,
   onReset,
   places,
+  onReorder,
+  reorderLocked,
 }: {
   km: number;
   draft: string | null;
@@ -22,6 +24,8 @@ export function DistanceForm({
   onReset(): void;
   /** Delivery addresses of the planned stops, in route order. */
   places: string[];
+  onReorder?(order: number[]): void;
+  reorderLocked?: boolean;
 }) {
   let preview = km,
     invalid = false;
@@ -101,7 +105,13 @@ export function DistanceForm({
         Ukázková sazba 20 Kč/km a DPH 21 %. Cena této trasy je samostatný odhad
         a nepropisuje se do schválených kalkulací.
       </p>
-      <MapyRoute places={places} disabled={busy || error} onUse={onChange} />
+      <MapyRoute
+        places={places}
+        disabled={busy || error}
+        onUse={onChange}
+        onReorder={onReorder}
+        reorderLocked={reorderLocked}
+      />
     </Card>
   );
 }
