@@ -366,3 +366,44 @@
     margin-left: 44px;
   }
 }
+.delivery-mapy {
+  margin-top: 20px;
+  display: grid;
+  gap: 10px;
+  background: #fff6ef;
+  border: 1px solid var(--accent-line);
+  padding: 14px;
+  border-radius: 12px;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.delivery-mapy p {
+  margin: 0;
+}
+.delivery-mapy .mail-settings-option {
+  display: flex;
+  margin-top: 0;
+  font-size: 12px;
+}
+.delivery-mapy-result {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--accent-line);
+  padding-top: 10px;
+}
+.delivery-mapy-result strong {
+  font-size: 16px;
+}
+.delivery-mapy-result ol {
+  margin: 0;
+  padding-left: 18px;
+}
+.delivery-mapy-result small {
+  color: var(--muted);
+}
+.delivery-mapy-link {
+  align-self: center;
+  color: var(--accent);
+  font-weight: 700;
+}

@@ -119,7 +119,7 @@ test("integration cards, supplier links and filters work", async ({ page }) => {
   });
   await map.locator("summary").click();
   await expect(map).toContainText("ručně");
-  await map.getByRole("link", { name: "Otevřít ruční plánování ↗" }).click();
+  await map.getByRole("link", { name: "Otevřít rozvozy ↗" }).click();
   await expect(page).toHaveURL(/\/deliveries$/);
   await page.goto("/settings");
   await expect(page).toHaveURL(/\/settings$/);

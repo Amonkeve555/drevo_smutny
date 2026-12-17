@@ -61,9 +61,9 @@ export const integrations = [
     id: "mapy",
     name: "Mapy.com",
     category: "Rozvozy",
-    description: "Budoucí pomocník pro plánování tras.",
+    description: "Výpočet kilometrů trasy rozvozu.",
     detail:
-      "Mapa a automatický výpočet trasy nejsou připojené. Pořadí zastávek i vzdálenost teď zadáváte ručně.",
+      "V Rozvozech spočítá kilometry ze Sivic přes zastávky a otevře trasu v Mapy.com. Pořadí zastávek určujete ručně, výsledek před uložením zkontrolujete. Klíč MAPY_API_KEY nastavuje správce na serveru.",
     href: "/deliveries",
     label: "Otevřít ruční plánování",
   },
