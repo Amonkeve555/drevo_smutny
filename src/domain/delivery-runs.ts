@@ -186,6 +186,23 @@ export const runCommandSchema = z.discriminatedUnion("kind", [
     })
     .strict(),
   z
+    .object({
+      kind: z.literal("run-window"),
+      runId,
+      stopId: id,
+      from: z.string().max(5),
+      to: z.string().max(5),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("run-notified"),
+      runId,
+      stopId: id,
+      notified: z.boolean(),
+    })
+    .strict(),
+  z
     .object({ kind: z.literal("vehicle-save"), vehicle: vehicleSchema })
     .strict(),
   z
@@ -367,6 +384,34 @@ export function applyRunCommand(
       run.loads = loads;
       return done(state);
     }
+    case "run-window": {
+      const run = find(command.runId);
+      if (!run.stops.includes(command.stopId))
+        throw new Error("Zastávka už v trase není.");
+      const windows = { ...run.windows };
+      const from = command.from.trim(),
+        to = command.to.trim();
+      if (!from && !to) delete windows[command.stopId];
+      else {
+        const time = /^([01]\d|2[0-3]):[0-5]\d$/;
+        if (!time.test(from) || !time.test(to))
+          throw new Error("Zadejte čas od i do ve tvaru 9:00.");
+        if (from >= to) throw new Error("Čas „do“ musí být po čase „od“.");
+        windows[command.stopId] = { from, to };
+      }
+      run.windows = windows;
+      return done(state);
+    }
+    case "run-notified": {
+      const run = find(command.runId);
+      if (!run.stops.includes(command.stopId))
+        throw new Error("Zastávka už v trase není.");
+      const notified = { ...run.notified };
+      if (command.notified) notified[command.stopId] = now;
+      else delete notified[command.stopId];
+      run.notified = notified;
+      return done(state);
+    }
     case "vehicle-save": {
       const vehicle = vehicleSchema.parse(command.vehicle);
       const existing = vehicles.find((item) => item.id === vehicle.id);
@@ -443,4 +488,23 @@ export function applyRunCommand(
       return done({ ...state, deliveryProofs: proofs });
     }
   }
+}
+
+/** "9:00" / "9" / "09.00" → "09:00"; empty stays empty; anything else is returned as typed. */
+export function normalizeTime(value: string) {
+  const match = value.trim().match(/^(\d{1,2})(?:[:.](\d{2}))?$/);
+  if (!match) return value.trim();
+  return `${match[1].padStart(2, "0")}:${match[2] ?? "00"}`;
+}
+/** Stops whose time window starts before the previous stop's window ends can't follow route order. */
+export function windowConflicts(run: DeliveryRun) {
+  const conflicts: string[] = [];
+  let latestStart = "";
+  for (const id of run.stops) {
+    const window = run.windows?.[id];
+    if (!window) continue;
+    if (latestStart && window.to <= latestStart) conflicts.push(id);
+    if (window.from > latestStart) latestStart = window.from;
+  }
+  return conflicts;
 }

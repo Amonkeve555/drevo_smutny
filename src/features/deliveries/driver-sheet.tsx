@@ -93,6 +93,11 @@ export function DriverSheetView({ sheet }: { sheet: DriverSheet }) {
                     {stop.done && (
                       <span className="driver-sheet-kind">Hotovo</span>
                     )}
+                    {stop.window && (
+                      <span className="driver-sheet-kind driver-sheet-window">
+                        {stop.window}
+                      </span>
+                    )}
                   </div>
                   <p className="driver-sheet-place">
                     {stop.place || "Místo dodání chybí"}

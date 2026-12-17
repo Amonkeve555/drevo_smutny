@@ -146,6 +146,24 @@ test("add/reorder stops, dispatch and delivery stay consistent with case, dashbo
   await page.emulateMedia({ media: "screen" });
   await page.getByRole("link", { name: "← Zpět na plán rozvozů" }).click();
   await expect(runStops).toHaveCount(3);
+  // Time window and customer notice (opened in the person's own mail program).
+  const firstStop = runStops.first();
+  await firstStop.getByLabel("Čas doručení od").fill("9");
+  await firstStop.getByLabel("Čas doručení do").fill("11");
+  await firstStop.getByLabel("Čas doručení do").press("Enter");
+  await expect(firstStop.getByLabel("Čas doručení od")).toHaveValue("9:00");
+  await firstStop.getByRole("button", { name: "Avízo zákazníkovi" }).click();
+  await expect(firstStop.getByLabel("Text avíza")).toHaveValue(
+    /mezi 9:00 a 11:00/,
+  );
+  await expect(
+    firstStop.getByRole("link", { name: "Otevřít v e-mailu" }),
+  ).toHaveAttribute("href", /^mailto:/);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await firstStop
+    .getByRole("button", { name: "Označit jako avizované" })
+    .click();
+  await expect(firstStop).toContainText("Avizováno");
   const stop = runStops.filter({
     has: page.getByRole("link", { name: "Zakázka N-1001 ↗", exact: true }),
   });

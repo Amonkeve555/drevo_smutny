@@ -36,3 +36,10 @@ Each route has **Podklad pro řidiče** (`/deliveries?sheet=<runId>`): date, veh
 - UI: a finished stop shows **Doplnit / Upravit potvrzení** (who received it, note, optional photo or scanned signed note) and, for orders, **Dodací list**.
 - Photos are private company documents (docs/PRIVATE_DOCUMENTS.md): uploaded through `/api/documents` with team visibility, linked to the order for order stops (unlinked for manual stops), at most 5 per stop. The browser shrinks large photos to ≤1600 px JPEG before upload so they fit the 3 MB limit. Only signed-in owners/operators can attach; local demo mode hides the file input. Removing a document does not edit the proof; the count link leads to the order's documents.
 - `/deliveries?note=<orderId>` is a printable delivery note: sender (company name), customer, address, route date, goods and quantities from the linked quote lines (no prices), load, the saved proof and empty name/signature/time lines. Nothing is sent to the customer.
+
+## Time windows and customer notice (step 7)
+
+- A run has optional `windows` (`{ [stopId]: { from: "HH:MM", to: "HH:MM" } }`, command `run-window`, empty clears; the UI accepts "9" or "9.30") and `notified` (`{ [stopId]: ISO time }`, command `run-notified`, set by hand). Both are pruned with the run's stops.
+- `windowConflicts` flags a stop whose window closes before an earlier stop's window opens ("nesedí s pořadím"). Shortest-order sorting does not consider windows yet.
+- **Avízo zákazníkovi** prepares an editable text (date, window, address, order, driver and phone, company name). The address comes from the inquiry e-mail of the order's quote (`replyAddress`), otherwise it is empty. **Otevřít v e-mailu** opens a `mailto:` link in the person's own mail program; **Zkopírovat text** copies it for SMS. The app sends nothing itself; after sending, the person clicks **Označit jako avizované**. In-app sending would need a new-message path in the mail module (today it is reply-only, one reply per message) and stays a separate, approved step.
+- The driver sheet shows each stop's window.

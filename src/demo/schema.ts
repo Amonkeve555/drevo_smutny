@@ -206,6 +206,21 @@ export const deliveryRunSchema = z
     driverPhone: z.string().max(40).optional(),
     /** Load per stop in kilograms, entered by hand. */
     loads: z.record(stopId, nonnegative).optional(),
+    /** Agreed delivery time window per stop ("HH:MM"). */
+    windows: z
+      .record(
+        stopId,
+        z
+          .object({
+            from: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+            to: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+          })
+          .strict()
+          .refine((window) => window.from < window.to),
+      )
+      .optional(),
+    /** When the customer was told about the delivery (ISO time), set by hand. */
+    notified: z.record(stopId, z.string().max(40)).optional(),
   })
   .strict();
 export const vehicleSchema = z
