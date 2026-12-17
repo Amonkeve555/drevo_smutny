@@ -178,18 +178,26 @@ async function handleMapy<T>(
   }
 }
 
-const geocodeAll = (fetcher: typeof fetch, key: string, places: string[]) =>
-  Promise.all(
-    [deliveryOrigin, ...places].map((place) => geocode(fetcher, key, place)),
-  );
+const geocodeAll = (
+  fetcher: typeof fetch,
+  key: string,
+  places: string[],
+  origin = deliveryOrigin,
+) =>
+  Promise.all([origin, ...places].map((place) => geocode(fetcher, key, place)));
 
-/** POST /api/maps/route: geocode stops and measure the car route from Sivice. */
+/** POST /api/maps/route: geocode stops and measure the car route from the departure point. */
 export const handleMapyRoute = (request: Request, options: MapyOptions) =>
   handleMapy<MapyRouteRequest>(
     request,
     options,
     async (input, fetcher, key) => {
-      const [origin, ...stops] = await geocodeAll(fetcher, key, input.places);
+      const [origin, ...stops] = await geocodeAll(
+        fetcher,
+        key,
+        input.places,
+        input.origin,
+      );
       const points = routePoints(origin, stops, input.roundTrip);
       const route = (await callMapy(
         fetcher,
@@ -271,7 +279,7 @@ async function travelMatrix(
   };
 }
 
-/** POST /api/maps/optimize: fastest stop order from Sivice (exact for up to 15 stops). */
+/** POST /api/maps/optimize: fastest stop order from the departure point (exact for up to 15 stops). */
 export const handleMapyOptimize = (request: Request, options: MapyOptions) =>
   handleMapy<MapyRouteRequest>(
     request,
@@ -282,7 +290,7 @@ export const handleMapyOptimize = (request: Request, options: MapyOptions) =>
           "Seřadit lze trasu se dvěma a více zastávkami.",
           400,
         );
-      const points = await geocodeAll(fetcher, key, input.places);
+      const points = await geocodeAll(fetcher, key, input.places, input.origin);
       const matrix = await travelMatrix(fetcher, key, points);
       const order = bestOrder(matrix.duration, input.roundTrip);
       const path = [0, ...order, ...(input.roundTrip ? [0] : [])];

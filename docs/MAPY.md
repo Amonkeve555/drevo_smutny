@@ -6,9 +6,9 @@ First Mapy.com slice (owner-requested 2026-12-17, ahead of the v0.14 roadmap ite
 
 `/deliveries` → "Vzdálenost a cena dopravy" has a **Spočítat přes Mapy.com** button. The browser sends the planned stops' delivery addresses (in route order) and a round-trip switch to `POST /api/maps/route`. The server:
 
-1. geocodes the fixed origin (`Sivice`) and every stop with `GET https://api.mapy.com/v1/geocode` (first hit, `lang=cs`),
+1. geocodes the departure point (`origin` in the request; default `Sivice`, see below) and every stop with `GET https://api.mapy.com/v1/geocode` (first hit, `lang=cs`),
 2. measures one car route (`routeType=car_fast`) through them with `GET https://api.mapy.com/v1/routing/route`, ending back at the origin when the switch is on,
-3. draws the route with `GET https://api.mapy.com/v1/static/map` (route line simplified to at most 120 points, area from the route's bounding box, markers S = Sivice and 1…n = stops) and returns it inline as a PNG data URL; if only the picture fails, `mapImage` is null and the kilometers still work,
+3. draws the route with `GET https://api.mapy.com/v1/static/map` (route line simplified to at most 120 points, area from the route's bounding box, markers S = departure point and 1…n = stops) and returns it inline as a PNG data URL; if only the picture fails, `mapImage` is null and the kilometers still work,
 4. returns kilometers (rounded to 0.1 km), driving minutes, the resolved place labels and a `https://mapy.com/fnc/v1/route` link that opens the same route without an API key.
 
 The person sees which place each address resolved to, clicks **Použít … km** to put the value into the distance field, and still saves it with the existing distance command. Nothing is saved automatically, and the estimate stays independent of approved quote transport lines.
@@ -25,7 +25,7 @@ Address fields (manual stop, order "Místo dodání", calculation "Místo dodán
 
 ## Transport price in a quote
 
-In a draft quote's calculation, **Spočítat dopravu přes Mapy.com** measures the car route from Sivice to the quote's delivery place (switch "Tam i zpět", on by default) with the same `/api/maps/route` endpoint and shows km, minutes and the transport price (km × price of the per-km item). **Přidat / Změnit dopravu na … km** sends the case command `transport` (`{ quoteId, km }`): it sets the quantity of the quote's per-km transport line (the demo item "Doprava", otherwise a catalog item with unit km) or adds that line, and logs "Doprava … km podle Mapy.com". Locked (approved) quotes refuse it; a catalog without a per-km item gets a Czech error. Price and cost per km stay as in the catalog/line and can still be edited by hand.
+In a draft quote's calculation, **Spočítat dopravu přes Mapy.com** measures the car route from the company departure point to the quote's delivery place (switch "Tam i zpět", on by default) with the same `/api/maps/route` endpoint and shows km, minutes and the transport price (km × price of the per-km item). **Přidat / Změnit dopravu na … km** sends the case command `transport` (`{ quoteId, km }`): it sets the quantity of the quote's per-km transport line (the demo item "Doprava", otherwise a catalog item with unit km) or adds that line, and logs "Doprava … km podle Mapy.com". Locked (approved) quotes refuse it; a catalog without a per-km item gets a Czech error. Price and cost per km stay as in the catalog/line and can still be edited by hand.
 
 ## Configuration and limits
 
@@ -36,6 +36,10 @@ In a draft quote's calculation, **Spočítat dopravu přes Mapy.com** measures t
 - Addresses are sent to Seznam's Mapy.com API. Treat this as an external processor once real customer addresses are used.
 - The map is a static picture (no pan/zoom) so the key never reaches the browser; Mapy.com terms forbid storing or long-term caching it, so it is never saved.
 - Matrix cost: 40 credits per 10 × 10 cells, so sorting 15 stops (16 × 16 points) costs about 4 × 17 geocode credits + ~110 matrix credits.
-- Not implemented: interactive map, time windows/capacity in sorting, departure point setting, caching geocodes.
+- Not implemented: interactive map, time windows/capacity in sorting, caching geocodes.
 
 Tests: `tests/unit/mapy.test.ts` and `tests/unit/mapy-optimize.test.ts` use a fake provider; no real Mapy.com call is made in tests.
+
+## Departure point
+
+Routes start (and, with the round-trip switch, end) at a departure point. The company default is `deliveryDepot` in the workspace state (residual JSON, no migration), set in Rozvozy → "Výchozí místo výjezdu firmy" through the delivery command `run-depot` (`{ value }`; empty or `Sivice` clears it). A single route can use another place through `run-origin` (`{ runId, value }`; empty or equal to the company default clears `run.origin`). `companyDepot(state)` and `runOrigin(state, run)` in `src/domain/delivery-runs.ts` resolve the effective place; route measuring, shortest order, the driver sheet and the quote transport estimate send it as `origin` (trimmed, 1–200 chars) to `/api/maps/route` and `/api/maps/optimize`. Without `origin` the server uses `Sivice`. The address field offers Mapy.com suggestions like other address fields.

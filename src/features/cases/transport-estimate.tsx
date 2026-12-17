@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { formatMoney } from "@/domain/dashboard";
-import { deliveryOrigin, kmInput, type MapyRouteResult } from "@/domain/mapy";
+import { kmInput, type MapyRouteResult } from "@/domain/mapy";
 
 /**
  * Measures the delivery distance for a quote on Mapy.com. The person reviews
@@ -10,12 +10,15 @@ import { deliveryOrigin, kmInput, type MapyRouteResult } from "@/domain/mapy";
  */
 export function TransportEstimate({
   place,
+  origin,
   pricePerKm,
   currentKm,
   disabled,
   onUse,
 }: {
   place: string;
+  /** Company departure point (Rozvozy setting). */
+  origin: string;
   /** Price of the per-km transport item, or null when the catalog has none. */
   pricePerKm: number | null;
   /** Quantity of the transport line already in the quote. */
@@ -29,7 +32,7 @@ export function TransportEstimate({
     [result, setResult] = useState<(MapyRouteResult & { key: string }) | null>(
       null,
     );
-  const key = JSON.stringify([place.trim(), roundTrip]);
+  const key = JSON.stringify([place.trim(), roundTrip, origin]);
   const current = result?.key === key ? result : null;
   const measure = async () => {
     setBusy(true);
@@ -38,7 +41,11 @@ export function TransportEstimate({
       const response = await fetch("/api/maps/route", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ places: [place.trim()], roundTrip }),
+        body: JSON.stringify({
+          places: [place.trim()],
+          roundTrip,
+          origin,
+        }),
       });
       const data = (await response.json().catch(() => ({}))) as
         MapyRouteResult | { error?: string };
@@ -93,10 +100,10 @@ export function TransportEstimate({
       {current && pricePerKm !== null && (
         <div className="case-transport-result" role="status">
           <p>
-            <strong>{km} km</strong> ({deliveryOrigin} →{" "}
+            <strong>{km} km</strong> ({origin} →{" "}
             {current.points[1]?.label ?? place}
-            {current.roundTrip ? ` → ${deliveryOrigin}` : ""}), asi{" "}
-            {current.minutes} min jízdy. Doprava{" "}
+            {current.roundTrip ? ` → ${origin}` : ""}), asi {current.minutes}{" "}
+            min jízdy. Doprava{" "}
             {formatMoney(
               (Math.round(current.km * pricePerKm * 100) / 100).toFixed(2),
             )}{" "}

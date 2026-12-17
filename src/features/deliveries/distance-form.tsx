@@ -12,6 +12,7 @@ export function DistanceForm({
   onSave,
   onReset,
   places,
+  origin,
   onReorder,
   reorderLocked,
 }: {
@@ -24,6 +25,8 @@ export function DistanceForm({
   onReset(): void;
   /** Delivery addresses of the planned stops, in route order. */
   places: string[];
+  /** Where the run departs from. */
+  origin: string;
   onReorder?(order: number[]): void;
   reorderLocked?: boolean;
 }) {
@@ -41,7 +44,7 @@ export function DistanceForm({
       <div className="eyebrow">RUČNÍ PLÁNOVÁNÍ</div>
       <h3>Vzdálenost a cena dopravy</h3>
       <p className="delivery-muted">
-        Výchozí místo: <strong>Sivice</strong>. Kilometry celé trasy zadejte
+        Výchozí místo: <strong>{origin}</strong>. Kilometry celé trasy zadejte
         ručně, nebo je spočítejte přes Mapy.com.
       </p>
       <form
@@ -107,6 +110,7 @@ export function DistanceForm({
       </p>
       <MapyRoute
         places={places}
+        origin={origin}
         disabled={busy || error}
         onUse={onChange}
         onReorder={onReorder}

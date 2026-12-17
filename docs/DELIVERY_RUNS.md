@@ -16,6 +16,10 @@ Owner request (2026-12-17): plan deliveries per day and add stops that have no o
 - A run has optional `vehicleId`, `driver`, `driverPhone` (`run-crew`) and `loads` — kilograms per stop entered by hand (`run-load`, empty value clears). Products carry no weight yet, so loads are not computed from order lines.
 - The planner shows load vs. payload with a meter, warns when the load exceeds the payload, when stops lack a weight, and when the same vehicle is used by another route that day. Warnings never block saving.
 
+## Departure point
+
+- `deliveryDepot` (company default, command `run-depot`) and optional `run.origin` (per route, command `run-origin`). Empty values or values equal to the fallback clear the field. The planner, driver sheet, Mapy.com measuring/sorting and the quote transport estimate use `runOrigin` / `companyDepot`; see docs/MAPY.md.
+
 ## Commands (`POST /api/deliveries`, same CAS/session checks)
 
 `run-create` (client-generated id, idempotent), `run-update` (name/date), `run-delete` (blocked with orders in transit or delivered; orders return to unscheduled, manual stops are deleted), `run-assign` (order into a run or back to unscheduled; not while in transit), `run-reorder` (exact same set + expected list; blocked during transit), `run-distance`, `stop-save` (create/edit; done stops are locked), `stop-remove` (not done stops), `stop-done`.

@@ -212,3 +212,27 @@ test("key, kilometers and Czech decimal helpers", () => {
   assert.equal(metersToKm(47_349), 47.3);
   assert.equal(kmInput(47.3), "47,3");
 });
+
+test("a custom departure point replaces Sivice at both ends", async () => {
+  const calls: URL[] = [];
+  const response = await handleMapyRoute(
+    request({
+      places: ["Brno, Masarykova 1"],
+      roundTrip: true,
+      origin: "Blansko",
+    }),
+    options(calls),
+  );
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.deepEqual(
+    data.points.map((point: { query: string }) => point.query),
+    ["Blansko", "Brno, Masarykova 1", "Blansko"],
+  );
+  assert.ok(calls.every((url) => url.searchParams.get("query") !== "Sivice"));
+  const tooLong = await handleMapyRoute(
+    request({ places: ["Blansko"], roundTrip: true, origin: "x".repeat(201) }),
+    options([]),
+  );
+  assert.equal(tooLong.status, 400);
+});

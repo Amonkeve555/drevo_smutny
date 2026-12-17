@@ -5,10 +5,10 @@ import {
   normalizeRuns,
   runLabel,
   runLoad,
+  runOrigin,
   runStops,
   type DeliveryRun,
 } from "./delivery-runs";
-import { deliveryOrigin } from "./mapy";
 
 const kindLabels = {
   delivery: "Ruční závoz",
@@ -108,7 +108,7 @@ export function driverSheet(source: DemoState, runId: string) {
     run,
     title: runLabel(run, runs),
     date: formatRunDate(run.date),
-    origin: deliveryOrigin,
+    origin: runOrigin(state, run),
     vehicle: load.vehicle,
     driver: run.driver?.trim() ?? "",
     driverPhone: run.driverPhone?.trim() ?? "",
