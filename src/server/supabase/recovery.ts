@@ -8,6 +8,7 @@ export const recoveryCode = "untangle-code";
 export function recoveryOrigin(origin: string) {
   return (
     origin === new URL(home).origin ||
+    origin === "https://business-hub-weld.vercel.app" ||
     origin === "https://business-hub-aib-iz.vercel.app" ||
     (origin === "http://127.0.0.1:3000" &&
       process.env.SUPABASE_URL === "http://127.0.0.1:54329")

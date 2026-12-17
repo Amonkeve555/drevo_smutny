@@ -44,8 +44,9 @@ Administrator-created accounts avoid requiring an SMTP provider or confirmation 
 
 ## Password recovery
 
-In cloud mode, **Zapomenuté heslo** leads from `/login` to `/auth/password`. The two exact production redirect URLs allowed in Supabase Auth are:
+In cloud mode, **Zapomenuté heslo** leads from `/login` to `/auth/password`. Supabase Auth allows the following exact production redirect URLs. Keep the two previous hosts available for links and browser-bound recovery sessions started there.
 
+- https://untangle-team.vercel.app/auth/recovery
 - https://business-hub-weld.vercel.app/auth/recovery
 - https://business-hub-aib-iz.vercel.app/auth/recovery
 

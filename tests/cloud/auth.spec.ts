@@ -1035,7 +1035,7 @@ test("public metadata and Czech not-found stay outside the workspace", async ({
   page.on("request", (r) => {
     if (new URL(r.url()).pathname === "/api/workspace") calls.push(r.url());
   });
-  const home = "https://business-hub-weld.vercel.app/";
+  const home = "https://untangle-team.vercel.app/";
   const root = await page.goto("/");
   expect(root?.headers()).toMatchObject({
     "x-frame-options": "DENY",

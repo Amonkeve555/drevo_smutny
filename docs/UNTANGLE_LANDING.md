@@ -11,7 +11,7 @@ The comic adapts the author's earlier webdesign scroll prototype to React. Five 
 
 ## Discovery and access
 
-The public site uses [the production domain](https://business-hub-weld.vercel.app/) for the canonical URL, sitemap and [1200 × 630 sharing card](../public/untangle-share.jpg). The two alternate Vercel addresses were serving an automatic noindex header at release time. Update the origin in [site.ts](../src/features/landing/site.ts) when moving to a custom domain. Only the guest landing and welcome page opt in to indexing. Login and workspace pages inherit noindex. The app supplies icons, robots.txt, sitemap.xml and the sharing card without session checks.
+The public site uses [the production domain](https://untangle-team.vercel.app/) for the canonical URL, sitemap and [1200 × 630 sharing card](../public/untangle-share.jpg). Existing Business Hub addresses continue to serve the same deployment. When moving domains, update [site.ts](../src/features/landing/site.ts) and check the [password recovery allowlist](SUPABASE.md#password-recovery). Only the guest landing and welcome page opt in to indexing. Login and workspace pages inherit noindex. The app supplies icons, robots.txt, sitemap.xml and the sharing card without session checks.
 
 The proxy still requires authentication for business pages and APIs. It rewrites unknown guest URLs to a fixed missing page for the localized 404. Keep [workspace paths](../src/workspace-path.ts) in sync with new modules for login redirects and the client data loader. The public 404 never needs business data. Response headers restrict framing, MIME sniffing and cross-origin referrer details.
 
