@@ -63,7 +63,7 @@ for (const width of [1440, 1024, 768, 390, 320]) {
     const chapters = page.getByRole("group", { name: "Kapitoly příběhu" });
     for (const [name, title] of [
       ["Posila", "Volal někdo"],
-      ["AI agenti", "Jeden e-mail"],
+      ["Zjednodušení", "Míň kroků."],
       ["Tvá práce?", "Tvá práce?"],
       ["Klid", "Kafe je"],
     ]) {
@@ -86,7 +86,29 @@ for (const width of [1440, 1024, 768, 390, 320]) {
           "Mára",
         ]);
       }
+      if (name === "Zjednodušení") {
+        await expect(page.locator(".lp-reader")).toHaveText("AI agent");
+        await expect(page.locator(".lp-manual path")).toHaveAttribute(
+          "stroke-dashoffset",
+          "0",
+        );
+        await expect(page.locator(".lp-field span")).toHaveText([
+          "5,5 × 4 m",
+          "Volných 12 m²",
+          "890 Kč/m²",
+        ]);
+      }
       if (name === "Tvá práce?") {
+        await expect(page.locator(".lp-field b")).toHaveText([
+          "Plocha terasy",
+          "Dostupnost",
+          "Cena prken",
+        ]);
+        await expect(page.locator(".lp-field span")).toHaveText([
+          "22 m²",
+          "Chybí 10 m²",
+          "19 580 Kč",
+        ]);
         await expect(
           page.getByText("Chybí 10 m²", { exact: true }),
         ).toBeVisible();
@@ -136,8 +158,8 @@ for (const width of [1440, 1024, 768, 390, 320]) {
       page.getByRole("heading", { name: /Co tebe a tvoje kolegy/ }),
     ).toBeInViewport();
     await page.getByText("Kdo měl sakra odpovědět?").click();
-    await expect(page.getByText(/Poptávka přistane/)).toBeVisible();
-    await expect(page.getByText(/Údaje z e-mailu/)).toBeHidden();
+    await expect(page.getByText(/Poptávku ve společné schránce/)).toBeVisible();
+    await expect(page.getByText(/Údaje z poptávky/)).toBeHidden();
     const nav = page.getByRole("navigation");
     const menu = nav.getByRole("button", { name: "Menu" });
     if (await menu.isVisible()) {
@@ -199,7 +221,7 @@ test("scroll controls the story in both directions and interrupts playback", asy
   await page.mouse.move(660, 500);
   await page.mouse.wheel(0, 600);
   await expect(page.getByRole("button", { name: "Pozastavit" })).toHaveCount(0);
-  await expect(heading).toContainText("Jeden e-mail");
+  await expect(heading).toContainText("Míň kroků.");
   const stage = page.locator(".lp-stage");
   await expect(stage).not.toHaveAttribute("data-stepping", "");
   await page.mouse.wheel(0, -1400);
@@ -255,6 +277,79 @@ test("one timed cut per scroll gesture regardless of wheel speed or momentum", a
   expect(await sample(2000, true)).toBe(slow);
   await page.clock.runFor(2900);
   await expect(stage).toHaveAttribute("data-chapter", "1");
+});
+
+test("sustained scrolling advances at the story pace and ignores diagonal drift and inertia", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const now = new Date("2026-01-01T10:00:00Z");
+  await page.clock.install({ time: now });
+  await page.goto("/welcome");
+  await page.evaluate(() => document.fonts.ready);
+  await page.clock.pauseAt(new Date(now.getTime() + 60_000));
+  const stage = page.locator(".lp-stage");
+  const roll = async (deltaY: number, deltaX = 0) => {
+    const prevented = await page.evaluate(
+      (init) =>
+        !window.dispatchEvent(
+          new WheelEvent("wheel", { ...init, cancelable: true }),
+        ),
+      { deltaY, deltaX },
+    );
+    expect(prevented).toBe(true);
+    await page.clock.runFor(100);
+  };
+  await roll(40);
+  await roll(32, 60);
+  // Hold the wheel without a pause between the first and second cuts.
+  for (let i = 0; i < 24; i++) await roll(60);
+  await expect(stage).toHaveAttribute("data-chapter", "1");
+  await expect(stage).toHaveAttribute("data-stepping", "");
+  for (let i = 0; i < 18; i++) await roll(60);
+  for (let i = 0; i < 10; i++) await roll(2);
+  await expect(stage).toHaveAttribute("data-chapter", "2");
+  await expect(stage).not.toHaveAttribute("data-stepping", "");
+  // Reverse from a partially played cut without jumping to the next chapter.
+  await roll(80);
+  await page.clock.runFor(650);
+  await roll(-100);
+  await page.clock.runFor(900);
+  await expect(stage).not.toHaveAttribute("data-stepping", "");
+  await expect(stage).toHaveAttribute("data-chapter", "2");
+});
+
+test("an upward wheel can interrupt the opening and re-enter from below without skipping chapters", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/welcome");
+  const stage = page.locator(".lp-stage");
+  await page.getByRole("button", { name: "Přehrát příběh" }).click();
+  await expect(page.locator(".lp-loose span")).toHaveCount(7);
+  await page.mouse.wheel(0, -100);
+  await expect(
+    page.getByRole("button", { name: "Přehrát příběh" }),
+  ).toBeVisible();
+  await expect(stage).not.toHaveAttribute("data-stepping", "");
+  await expect(stage).toHaveAttribute("data-chapter", "0");
+
+  const bottom = await page
+    .locator(".lp-range")
+    .evaluate(
+      (rail) =>
+        rail.getBoundingClientRect().height -
+        rail.querySelector(".lp-stage")!.getBoundingClientRect().height,
+    );
+  await page.evaluate((y) => window.scrollTo(0, y + 170), bottom);
+  await expect(stage).toHaveAttribute("data-chapter", "4");
+  await page.mouse.wheel(0, -1180);
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeCloseTo(bottom, 0);
+  await expect(stage).toHaveAttribute("data-chapter", "4");
+  await page.mouse.wheel(0, -100);
+  await expect(stage).toHaveAttribute("data-chapter", "3");
 });
 
 test("the progress bar follows the cards, handoff and completed offer during playback", async ({
@@ -323,13 +418,21 @@ test("the progress bar follows the cards, handoff and completed offer during pla
     previous = names;
   }
   expect(previous).toEqual([1, 1, 1, 1]);
-  // The crew must be gone before the agent diagram starts fading in.
+  // The crew must be gone before the diagram starts fading in.
   await checkAt(14_330, 1);
   await expect(page.locator(".lp-routing")).toHaveCSS("opacity", "0");
   await checkAt(15_170, 2);
   await expect(page.locator(".lp-rescue")).toHaveCSS("opacity", "0");
+  const thread = page.locator(".lp-thread-edge").first();
+  const knot = await thread.getAttribute("d");
+  await expect(page.locator(".lp-hub")).toHaveCSS("opacity", "0");
+  await expect(page.locator(".lp-manual")).toHaveCSS("opacity", "1");
   await checkAt(18_250, 2);
+  await expect(page.locator(".lp-hub")).toHaveCSS("opacity", "1");
+  await expect(page.locator(".lp-reader")).toHaveCSS("opacity", "1");
   await checkAt(23_900, 2);
+  await expect(page.locator(".lp-manual")).toHaveCSS("opacity", "0");
+  expect(await thread.getAttribute("d")).not.toBe(knot);
   await expect(page.locator(".lp-result")).toBeHidden();
   await checkAt(24_150, 3);
   await expect(page.locator(".lp-result")).toBeVisible();

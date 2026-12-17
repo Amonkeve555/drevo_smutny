@@ -9,7 +9,7 @@ import { Crew, Glyph } from "./graphics";
 import { Wordmark } from "@/components/wordmark";
 
 // Integer positions are resting poses. A scene takes over at the midpoint
-// of its fade, or when the agents hand the draft over for review.
+// of its fade, or when the draft is ready for review.
 const rescueCut = 0.75;
 const routingCut = 1.5;
 const resultCut = 2.68;
@@ -21,7 +21,7 @@ const chapters = [
     time: "08:42",
     title: ["Máš práce", "nad hlavu?"],
     note: "Rozmotáme to.",
-    text: "Poptávky v e-mailech, ceny v tabulkách a termíny v hlavě. Ukážeme ti, jak si AI agenti můžou tuhle rutinu rozdělit.",
+    text: "Zjednodušíme procesy ve tvé firmě. Někdy stačí změnit postup, jindy propojit systémy. AI zapojíme tam, kde dává smysl.",
   },
   {
     start: rescueCut,
@@ -29,15 +29,15 @@ const chapters = [
     time: "08:45",
     title: ["Volal někdo", "posily?"],
     note: "Tak ukaž ten uzel.",
-    text: "Přibíhají Standa, Roman, Lukyn a Mára. Poptávku na terasu rozdělí mezi tři AI agenty.",
+    text: "Standa, Roman, Lukyn a Mára ti kouknou přes rameno a zjistí, kde to máš zašmodrchaný. Navrhnou řešení. Když se ti bude líbit, zprovozní ho.",
   },
   {
     start: routingCut,
-    label: "AI agenti",
+    label: "Zjednodušení",
     time: "08:50",
-    title: ["Jeden e-mail.", "Tři agenti."],
-    note: "A jede se!",
-    text: "První agent z e-mailu vyčte rozměry terasy. Druhý porovná množství se skladem. Třetí najde cenu prken v ceníku.",
+    title: ["Míň kroků.", "Víc času."],
+    note: "O tabulku míň!",
+    text: "Nasadíme AI agenta, který z e-mailu vyčte rozměry terasy. Nabídku propojíme se skladem a ceníkem. Ruční přepis do tabulky odpadne.",
   },
   {
     start: resultCut,
@@ -45,7 +45,7 @@ const chapters = [
     time: "08:54",
     title: ["Tvá", "práce?"],
     note: "Poslední slovo máš ty.",
-    text: "Agenti připravili návrh nabídky. Na skladě chybí 10 m² prken. Ty ověříš cenu, upravíš termín a rozhodneš, jestli nabídku pošleš.",
+    text: "Na skladě chybí 10 m² prken. Ověříš, kdy dorazí, upravíš termín, zkontroluješ cenu a rozhodneš, jestli nabídku pošleš.",
   },
   {
     start: calmCut,
@@ -53,17 +53,17 @@ const chapters = [
     time: "08:55",
     title: ["Kafe je ještě", "teplý."],
     note: "Co rozmotáme u tebe?",
-    text: "Nabídka je hotová a ty máš čas zavolat zákazníkovi. Napiš nám, co tě v práci nejvíc štve. Spolu vymyslíme, s čím ti pomůže AI.",
+    text: "Nabídka je hotová a ty máš čas zavolat zákazníkovi. Napiš nám, co tě v práci nejvíc zdržuje. Spolu najdeme jednodušší cestu.",
   },
 ];
 
 const tasks = [
-  ["mail", "Poptávka", "AI · Obchod", "Plocha 22 m²"],
-  ["box", "Stav skladu", "AI · Sklad", "Chybí 10 m²"],
-  ["file", "Ceník", "AI · Kalkulace", "890 Kč/m²"],
+  ["mail", "Poptávka", "Plocha terasy", "5,5 × 4 m", "22 m²"],
+  ["box", "Stav skladu", "Dostupnost", "Volných 12 m²", "Chybí 10 m²"],
+  ["file", "Ceník", "Cena prken", "890 Kč/m²", "19 580 Kč"],
 ] as const;
 const last = chapters.length - 1;
-// Keep the opening and closing beats, with shorter crew and agent transitions.
+// Keep the opening and closing beats, with shorter middle transitions.
 // Both playback modes follow this clock, including when resuming mid-scene.
 const stopTimes = [0];
 for (const duration of [2700, 1680, 2040, 2700]) {
@@ -148,72 +148,116 @@ function LooseEnds({ position }: { position: number }) {
   );
 }
 
+// Each strand shares an endpoint with its card. Interpolate the control
+// points as well as the endpoints so the same knot winds back on reverse.
+const strands = [
+  [106, 77, -10, 455, 268, 390, -68, 155, 159, -45, 349, 428, 376],
+  [300, 45, 5, 546, 305, 139, 365, 202, 129, 244, -26, 617, 211],
+  [491, 74, 11, 42, 44, 119, 328, 353, 301, 607, 272, 298, -33],
+  [111, 296, 8, 542, 182, 372, -62, 265, 87, 30, 412, 554, 285],
+  [302, 336, -5, 24, 112, 382, 7, 449, 146, 542, 351, 78, 284],
+  [486, 300, -9, 86, 440, 57, 55, 246, 139, 636, 313, 448, 1],
+] as const;
+
+function strand(index: number, position: number) {
+  const column = index % 3;
+  const [left, top, angle, ...loops] = strands[index];
+  const endX = 100 + 200 * column;
+  const isInput = index < 3;
+  const endY = isInput ? 60 : 300;
+  const t = smooth((position - 1.83 - column * 0.06) / 0.58);
+  const x = mix(left, endX, t);
+  const y = mix(top, endY, t);
+  // Route the inbox through the AI step. Stock and prices go directly
+  // to the quote without passing through the agent.
+  const bend = isInput ? 180 : 240;
+  const midX = (endX + 300) / 2;
+  const straight = [endX, bend, endX, bend, midX, bend, midX, bend, 300, bend];
+  const points = loops.map((p, i) => mix(p, straight[i], t));
+  return {
+    path: `M${x} ${y} C${points.join(" ")} 300 180`,
+    style: {
+      left: x / 6 + "%",
+      top: y / 4 + "%",
+      transform: `translate(-50%, -50%) rotate(${angle * (1 - t)}deg)`,
+    },
+  };
+}
+
 const Handover = memo(function Handover({ position }: { position: number }) {
-  const routed = smooth((position - 1.53) / 0.47);
+  const lines = strands.map((_, i) => strand(i, position));
+  const brand = smooth((position - 1.78) / 0.18);
+  const strike = smooth((position - 1.86) / 0.14);
+  const remove = smooth((position - 2.04) / 0.23);
+  const agent = smooth((position - 1.84) / 0.16);
   const done = position >= resultCut;
   return (
     <div className="lp-flow">
       <svg viewBox="0 0 600 400" aria-hidden="true">
-        {tasks.map(([, title], i) => {
-          const x = 100 + 200 * i;
-          const bend = (i === 1 ? -1 : 1) * (1 - routed);
+        {lines.map(({ path }, i) => {
+          const input = i < 3;
+          const progress = clamp(
+            (position - (input ? 2 : 2.27) - (i % 3) * 0.055) / 0.27,
+          );
           return (
-            <g key={title}>
-              <path
-                d={`M${x} 60 C${x + 380 * bend} ${165 + 200 * bend} ${300 - 370 * bend} ${85 - 230 * bend} 300 180`}
-              />
-              <path
-                className="lp-wire"
-                d={`M300 180 C${300 + 400 * bend} 270 ${x - 450 * bend} 220 ${x} 302`}
-              />
+            <g key={i}>
+              <path d={path} className="lp-thread-edge" />
+              <path d={path} />
+              {progress > 0 && progress < 1 && (
+                <path
+                  d={path}
+                  pathLength="100"
+                  className="lp-pulse"
+                  strokeDashoffset={-100 * (input ? progress : 1 - progress)}
+                />
+              )}
             </g>
           );
         })}
       </svg>
-      <div className="lp-hub">
+      {tasks.map(([icon, title, field, input, output], i) => (
+        <div key={field}>
+          <div className="lp-task" style={lines[i].style}>
+            <Glyph name={icon} />
+            {title}
+          </div>
+          <div className="lp-field" style={lines[i + 3].style}>
+            <b>{field}</b>
+            <span>{position >= 2.54 + i * 0.055 ? output : input}</span>
+          </div>
+        </div>
+      ))}
+      <div
+        className="lp-manual"
+        aria-hidden="true"
+        style={{
+          left: 50 + 33 * brand + "%",
+          opacity: 1 - remove,
+          transform: `translate(-50%, -50%) rotate(${-6 + 23 * remove}deg) scale(${1 - remove * 0.45})`,
+        }}
+      >
+        Ruční přepis
+        <svg viewBox="0 0 160 36" aria-hidden="true">
+          <path
+            d="M4 29 Q72 7 155 6 Q108 15 13 22"
+            pathLength="1"
+            strokeDasharray="1"
+            strokeDashoffset={1 - strike}
+          />
+        </svg>
+      </div>
+      <div
+        className="lp-hub"
+        style={{
+          opacity: brand,
+          transform: `translate(-50%,-50%) scale(${0.65 + 0.35 * brand})`,
+        }}
+      >
         <Wordmark />
       </div>
-      {tasks.map(([icon, title, agent, output], i) => {
-        const progress = smooth((position - 2.01 - i * 0.115) / 0.38);
-        const x = ((1 + 2 * i) / 6) * 100;
-        const gathered = smooth((position - 1.54 - i * 0.06) / 0.34);
-        const tilt = [-19, 8, 15][i] * (1 - gathered);
-        const scatteredY = [70, -5, 47][i];
-        const scatteredX = [30, 43, 74][i];
-        return (
-          <div key={agent}>
-            <div
-              className="lp-task"
-              style={{
-                left: mix(scatteredX, x, gathered) + "%",
-                top: mix(scatteredY, 15, gathered) + "%",
-                transform: `translate(-50%,-50%) rotate(${tilt}deg)`,
-                zIndex: 1,
-              }}
-            >
-              <Glyph name={icon} />
-              {title}
-            </div>
-            <div
-              className="lp-agent"
-              style={{ left: x + "%", opacity: routed }}
-            >
-              <b>{agent}</b>
-              <span>{progress === 1 ? output : "Zpracovávám…"}</span>
-            </div>
-            <div
-              className="lp-parcel"
-              style={{
-                left: mix(x, 50, Math.sin(Math.PI * progress)) + "%",
-                top: mix(20, 75, progress) + "%",
-                opacity: smooth(progress * 7) * smooth((1 - progress) * 7),
-              }}
-            >
-              <Glyph name={icon} />
-            </div>
-          </div>
-        );
-      })}
+      <div className="lp-reader" style={{ opacity: agent }}>
+        <Glyph name="bolt" /> AI agent
+      </div>
       <div className="lp-result" data-ready={done}>
         <Glyph name="review" />
         Návrh čeká na tvoji kontrolu
@@ -236,7 +280,7 @@ export function Story() {
   // of faces from competing during the handoff.
   const chaosOut = smooth((position - (rescueCut - 0.18)) / 0.26);
   const rescue = smooth((position - (rescueCut - 0.08)) / 0.26);
-  // Fade through the background, never stack the agents on the crew.
+  // Fade through the background, never stack the diagram on the crew.
   const crewOut = smooth(1 + (position - routingCut) / 0.12);
   const routing = smooth((position - routingCut) / 0.12);
   const calmOffice = smooth((position - calmCut) / 0.3 + 0.5);
@@ -251,6 +295,13 @@ export function Story() {
       current = 0;
     let frame = 0;
     let mode: "idle" | "step" | "auto" = "idle";
+    let target = 0;
+    let pendingScroll: "return" | "pin" | null = null;
+    let lastWheel = -Infinity;
+    let accumulated = 0;
+    let wheelDirection = 0;
+    let wheelStepped = false;
+    const gestureGap = 180;
 
     function paint(value: number) {
       current = value;
@@ -274,6 +325,7 @@ export function Story() {
     function animate(to: number, auto = false) {
       stop();
       const from = current;
+      target = to;
       if (!auto) align(to);
       if (
         from === to ||
@@ -318,6 +370,24 @@ export function Story() {
     function syncScroll() {
       if (!stride) return;
       const offset = (window.scrollY - start) / stride;
+      // Some browsers only allow cancelling the first wheel event in a
+      // burst. Keep later native movement from seeking past the active cut.
+      if (
+        pendingScroll !== null &&
+        performance.now() - lastWheel < gestureGap
+      ) {
+        const returning = pendingScroll === "return";
+        pendingScroll = null;
+        if (returning && offset < last) {
+          align(last);
+          paint(last);
+          return;
+        }
+        if (!returning) {
+          align(mode === "step" ? target : chapterAt(current));
+          return;
+        }
+      }
       if (mode !== "idle" && offset >= -0.01 && offset <= last + 0.01) return;
       if (mode !== "idle") stop();
       paint(Math.round(clamp(offset / last) * last));
@@ -331,51 +401,83 @@ export function Story() {
       syncScroll();
     }
 
+    function storyEnabled() {
+      return (
+        stride > 0 &&
+        (window.visualViewport?.scale ?? 1) === 1 &&
+        !document.querySelector("dialog[open]")
+      );
+    }
     function canStep(direction: number) {
-      if (
-        !stride ||
-        window.scrollY < start - 1 ||
-        window.scrollY > start + last * stride + 1 ||
-        (window.visualViewport?.scale ?? 1) !== 1 ||
-        document.querySelector("dialog[open]")
-      )
-        return false;
-      const next = chapterAt(current) + direction;
-      return mode === "step" || (next >= 0 && next <= last);
+      return (
+        storyEnabled() &&
+        window.scrollY >= start - 1 &&
+        window.scrollY <= start + last * stride + 1 &&
+        (mode === "step" || (direction > 0 ? current < last : current > 0))
+      );
     }
     function step(direction: number) {
-      if (mode !== "step") animate(chapterAt(current) + direction);
+      if (mode !== "step")
+        animate(Math.max(0, Math.min(last, chapterAt(current) + direction)));
     }
 
-    // A trackpad can send a long tail of wheel events for one gesture.
-    let lastWheel = -Infinity,
-      accumulated = 0,
-      consumed = false;
     function wheel(event: WheelEvent) {
       if (
-        !event.cancelable ||
+        !event.deltaY ||
+        event.defaultPrevented ||
         event.ctrlKey ||
         event.shiftKey ||
-        Math.abs(event.deltaY) <= Math.abs(event.deltaX) ||
+        !storyEnabled() ||
         (event.target instanceof Element &&
           event.target.closest(".lp-links[data-open=true]"))
       )
         return;
       const direction = Math.sign(event.deltaY);
-      if (!canStep(direction)) return;
-      event.preventDefault();
-      if (
-        event.timeStamp - lastWheel > 180 ||
-        Math.sign(accumulated) !== direction
-      ) {
+      const now = performance.now();
+      const continuing =
+        now - lastWheel < gestureGap && direction === wheelDirection;
+      if (!continuing) {
         accumulated = 0;
-        consumed = false;
+        wheelStepped = false;
       }
-      lastWheel = event.timeStamp;
-      accumulated += event.deltaY;
-      if (consumed || (event.deltaMode === 0 && Math.abs(accumulated) < 12))
+      lastWheel = now;
+      wheelDirection = direction;
+      pendingScroll = null;
+      // Let the page move naturally below the story, but stop a large
+      // upward fling at the last scene instead of skipping several scenes.
+      if (window.scrollY > start + last * stride + 1) {
+        if (direction < 0) {
+          pendingScroll = "return";
+          wheelStepped = true;
+        }
         return;
-      consumed = true;
+      }
+      const delta = event.deltaMode === 0 ? Math.abs(event.deltaY) : 40;
+      const tail = wheelStepped && (reduced.matches || delta < 4);
+      if (!tail && !canStep(direction)) return;
+      // Even a predominantly horizontal trackpad event can move the page
+      // vertically. Capture it before deciding whether it warrants a step.
+      if (event.cancelable) event.preventDefault();
+      else pendingScroll = "pin";
+      if (tail || Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+
+      const reversing =
+        mode === "step" && Math.sign(target - current) !== direction;
+      if (mode === "step" && !reversing) {
+        accumulated = 0;
+        wheelStepped = true;
+        return;
+      }
+      // A held wheel can continue after each timed cut. Do not accumulate
+      // requests during the cut or turn a fading inertial tail into a step.
+      accumulated += delta;
+      if (accumulated < (reversing ? 32 : 12)) return;
+      accumulated = 0;
+      wheelStepped = true;
+      if (reversing) {
+        animate(direction < 0 ? Math.floor(current) : Math.ceil(current));
+        return;
+      }
       step(direction);
     }
 
@@ -406,9 +508,11 @@ export function Story() {
     }
 
     function onNavigate(event: MouseEvent) {
+      pendingScroll = null;
       if (event.target instanceof Element && event.target.closest("a")) stop();
     }
     function onKey(event: KeyboardEvent) {
+      pendingScroll = null;
       if (
         event.defaultPrevented ||
         event.ctrlKey ||

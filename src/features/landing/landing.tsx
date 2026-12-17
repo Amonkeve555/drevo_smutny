@@ -12,7 +12,7 @@ import "@fontsource-variable/caveat";
 
 const title = "Untangle | Máš práce nad hlavu?";
 const description =
-  "Ukaž nám, kde se ti práce zadrhává. Na jedné zakázce ti ukážeme, jak AI agenti pomůžou s poptávkou, skladem i nabídkou.";
+  "V Untangle pomáháme firmám zjednodušit procesy. Najdeme, kde se práce zadrhává, upravíme postupy a propojíme systémy. AI zapojíme tam, kde dává smysl.";
 const shareImage = {
   url: home + "untangle-share.jpg",
   width: 1200,
@@ -45,34 +45,34 @@ export const landingMetadata: Metadata = {
 const problems = [
   [
     "Pořád něco přepisujeme.",
-    "Údaje z e-mailu putují do tabulky, z tabulky do nabídky a odtud do objednávky. Agent může připravit položky rovnou z poptávky. Stačí je porovnat s původní zprávou a potvrdit.",
+    "Údaje z poptávky stačí zadat jednou. Propojíme formulář s nabídkou a objednávkou. Pokud ti každý zákazník píše jinak, může AI z e-mailu vyčíst položky a množství. Ty je jen zkontroluješ.",
   ],
   [
     "Kdo měl sakra odpovědět?",
-    "Poptávka přistane ve společné schránce. Agent ji přiřadí obchodníkovi, připraví odpověď a upozorní ho, když zpráva zůstane bez reakce. Odeslání potvrdí člověk.",
+    "Poptávku ve společné schránce viděli všichni. Zákazník pořád čeká. Někdy stačí domluvit, kdo si nové zprávy rozebírá, a u každé označit, kdo odpoví a do kdy.",
   ],
   [
     "Slibujeme zboží, které nemáme.",
-    "Před potvrzením termínu může agent porovnat nabídku se stavem skladu. U každé položky ukáže, co chybí, a připraví návrh nákupu pro kolegu, který o něm rozhodne.",
+    "Propojíme nabídky se skladem. Už při tvorbě nabídky uvidíš, kolik kusů je volných a kolik jich chybí. Termín zákazníkovi slíbíš, až ho ověříš s nákupem.",
   ],
   [
     "Kolik bude stát doprava? Zase to počítám od nuly.",
-    "Zákazník čeká na telefonu a ty hledáš ceník. Agent může podle adresy, nákladu a tvých sazeb navrhnout cenu dopravy. Než ji slíbíš, zkontroluješ výpočet.",
+    "Zákazník čeká na telefonu a ty hledáš ceník. Přidáme do nabídky kalkulačku, která z adresy, hmotnosti nákladu a tvých sazeb spočítá cenu dopravy rovnou při hovoru.",
   ],
 ];
 
 const steps = [
   [
-    "Sedneme si k jedné zakázce.",
-    "Spolu s kolegy projdeme cestu od prvního e-mailu až po expedici. Označíme, kde práce stojí a co se zadává dvakrát.",
+    "Ukážeš nám, jak to děláš.",
+    "S tebou a kolegy projdeme jeden běžný úkol od začátku do konce. Všimneme si, kde se čeká, co se přepisuje a který krok by šel vynechat.",
   ],
   [
-    "Necháme agenty zkusit rutinu.",
-    "Na smyšleném příkladu ukážeme, co agent přečte, co připraví a kdy se má raději zeptat.",
+    "Zkusíme to jednodušeji.",
+    "Někdy pomůže jasné rozdělení práce, jindy propojení dvou programů. Když ti čas zabírá třeba čtení stovek zpráv, vyzkoušíme, kolik práce ušetří AI.",
   ],
   [
     "Spočítáme, co se vyplatí.",
-    "Porovnáme čas a počet oprav u stejné zakázky před změnou a po ní. Teprve pak spolu vybereme další krok.",
+    "U stejného úkolu porovnáme čas a počet oprav před změnou a po ní. Společně pak rozhodneme, co má cenu zavést do běžného provozu.",
   ],
 ];
 export function Landing({
@@ -171,12 +171,13 @@ export function Landing({
             </h2>
             <p>
               Jsme Standa, Roman, Lukyn a Mára. Když nám řekneš, že faktury řeší
-              jen Jana, první schůzku chceme s Janou. Právě ona ví, proč každou
-              třetí musí přepsat ručně.
+              jen Jana, první schůzku chceme s Janou. Právě ona ví, proč u každé
+              třetí faktury hledá v e-mailech číslo zakázky.
             </p>
             <p>
-              Postavíme ukázku podle toho, jak tvoje firma funguje. Co smí agent
-              připravit a co musí vždycky schválit člověk, domluvíme spolu.
+              Třeba stačí přidat číslo zakázky do objednávky a domluvit se s
+              dodavatelem, že ho uvede i na faktuře. Jestli tím Janě ušetříme
+              celé pátrání, máme hotovo.
             </p>
           </div>
         </section>

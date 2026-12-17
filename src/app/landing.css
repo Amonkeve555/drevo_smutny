@@ -559,28 +559,29 @@ body:has(.lp) {
     radial-gradient(#ffffff16 0.8px, transparent 1px) 0 0/14px 14px;
 }
 .lp-flow > svg {
+  display: block;
   width: 100%;
   height: 100%;
   stroke: var(--orange);
-  stroke-width: 2.4;
+  stroke-width: 4;
+  stroke-linecap: round;
   fill: none;
   overflow: visible;
 }
-.lp-wire {
-  stroke-dasharray: 6 6;
+.lp-thread-edge {
+  stroke: var(--night);
+  stroke-width: 10;
 }
-.lp-stage[data-chapter="2"] .lp-wire {
-  animation: lp-send 3.15s linear 3;
-}
-@keyframes lp-send {
-  to {
-    stroke-dashoffset: -48;
-  }
+.lp-pulse {
+  stroke: var(--chalk);
+  stroke-width: 6;
+  stroke-dasharray: 6 110;
 }
 .lp-task,
-.lp-agent,
+.lp-field,
 .lp-hub,
-.lp-parcel,
+.lp-reader,
+.lp-manual,
 .lp-result {
   display: flex;
   align-items: center;
@@ -601,7 +602,7 @@ body:has(.lp) {
   line-height: 1.2;
 }
 .lp-task svg,
-.lp-parcel svg,
+.lp-reader svg,
 .lp-result svg {
   width: 4cqw;
   height: 4cqw;
@@ -616,7 +617,7 @@ body:has(.lp) {
 .lp-hub .untangle-wordmark {
   font-size: 4.65cqw;
 }
-.lp-agent {
+.lp-field {
   top: 75%;
   background: #242426;
   color: var(--chalk);
@@ -625,17 +626,38 @@ body:has(.lp) {
   border-radius: 1.4cqw;
   padding: 2cqw 0.3cqw;
 }
-.lp-agent span {
+.lp-field span {
   color: #ff945f;
   font-size: clamp(10px, 2.45cqw, 18px);
   font-weight: 650;
 }
-.lp-parcel {
-  width: 8cqw;
-  aspect-ratio: 1;
-  border-radius: 50%;
+.lp-manual,
+.lp-reader {
+  top: 45%;
+  white-space: nowrap;
+  width: auto;
+  padding: 1cqw 1.6cqw;
   box-shadow: none;
+}
+.lp-manual {
+  background: #2b2624;
+  color: var(--chalk);
+  border: 1px solid #76675f;
+}
+.lp-manual svg {
+  position: absolute;
+  width: 110%;
+  overflow: visible;
+  stroke: var(--orange);
+  stroke-linecap: round;
+  stroke-width: 4;
+  fill: none;
+}
+.lp-reader {
+  left: 16.6667%;
+  flex-direction: row;
   background: var(--orange);
+  border-radius: 100px;
 }
 .lp-result {
   left: 50%;
@@ -1089,9 +1111,12 @@ body:has(.lp) {
     padding: 0 var(--padding);
   }
   .lp-chapters {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.42fr 1.12fr 1fr;
     gap: 7px;
   }
   .lp-chapters button {
+    width: 100%;
     font-size: clamp(11px, 2.95vw, 14px);
     line-height: 1.1;
     min-height: 46px;
