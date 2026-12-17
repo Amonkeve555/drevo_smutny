@@ -382,3 +382,59 @@ test("company departure point and a different one for a single route", async ({
     "Výjezd této trasy: Blansko, Svitavská 5 (výchozí místo firmy)",
   );
 });
+test("driver mode on a phone: depart, deliver, confirm who took it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await page
+    .getByRole("button", { name: "Zařadit do plánu Petr Novák", exact: true })
+    .click();
+  await page.getByRole("button", { name: "+ Nová trasa" }).click();
+  const runStops = page.locator(".delivery-run-detail .delivery-stop");
+  const select = page.getByRole("combobox", { name: "Zařadit do trasy" });
+  await select.last().selectOption({ index: 1 });
+  await expect(runStops).toHaveCount(1);
+  await page.getByRole("button", { name: "+ Ruční zastávka" }).click();
+  await page.getByLabel("Co se veze nebo vyzvedává").fill("Vyzvednout palety");
+  await page.getByRole("combobox", { name: "Adresa" }).fill("Brno, Hájecká 12");
+  await page.getByLabel("Telefon").fill("+420 777 123 456");
+  await page.getByRole("button", { name: "Uložit zastávku" }).click();
+  await page.getByRole("link", { name: "Režim řidiče" }).click();
+  await expect(page.getByRole("heading", { name: /Trasa · / })).toBeVisible();
+  const stops = page.locator(".driver-mode-stop");
+  await expect(stops).toHaveCount(2);
+  await expect(page.getByText("Hotovo 0 z 2")).toBeVisible();
+  await expect(stops.first()).toHaveAttribute("aria-current", "step");
+  await expect(
+    stops.nth(1).getByRole("link", { name: "Zavolat +420 777 123 456" }),
+  ).toHaveAttribute("href", "tel:+420777123456");
+  await expect(
+    stops.first().getByRole("link", { name: "Navigovat ↗" }),
+  ).toHaveAttribute("href", /^https:\/\/mapy\.com\/fnc\/v1\/search\?/);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.getByRole("button", { name: /Naloženo, vyrážím \(1/ }).click();
+  await expect(page.locator(".delivery-notice")).toHaveText("Rozvoz zahájen.");
+  await stops.first().getByRole("button", { name: "Doručeno" }).click();
+  // The proof form opens right after delivery.
+  await stops.first().getByLabel("Převzal(a)").fill("Petr Novák");
+  await stops.first().getByRole("button", { name: "Uložit potvrzení" }).click();
+  await expect(stops.first()).toContainText("Převzal(a): Petr Novák");
+  await expect(stops.nth(1)).toHaveAttribute("aria-current", "step");
+  await stops.nth(1).getByRole("button", { name: "Hotovo" }).click();
+  await expect(page.getByText("Hotovo 2 z 2")).toBeVisible();
+  await expect(stops.nth(1).getByLabel("Převzal(a)")).toBeVisible();
+  await stops.nth(1).getByRole("button", { name: "Zrušit" }).click();
+  await expect(stops.nth(1)).toContainText("Chybí potvrzení");
+  if (process.env.DELIVERY_VISUAL_CAPTURE === "1")
+    await page.screenshot({
+      path: "tests/baseline/deliveries/driver-mode-390.png",
+      fullPage: true,
+      animations: "disabled",
+    });
+});

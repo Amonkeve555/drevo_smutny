@@ -16,6 +16,11 @@ Owner request (2026-12-17): plan deliveries per day and add stops that have no o
 - A run has optional `vehicleId`, `driver`, `driverPhone` (`run-crew`) and `loads` — kilograms per stop entered by hand (`run-load`, empty value clears). Products carry no weight yet, so loads are not computed from order lines.
 - The planner shows load vs. payload with a meter, warns when the load exceeds the payload, when stops lack a weight, and when the same vehicle is used by another route that day. Warnings never block saving.
 
+## Driver mode
+
+- `/deliveries?drive=<runId>` (button **Režim řidiče** on a route) is a phone-first view of one route for a signed-in team member: progress, the next stop highlighted, big **Navigovat** (Mapy.com search link) and **Zavolat** (`tel:`) buttons, **Naloženo, vyrážím** (dispatches the route's ready orders one by one, or one order), **Doručeno** for orders in transit and **Hotovo** for manual stops. Right after finishing a stop its proof form opens (who took it, note, photo from the phone camera).
+- It uses the existing commands (`delivery-dispatch`, `delivery-complete`, `stop-done`, `stop-proof`) with their checks: stock issue on dispatch, revision CAS, roles. Viewers see the route read-only. The driver needs an app account in the company (role Pracovník); there is no anonymous driver link.
+
 ## Departure point
 
 - `deliveryDepot` (company default, command `run-depot`) and optional `run.origin` (per route, command `run-origin`). Empty values or values equal to the fallback clear the field. The planner, driver sheet, Mapy.com measuring/sorting and the quote transport estimate use `runOrigin` / `companyDepot`; see docs/MAPY.md.
