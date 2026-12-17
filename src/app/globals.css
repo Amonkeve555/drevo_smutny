@@ -935,6 +935,9 @@ textarea:focus {
 }
 nav {
   overflow-y: auto;
+  /* Hover nudges items 3px right; keep that inside the nav so no scrollbars flash. */
+  overflow-x: hidden;
+  padding-right: 3px;
   min-height: 0;
 }
 @media (max-width: 700px) {
