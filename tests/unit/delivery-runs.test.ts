@@ -196,3 +196,80 @@ test("dated runs and manual stops survive a real database save and reload", asyn
     await db.close();
   }
 });
+
+test("vehicles, driver and loads: capacity warning, clash and cleanup", async () => {
+  const { runLoad, vehicleClash } =
+    await import("../../src/domain/delivery-runs");
+  const vehicle = {
+    id: "veh-1",
+    name: "Avia",
+    plate: "1B2 3456",
+    capacityKg: 1500,
+  };
+  let state = run(
+    normalizeCaseState(createDemoState()),
+    { kind: "vehicle-save", vehicle },
+    { kind: "run-create", runId: "run-a", date: "2026-12-18", name: "" },
+    { kind: "run-create", runId: "run-b", date: "2026-12-18", name: "" },
+    { kind: "run-assign", orderId: "demo-order-3", runId: "run-a" },
+    { kind: "stop-save", runId: "run-a", stop: manual },
+    {
+      kind: "run-crew",
+      runId: "run-a",
+      vehicleId: "veh-1",
+      driver: " Jan ",
+      driverPhone: "600",
+    },
+    {
+      kind: "run-crew",
+      runId: "run-b",
+      vehicleId: "veh-1",
+      driver: "",
+      driverPhone: "",
+    },
+    {
+      kind: "run-load",
+      runId: "run-a",
+      stopId: "demo-order-3",
+      value: "1200,5",
+    },
+    { kind: "run-load", runId: "run-a", stopId: "ms-1", value: "400" },
+  );
+  const a = state.deliveryRuns!.find((r) => r.id === "run-a")!;
+  assert.equal(a.driver, "Jan");
+  const load = runLoad(state, a);
+  assert.equal(load.kg, 1600.5);
+  assert.equal(load.over, true);
+  assert.equal(load.missing, 0);
+  assert.equal(vehicleClash(state, a).length, 1);
+  assert.throws(
+    () =>
+      run(state, {
+        kind: "run-load",
+        runId: "run-a",
+        stopId: "ms-1",
+        value: "-1",
+      }),
+    /hmotnost/i,
+  );
+  assert.throws(() =>
+    run(state, {
+      kind: "run-crew",
+      runId: "run-a",
+      vehicleId: "veh-x",
+      driver: "",
+      driverPhone: "",
+    }),
+  );
+  // Clearing a load, removing a stop and removing the vehicle clean up references.
+  state = run(
+    state,
+    { kind: "run-load", runId: "run-a", stopId: "ms-1", value: "" },
+    { kind: "stop-remove", stopId: "ms-1" },
+    { kind: "vehicle-remove", vehicleId: "veh-1" },
+  );
+  const after = state.deliveryRuns!.find((r) => r.id === "run-a")!;
+  assert.deepEqual(after.loads, { "demo-order-3": 1200.5 });
+  assert.equal(after.vehicleId, null);
+  assert.deepEqual(state.vehicles, []);
+});

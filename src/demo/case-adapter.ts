@@ -163,16 +163,25 @@ export function pruneDeliveryRuns(state: DemoState) {
   if (!state.deliveryRuns) return state;
   const manual = new Set((state.manualStops ?? []).map((stop) => stop.id));
   const planned = new Set(state.routeOrderIds ?? []);
-  state.deliveryRuns = state.deliveryRuns.map((run) => ({
-    ...run,
-    stops: run.stops.filter(
-      (id) =>
-        manual.has(id) ||
-        planned.has(id) ||
-        state.orders.some(
-          (order) => order.id === id && order.status === "Dokončeno",
-        ),
-    ),
-  }));
+  const vehicles = new Set((state.vehicles ?? []).map((vehicle) => vehicle.id));
+  state.deliveryRuns = state.deliveryRuns.map((source) => {
+    const run = {
+      ...source,
+      stops: source.stops.filter(
+        (id) =>
+          manual.has(id) ||
+          planned.has(id) ||
+          state.orders.some(
+            (order) => order.id === id && order.status === "Dokončeno",
+          ),
+      ),
+    };
+    if (run.loads)
+      run.loads = Object.fromEntries(
+        Object.entries(run.loads).filter(([id]) => run.stops.includes(id)),
+      );
+    if (run.vehicleId && !vehicles.has(run.vehicleId)) run.vehicleId = null;
+    return run;
+  });
   return state;
 }

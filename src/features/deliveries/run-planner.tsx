@@ -13,6 +13,7 @@ import {
   type DeliveryRun,
 } from "@/domain/delivery-runs";
 import { StopCard } from "./stop-card";
+import { LoadInput, RunCrew, VehicleManager } from "./run-crew";
 import { DistanceForm } from "./distance-form";
 import { ManualStopCard, ManualStopForm, emptyManualStop } from "./manual-stop";
 
@@ -171,6 +172,11 @@ export function RunPlanner({
           onDeleted={() => onRunId(null)}
         />
       )}
+      <VehicleManager
+        vehicles={state.vehicles ?? []}
+        blocked={blocked}
+        onRun={onRun}
+      />
       {(upcoming.length > 0 || history.length > 0) && (
         <div className="delivery-run-lists">
           {upcoming.length > 0 && (
@@ -385,6 +391,7 @@ function RunDetail({
             </>
           )}
         </div>
+        <RunCrew state={state} run={run} blocked={blocked} onRun={onRun} />
         {movingLocked && (
           <p className="delivery-warning">
             Probíhá rozvoz. Pořadí teď nelze měnit.
@@ -403,15 +410,23 @@ function RunDetail({
               onRun={onRun}
               onMove={move}
               extra={
-                stop.order.status === "Připraveno" && (
-                  <RunMove
-                    orderId={stop.id}
-                    runs={otherRuns}
-                    all={runs}
+                <>
+                  {stop.order.status === "Připraveno" && (
+                    <RunMove
+                      orderId={stop.id}
+                      runs={otherRuns}
+                      all={runs}
+                      blocked={blocked}
+                      onRun={onRun}
+                    />
+                  )}
+                  <LoadInput
+                    run={run}
+                    stopId={stop.id}
                     blocked={blocked}
                     onRun={onRun}
                   />
-                )
+                </>
               }
             />
           ) : (
@@ -429,6 +444,14 @@ function RunDetail({
               }
               onRemove={() =>
                 void onRun({ kind: "stop-remove", stopId: stop.id })
+              }
+              extra={
+                <LoadInput
+                  run={run}
+                  stopId={stop.id}
+                  blocked={blocked}
+                  onRun={onRun}
+                />
               }
             />
           ),
