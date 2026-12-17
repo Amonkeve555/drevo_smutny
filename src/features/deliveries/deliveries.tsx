@@ -183,6 +183,7 @@ export function Deliveries() {
           draft={distance}
           busy={busy}
           error={!!repository.error || repository.readOnly}
+          places={stops.map((row) => row.order.place)}
           onChange={setDistance}
           onSave={() =>
             run({

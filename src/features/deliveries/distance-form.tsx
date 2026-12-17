@@ -2,6 +2,7 @@
 import { Button, Card } from "@/components/ui";
 import { formatMoney } from "@/domain/dashboard";
 import { deliveryTotals, parseDistance } from "@/domain/deliveries";
+import { MapyRoute } from "./mapy-route";
 export function DistanceForm({
   km,
   draft,
@@ -10,6 +11,7 @@ export function DistanceForm({
   onChange,
   onSave,
   onReset,
+  places,
 }: {
   km: number;
   draft: string | null;
@@ -18,6 +20,8 @@ export function DistanceForm({
   onChange(value: string): void;
   onSave(): void;
   onReset(): void;
+  /** Delivery addresses of the planned stops, in route order. */
+  places: string[];
 }) {
   let preview = km,
     invalid = false;
@@ -34,7 +38,7 @@ export function DistanceForm({
       <h3>Vzdálenost a cena dopravy</h3>
       <p className="delivery-muted">
         Výchozí místo: <strong>Sivice</strong>. Kilometry celé trasy zadejte
-        ručně; nepočítají se z adres ani počtu zastávek.
+        ručně, nebo je spočítejte přes Mapy.com.
       </p>
       <form
         onSubmit={(event) => {
@@ -97,13 +101,7 @@ export function DistanceForm({
         Ukázková sazba 20 Kč/km a DPH 21 %. Cena této trasy je samostatný odhad
         a nepropisuje se do schválených kalkulací.
       </p>
-      <div className="delivery-offline">
-        <strong>Mapy.com není připojeno</strong>
-        <p>
-          Bez mapy, geokódování a automatické optimalizace. Pořadí zastávek
-          určujete ručně.
-        </p>
-      </div>
+      <MapyRoute places={places} disabled={busy || error} onUse={onChange} />
     </Card>
   );
 }
