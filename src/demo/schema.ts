@@ -188,6 +188,30 @@ function assignChatIds(turns: z.infer<typeof assistantTurnSchema>[]) {
     return { ...turn, id };
   });
 }
+const stopId = z.string().regex(/^[a-zA-Z0-9_-]{1,120}$/);
+/** A dated delivery route; stops are order IDs or manual stop IDs, in driving order. */
+export const deliveryRunSchema = z
+  .object({
+    id: z.string().regex(/^run-[a-zA-Z0-9_-]{1,100}$/),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    name: z.string().max(60),
+    km: nonnegative,
+    stops: z.array(stopId).max(100),
+  })
+  .strict();
+/** A stop without an order: a drop-off, a pickup or another errand. */
+export const manualStopSchema = z
+  .object({
+    id: z.string().regex(/^ms-[a-zA-Z0-9_-]{1,100}$/),
+    kind: z.enum(["delivery", "pickup", "other"]),
+    title: z.string().trim().min(1).max(120),
+    place: z.string().trim().min(1).max(200),
+    contact: z.string().max(120),
+    phone: z.string().max(40),
+    note: z.string().max(500),
+    done: z.boolean(),
+  })
+  .strict();
 export const demoSchema = z
   .object({
     mailboxes: z.array(mailboxSchema).optional(),
@@ -244,9 +268,21 @@ export const demoSchema = z
       .optional(),
     chat: z.array(assistantTurnSchema),
     quotes: z.array(quote),
+    deliveryRuns: z.array(deliveryRunSchema).max(300).optional(),
+    manualStops: z.array(manualStopSchema).max(1000).optional(),
   })
   .passthrough()
   .superRefine((state, ctx) => {
+    const runIds = (state.deliveryRuns ?? []).map((run) => run.id),
+      runStops = (state.deliveryRuns ?? []).flatMap((run) => run.stops),
+      manualIds = (state.manualStops ?? []).map((stop) => stop.id);
+    if (
+      new Set(runIds).size !== runIds.length ||
+      new Set(runStops).size !== runStops.length ||
+      new Set(manualIds).size !== manualIds.length ||
+      manualIds.some((id) => !runStops.includes(id))
+    )
+      ctx.addIssue({ code: "custom", message: "Invalid delivery runs" });
     if (state.stock.length === 0 || state.products?.length === 0) {
       if (
         state.stock.length !== 0 ||

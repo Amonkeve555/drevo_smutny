@@ -354,6 +354,8 @@ test("delivery commands persist distance and standalone completion; conflicts re
   await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
   await page.getByRole("button", { name: "Přihlásit se" }).click();
   await page.goto("/deliveries");
+  await page.getByRole("button", { name: "+ Nová trasa" }).click();
+  await expect(page.locator(".delivery-run-tab")).toHaveCount(1);
   await page.getByLabel("Vzdálenost trasy (km)").fill("17,5");
   await page
     .getByRole("button", { name: "Uložit vzdálenost", exact: true })

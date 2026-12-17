@@ -56,6 +56,8 @@ for (const [width, height] of [
       await expect(page).toHaveScreenshot(["deliveries", `${width}.png`], {
         fullPage: true,
       });
+    await page.getByRole("button", { name: "+ Nová trasa" }).click();
+    await expect(page.locator(".delivery-run-tab")).toHaveCount(1);
     await page.getByLabel("Vzdálenost trasy (km)").focus();
     await page.keyboard.press("ControlOrMeta+A");
     await page.keyboard.type("12,5");
@@ -80,14 +82,22 @@ test("add/reorder stops, dispatch and delivery stay consistent with case, dashbo
   await page
     .getByRole("button", { name: "Zařadit do plánu Petr Novák", exact: true })
     .click();
-  await expect(page.locator(".delivery-stop")).toHaveCount(3);
+  await expect(page.locator(".delivery-plan .delivery-stop")).toHaveCount(3);
+  await page.getByRole("button", { name: "+ Nová trasa" }).click();
+  const runStops = page.locator(".delivery-run-detail .delivery-stop");
+  for (let count = 1; count <= 3; count++) {
+    await page
+      .getByRole("combobox", { name: "Zařadit do trasy" })
+      .first()
+      .selectOption({ index: 1 });
+    await expect(runStops).toHaveCount(count);
+  }
+  await expect(page.locator(".delivery-plan .delivery-stop")).toHaveCount(0);
   await page
     .getByRole("button", { name: "Posunout zastávku 1 dolů", exact: true })
     .click();
-  await expect(page.locator(".delivery-stop").first()).toContainText(
-    "Pozořice",
-  );
-  const stop = page.locator(".delivery-stop").filter({
+  await expect(runStops.first()).toContainText("Pozořice");
+  const stop = runStops.filter({
     has: page.getByRole("link", { name: "Zakázka N-1001 ↗", exact: true }),
   });
   await stop
@@ -99,7 +109,9 @@ test("add/reorder stops, dispatch and delivery stay consistent with case, dashbo
   await stop
     .getByRole("button", { name: "Potvrdit doručení (demo)", exact: true })
     .click();
-  await expect(page.locator(".delivery-stop")).toHaveCount(2);
+  // The delivered stop stays in its route as history.
+  await expect(stop).toContainText("Dokončeno");
+  await expect(runStops).toHaveCount(3);
   await page.reload();
   const state = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("businessHubV08Demo")!),
@@ -175,6 +187,10 @@ test("empty plan, invalid distance and failed saves retain drafts and block depe
   await expect(
     page.getByRole("heading", { name: "Plán je zatím prázdný" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "+ Nová trasa" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Trasa je prázdná" }),
+  ).toBeVisible();
   await page.getByLabel("Vzdálenost trasy (km)").fill("-1");
   await expect(
     page.getByRole("button", { name: "Uložit vzdálenost", exact: true }),
@@ -193,7 +209,9 @@ test("empty plan, invalid distance and failed saves retain drafts and block depe
   await expect(page.locator(".delivery-notice")).toBeEmpty();
   expect(
     await page.evaluate(
-      () => JSON.parse(localStorage.getItem("businessHubV08Demo")!).km,
+      () =>
+        JSON.parse(localStorage.getItem("businessHubV08Demo")!).deliveryRuns[0]
+          .km,
     ),
-  ).toBe(42);
+  ).toBe(0);
 });

@@ -11,7 +11,12 @@ import {
   type DeliveryCommand,
 } from "@/domain/deliveries";
 import { StopCard } from "./stop-card";
-import { DistanceForm } from "./distance-form";
+import { RunMove, RunPlanner } from "./run-planner";
+import {
+  pragueDate,
+  runOfStop,
+  unscheduledOrderIds,
+} from "@/domain/delivery-runs";
 export function Deliveries() {
   const repository = useDemoRepository(),
     params = useSearchParams();
@@ -21,11 +26,15 @@ export function Deliveries() {
     [busy, setBusy] = useState(false);
   const [error, setError] = useState(""),
     [notice, setNotice] = useState("");
+  const [day, setDay] = useState(pragueDate),
+    [runId, setRunId] = useState<string | null>(null);
   const state = normalizeCaseState(repository.state),
-    rows = deliveryRows(state),
-    route = state.routeOrderIds!;
-  const stops = route.map((id) => rows.find((row) => row.id === id)!);
-  const movingLocked = stops.some((row) => row.order.status === "V rozvozu");
+    rows = deliveryRows(state);
+  const unscheduled = unscheduledOrderIds(state);
+  const stops = unscheduled.map((id) => rows.find((row) => row.id === id)!);
+  const futureRuns = (state.deliveryRuns ?? []).filter(
+    (run) => run.date >= pragueDate(),
+  );
   const blocked =
     busy || !!repository.error || repository.readOnly || distance !== null;
   useEffect(() => {
@@ -61,19 +70,15 @@ export function Deliveries() {
             ? "Rozvoz zahájen pouze v demo režimu."
             : "Plán rozvozu uložen.",
       );
-      if (command.kind === "delivery-distance") setDistance(null);
+      if (
+        command.kind === "delivery-distance" ||
+        command.kind === "run-distance"
+      )
+        setDistance(null);
       return true;
     } finally {
       setBusy(false);
     }
-  };
-  const move = (index: number, direction: number) => {
-    const next = [...route];
-    [next[index], next[index + direction]] = [
-      next[index + direction],
-      next[index],
-    ];
-    void run({ kind: "delivery-reorder", orderIds: next, expected: route });
   };
   const needle = query.trim().toLocaleLowerCase("cs");
   const visible = rows.filter(
@@ -100,7 +105,7 @@ export function Deliveries() {
       </div>
       <div className="delivery-metrics">
         {[
-          ["V plánu", stops.length],
+          ["V plánu", (state.routeOrderIds ?? []).length],
           [
             "K zařazení",
             rows.filter((row) => row.canPlan && !row.planned).length,
@@ -136,67 +141,78 @@ export function Deliveries() {
           úpravách zastávek.
         </p>
       )}
-      <div className="delivery-layout">
-        <Card className="delivery-plan">
-          <div className="delivery-heading">
-            <div>
-              <div className="eyebrow">ROZVOZOVÝ PLÁN</div>
-              <h3>Zastávky a pořadí</h3>
-            </div>
-            <span className="delivery-muted">Výjezd: Sivice</span>
+      <RunPlanner
+        state={state}
+        rows={rows}
+        busy={busy}
+        blocked={blocked}
+        error={!!repository.error || repository.readOnly}
+        distance={distance}
+        selectedOrder={params.get("order")}
+        day={day}
+        runId={runId}
+        onDay={(next) => {
+          setDay(next);
+          setRunId(null);
+        }}
+        onRunId={setRunId}
+        onDistance={setDistance}
+        onRun={run}
+      />
+      <Card className="delivery-plan">
+        <div className="delivery-heading">
+          <div>
+            <div className="eyebrow">ZÁSOBNÍK</div>
+            <h3>Zastávky bez termínu</h3>
           </div>
-          <p className="delivery-muted">
-            Zastávky řaďte šipkami. Zahájení i doručení potvrzujete pro každou
-            zakázku zvlášť.
-          </p>
-          {movingLocked && (
-            <p className="delivery-warning">
-              Probíhá rozvoz. Pořadí teď nelze měnit a rozváženou zastávku nelze
-              odebrat.
+          <span className="delivery-muted">Výjezd: Sivice</span>
+        </div>
+        <p className="delivery-muted">
+          Zakázky zařazené do plánu, které ještě nemají trasu. Zařaďte je do
+          trasy konkrétního dne.
+        </p>
+        {stops.map((row, index) => (
+          <StopCard
+            key={row.id}
+            row={row}
+            index={index}
+            count={stops.length}
+            blocked={blocked}
+            movingLocked={false}
+            selected={params.get("order") === row.id}
+            onRun={run}
+            extra={
+              futureRuns.length > 0 ? (
+                <RunMove
+                  unscheduled
+                  orderId={row.id}
+                  runs={futureRuns}
+                  all={state.deliveryRuns ?? []}
+                  blocked={blocked}
+                  onRun={run}
+                />
+              ) : (
+                <span className="delivery-muted">
+                  Nejdřív založte trasu na některý den.
+                </span>
+              )
+            }
+          />
+        ))}
+        {!stops.length && (
+          <div className="delivery-empty">
+            <h4>
+              {(state.routeOrderIds ?? []).length
+                ? "Všechny naplánované zakázky mají trasu"
+                : "Plán je zatím prázdný"}
+            </h4>
+            <p>
+              Další zakázku přidáte v přehledu níže tlačítkem „Zařadit do
+              plánu“.
             </p>
-          )}
-          {stops.map((row, index) => (
-            <StopCard
-              key={row.id}
-              row={row}
-              index={index}
-              count={stops.length}
-              blocked={blocked}
-              movingLocked={movingLocked}
-              selected={params.get("order") === row.id}
-              onRun={run}
-              onMove={move}
-            />
-          ))}
-          {!stops.length && (
-            <div className="delivery-empty">
-              <h4>Plán je zatím prázdný</h4>
-              <p>
-                Vyberte připravenou zakázku v přehledu níže a přidejte ji do
-                plánu.
-              </p>
-            </div>
-          )}
-        </Card>
-        <DistanceForm
-          km={state.km}
-          draft={distance}
-          busy={busy}
-          error={!!repository.error || repository.readOnly}
-          places={stops.map((row) => row.order.place)}
-          onChange={setDistance}
-          onSave={() =>
-            run({
-              kind: "delivery-distance",
-              value: distance ?? String(state.km),
-            })
-          }
-          onReset={() => {
-            setDistance(null);
-            setError("");
-          }}
-        />
-      </div>
+          </div>
+        )}
+      </Card>
       <Card className="delivery-orders">
         <div className="delivery-heading">
           <div>
@@ -285,7 +301,12 @@ export function Deliveries() {
                   <td>
                     {row.planned ? (
                       <span className="delivery-planned">
-                        V plánu · {route.indexOf(row.id) + 1}.
+                        {(() => {
+                          const trip = runOfStop(state, row.id);
+                          return trip
+                            ? `Trasa ${new Date(`${trip.date}T12:00:00Z`).toLocaleDateString("cs-CZ", { day: "numeric", month: "numeric", timeZone: "UTC" })}`
+                            : "V plánu · bez termínu";
+                        })()}
                       </span>
                     ) : row.order.status === "Dokončeno" ? (
                       <span className="delivery-muted">Doručeno</span>

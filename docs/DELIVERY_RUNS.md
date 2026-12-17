@@ -1,0 +1,21 @@
+# Dated delivery routes and manual stops — 2026-12-17
+
+Owner request (2026-12-17): plan deliveries per day and add stops that have no order.
+
+## Model
+
+- `deliveryRuns[]` — `{ id: "run-…", date: "YYYY-MM-DD", name, km, stops[] }`. `stops` are order IDs or manual stop IDs in driving order (max 100). Several runs per day are allowed.
+- `manualStops[]` — `{ id: "ms-…", kind: delivery | pickup | other, title, place, contact, phone, note, done }`. Every manual stop belongs to exactly one run.
+- `routeOrderIds` stays the canonical set of planned orders (unchanged rules for add/remove/dispatch/complete, case links, dashboard). Planned orders that are in no run are shown as **Zastávky bez termínu**.
+- `pruneDeliveryRuns` (case adapter + after every delivery command) removes orders that left the plan from their run; delivered orders (`Dokončeno`) stay in their run as history. Re-planning an order puts it back among unscheduled stops, not into the old run.
+- Per-run kilometers replace the single workspace distance in the UI. The legacy `km` field and its normalized `bh_delivery_plans` row are kept for compatibility but no longer edited.
+
+## Commands (`POST /api/deliveries`, same CAS/session checks)
+
+`run-create` (client-generated id, idempotent), `run-update` (name/date), `run-delete` (blocked with orders in transit or delivered; orders return to unscheduled, manual stops are deleted), `run-assign` (order into a run or back to unscheduled; not while in transit), `run-reorder` (exact same set + expected list; blocked during transit), `run-distance`, `stop-save` (create/edit; done stops are locked), `stop-remove` (not done stops), `stop-done`.
+
+## Persistence and limits
+
+Both arrays live in the workspace's residual JSON (`bh_demo_snapshots.state`), which every writer already stores; no migration is needed. This is deliberate MVP debt: runs and manual stops are not normalized tables, have no FK from run stops to orders (dangling ids are pruned on the next command) and no separate audit beyond the workspace save audit. Mapy.com route measuring works per run with order and manual stop addresses.
+
+Tests: `tests/unit/delivery-runs.test.ts` (domain rules + save/reload through the real migrations in PGlite), `tests/e2e/deliveries.spec.ts`.

@@ -278,7 +278,7 @@ export class CloudStore {
                     ? "/api/catalog"
                     : demoCommand.kind.startsWith("purchase-")
                       ? "/api/purchases"
-                      : demoCommand.kind.startsWith("delivery-")
+                      : /^(delivery|run|stop)-/.test(demoCommand.kind)
                         ? "/api/deliveries"
                         : demoCommand.kind.startsWith("order-")
                           ? "/api/orders"
