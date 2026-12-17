@@ -931,18 +931,6 @@
 .workspace-root .inbox-list-heading h2 {
   margin-right: auto;
 }
-.workspace-root .mail-row-check {
-  position: absolute;
-  left: 10px;
-  top: 19px;
-  z-index: 1;
-}
-.workspace-root .mail-list-row .mail-list-item {
-  padding-left: 40px;
-}
-.workspace-root .mail-list-row.checked .mail-list-item {
-  border-color: var(--accent-line);
-}
 .workspace-root .mail-filters,
 .workspace-root .mail-bulk-bar {
   display: flex;
@@ -1025,9 +1013,6 @@
   outline-offset: 1px;
 }
 /* Badges sit at the bottom of the row, so the hover icons at the top never cover them. */
-.workspace-root .mail-list-row .mail-list-top {
-  padding-right: 150px;
-}
 .workspace-root .mail-list-row .mail-list-top strong {
   min-width: 0;
   overflow: hidden;
@@ -1157,4 +1142,90 @@
   background-repeat: no-repeat;
   background-position: right 10px center;
   background-size: 12px;
+}
+/* Each message is one card: a fixed action bar on top (tick box + icons), the preview below,
+   so icons never cover the text. */
+.workspace-root .mail-list-row {
+  margin: 3px 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+}
+.workspace-root .mail-list-row:hover {
+  background: var(--surface-soft);
+}
+.workspace-root .mail-list-row.unread {
+  background: #fff3ea;
+}
+.workspace-root .mail-list-row.unread:hover {
+  background: var(--accent-soft);
+}
+.workspace-root .mail-list-row:has(.mail-list-item.selected) {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+.workspace-root .mail-list-row.checked {
+  border-color: var(--accent-line);
+}
+.workspace-root .mail-list-row .mail-list-item,
+.workspace-root .mail-list-row.unread .mail-list-item,
+.workspace-root .mail-list-row .mail-list-item.selected,
+.workspace-root .mail-list-row .mail-list-item:hover {
+  margin: 0;
+  padding: 4px 13px 14px;
+  border: 0;
+  background: transparent;
+  min-width: 0;
+}
+.workspace-root .mail-list-row .mail-list-subject,
+.workspace-root .mail-list-row .mail-list-top strong {
+  overflow-wrap: anywhere;
+}
+.workspace-root .mail-row-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 0 9px;
+}
+.workspace-root .mail-row-bar .mail-row-actions,
+.workspace-root .mail-list-row:hover .mail-row-actions {
+  position: static;
+  opacity: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: 2px;
+}
+.workspace-root .mail-row-bar .mail-icon-button {
+  width: 28px;
+  height: 28px;
+}
+.workspace-root .mail-priority-short {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+}
+.workspace-root .mail-priority-short.normal {
+  background: var(--accent-line);
+  color: var(--ink);
+}
+.workspace-root .mail-priority-short.low {
+  background: var(--line);
+  color: var(--ink);
+}
+.workspace-root .mail-row-bar .mail-icon-button:has(.mail-priority-short) {
+  width: auto;
+  padding: 0 2px;
+}
+/* The priority menu opens to the right from the left-hand bar. */
+.workspace-root .mail-row-bar .mail-priority-options {
+  left: 0;
+  right: auto;
 }

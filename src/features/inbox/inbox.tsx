@@ -32,10 +32,8 @@ import {
   isRealMail,
   filterMails,
   isUnread,
-  mailPriority,
   markMailRead,
   type MailFilters,
-  priorityLabels,
   senderParts,
   setMailInquiry,
   todoMails,
@@ -403,18 +401,58 @@ export function Inbox() {
                   key={mail.id}
                   className={`mail-list-row${isUnread(mail) ? " unread" : ""}${checked.has(mail.id) ? " checked" : ""}`}
                 >
-                  <label className="mail-check mail-row-check">
-                    <input
-                      type="checkbox"
-                      aria-label={`Vybrat: ${mail.subject}`}
-                      checked={checked.has(mail.id)}
-                      onChange={(event) => {
-                        const on = event.target.checked;
-                        toggleChecked(mail.id, on);
+                  <div className="mail-row-bar">
+                    <label className="mail-check mail-row-check">
+                      <input
+                        type="checkbox"
+                        aria-label={`Vybrat: ${mail.subject}`}
+                        checked={checked.has(mail.id)}
+                        onChange={(event) => {
+                          const on = event.target.checked;
+                          toggleChecked(mail.id, on);
+                        }}
+                      />
+                      <span aria-hidden="true" />
+                    </label>
+                    <MailListActions
+                      mail={mail}
+                      conversationSize={threadSize(mail)}
+                      onResult={(result) => {
+                        if (result.error)
+                          setHidden((previous) => {
+                            const next = new Set(previous);
+                            next.delete(mail.id);
+                            for (const item of mailThread(
+                              repository.state,
+                              mail.id,
+                            ))
+                              next.delete(item.id);
+                            return next;
+                          });
+                        setListError(
+                          result.error
+                            ? `„${mail.subject}“: ${result.error}`
+                            : "",
+                        );
+                        setError(result.error ?? "");
+                        setNotice(result.notice ?? "");
                       }}
+                      onDeleteStart={(conversation) => {
+                        setHidden((previous) => {
+                          const next = new Set(previous).add(mail.id);
+                          if (conversation)
+                            for (const item of mailThread(
+                              repository.state,
+                              mail.id,
+                            ))
+                              next.add(item.id);
+                          return next;
+                        });
+                        if (selected?.id === mail.id) navigate();
+                      }}
+                      onDeleted={() => {}}
                     />
-                    <span aria-hidden="true" />
-                  </label>
+                  </div>
                   <button
                     className={`mail-list-item${selected?.id === mail.id ? " selected" : ""}${isUnread(mail) ? " unread" : ""}`}
                     aria-pressed={selected?.id === mail.id}
@@ -450,13 +488,6 @@ export function Inbox() {
                         {recipient(mail)}
                       </span>
                       <span className="mail-list-badges">
-                        {mailPriority(mail) && (
-                          <span
-                            className={`mail-priority ${mailPriority(mail)}`}
-                          >
-                            {priorityLabels[mailPriority(mail)!]}
-                          </span>
-                        )}
                         {isRealMail(mail) ? (
                           mail.sent ? (
                             <span className="mail-state approved">
@@ -477,44 +508,6 @@ export function Inbox() {
                       </span>
                     </span>
                   </button>
-                  <MailListActions
-                    mail={mail}
-                    conversationSize={threadSize(mail)}
-                    onResult={(result) => {
-                      if (result.error)
-                        setHidden((previous) => {
-                          const next = new Set(previous);
-                          next.delete(mail.id);
-                          for (const item of mailThread(
-                            repository.state,
-                            mail.id,
-                          ))
-                            next.delete(item.id);
-                          return next;
-                        });
-                      setListError(
-                        result.error
-                          ? `„${mail.subject}“: ${result.error}`
-                          : "",
-                      );
-                      setError(result.error ?? "");
-                      setNotice(result.notice ?? "");
-                    }}
-                    onDeleteStart={(conversation) => {
-                      setHidden((previous) => {
-                        const next = new Set(previous).add(mail.id);
-                        if (conversation)
-                          for (const item of mailThread(
-                            repository.state,
-                            mail.id,
-                          ))
-                            next.add(item.id);
-                        return next;
-                      });
-                      if (selected?.id === mail.id) navigate();
-                    }}
-                    onDeleted={() => {}}
-                  />
                 </li>
               ))}
             </ul>
