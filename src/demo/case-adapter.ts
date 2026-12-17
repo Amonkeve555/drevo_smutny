@@ -183,5 +183,16 @@ export function pruneDeliveryRuns(state: DemoState) {
     if (run.vehicleId && !vehicles.has(run.vehicleId)) run.vehicleId = null;
     return run;
   });
+  if (state.deliveryProofs) {
+    // A proof belongs to a finished stop; it goes when the stop is reopened or removed.
+    const done = (id: string) =>
+      (state.manualStops ?? []).some((stop) => stop.id === id && stop.done) ||
+      state.orders.some(
+        (order) => order.id === id && order.status === "Dokončeno",
+      );
+    state.deliveryProofs = Object.fromEntries(
+      Object.entries(state.deliveryProofs).filter(([id]) => done(id)),
+    );
+  }
   return state;
 }

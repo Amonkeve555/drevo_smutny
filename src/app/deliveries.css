@@ -841,6 +841,59 @@
   display: none;
 }
 
+.delivery-proof {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+.delivery-proof p {
+  margin: 0 0 8px;
+}
+.delivery-proof-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+.delivery-proof-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+.delivery-note-goods {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--paper);
+}
+.delivery-note-goods th,
+.delivery-note-goods td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.delivery-note-goods td:last-child,
+.delivery-note-goods th:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.delivery-note-proof p {
+  margin: 0 0 8px;
+}
+.delivery-note-sign {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1.5fr;
+  gap: 12px;
+  margin-top: 12px;
+}
+.delivery-note-sign span {
+  padding-top: 28px;
+  border-bottom: 1px solid var(--muted);
+  font-size: 0.8rem;
+}
+
 @media print {
   body:has(.driver-sheet) aside,
   body:has(.driver-sheet) .topbar,
@@ -880,5 +933,10 @@
     padding-top: 22px;
     border-bottom: 1px solid #555;
     font-size: 0.8rem;
+  }
+}
+@media (max-width: 600px) {
+  .delivery-note-sign {
+    grid-template-columns: 1fr;
   }
 }

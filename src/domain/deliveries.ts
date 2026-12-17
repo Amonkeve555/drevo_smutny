@@ -112,7 +112,7 @@ function applyDeliveryChange(
   now: string,
 ): DemoState {
   const command = deliveryCommandSchema.parse(input);
-  if (isRunCommand(command)) return applyRunCommand(source, command);
+  if (isRunCommand(command)) return applyRunCommand(source, command, now);
   const state = normalizeCaseState(source);
   if (command.kind === "delivery-distance") {
     state.km = parseDistance(command.value);

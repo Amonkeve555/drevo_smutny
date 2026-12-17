@@ -29,6 +29,7 @@ export type SheetStop = {
   kg: number | null;
   done: boolean;
   navigateUrl: string;
+  proof: NonNullable<DemoState["deliveryProofs"]>[string] | null;
 };
 
 /** Mapy.com search link for one address; opens the app on a phone. */
@@ -39,6 +40,18 @@ export const mapySearchUrl = (place: string) =>
 export function telHref(phone: string) {
   const compact = phone.replace(/[^\d+]/g, "");
   return /\d{3,}/.test(compact) ? `tel:${compact}` : null;
+}
+
+function orderGoods(state: DemoState, quoteId: string | undefined) {
+  const quote = state.quotes.find((quote) => quote.id === quoteId);
+  return (quote?.lines ?? []).flatMap((line) => {
+    try {
+      const product = lineProduct(line, state);
+      return [{ name: product.name, qty: line.qty, unit: product.unit }];
+    } catch {
+      return [];
+    }
+  });
 }
 
 /** Everything a driver needs for one dated route, in driving order. */
@@ -64,17 +77,9 @@ export function driverSheet(source: DemoState, runId: string) {
         kg,
         done: stop.stop.done,
         navigateUrl: mapySearchUrl(stop.stop.place),
+        proof: state.deliveryProofs?.[stop.id] ?? null,
       };
     const order = stop.order;
-    const quote = state.quotes.find((quote) => quote.id === order.quoteId);
-    const goods = (quote?.lines ?? []).flatMap((line) => {
-      try {
-        const product = lineProduct(line, state);
-        return [{ name: product.name, qty: line.qty, unit: product.unit }];
-      } catch {
-        return [];
-      }
-    });
     return {
       id: stop.id,
       kind: "Zakázka",
@@ -84,10 +89,11 @@ export function driverSheet(source: DemoState, runId: string) {
       phone: "",
       note: order.name,
       reference: [order.number, order.quoteId].filter(Boolean).join(" · "),
-      goods,
+      goods: orderGoods(state, order.quoteId),
       kg,
       done: order.status === "Dokončeno",
       navigateUrl: mapySearchUrl(order.place),
+      proof: state.deliveryProofs?.[stop.id] ?? null,
     };
   });
   return {
@@ -105,3 +111,27 @@ export function driverSheet(source: DemoState, runId: string) {
   };
 }
 export type DriverSheet = NonNullable<ReturnType<typeof driverSheet>>;
+
+/** Delivery note (dodací list) for one order: goods without prices, plus the proof if any. */
+export function deliveryNote(source: DemoState, orderId: string) {
+  const state = normalizeRuns(normalizeCaseState(source));
+  const order = state.orders.find((order) => order.id === orderId);
+  if (!order) return null;
+  const run = (state.deliveryRuns ?? []).find((run) =>
+    run.stops.includes(orderId),
+  );
+  return {
+    orderId,
+    number: order.number ?? "",
+    quoteId: order.quoteId ?? "",
+    name: order.name,
+    customer: order.customer,
+    place: order.place,
+    status: order.status,
+    date: run ? formatRunDate(run.date) : "",
+    goods: orderGoods(state, order.quoteId),
+    kg: run?.loads?.[orderId] ?? null,
+    proof: state.deliveryProofs?.[orderId] ?? null,
+  };
+}
+export type DeliveryNote = NonNullable<ReturnType<typeof deliveryNote>>;

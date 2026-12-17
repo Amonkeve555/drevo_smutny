@@ -396,6 +396,73 @@ test("delivery commands persist distance and standalone completion; conflicts re
   ).toBeDisabled();
 });
 
+test("proof of delivery saves who received it and a photo as an order document", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page
+    .getByLabel("E-mail", { exact: true })
+    .fill("tester@example.invalid");
+  await page.getByLabel("Heslo", { exact: true }).fill("fixture-password-only");
+  await page.getByRole("button", { name: "Přihlásit se" }).click();
+  await page.goto("/deliveries");
+  // The earlier delivery test may have left a route for today; reuse it.
+  await expect(
+    page.getByRole("button", { name: "+ Nová trasa" }),
+  ).toBeVisible();
+  if (!(await page.locator(".delivery-run-tab").count()))
+    await page.getByRole("button", { name: "+ Nová trasa" }).click();
+  await page.locator(".delivery-run-tab").first().click();
+  await page
+    .getByRole("combobox", { name: "Zařadit do trasy" })
+    .first()
+    .selectOption({ index: 1 });
+  const first = page.locator(".delivery-run-detail .delivery-stop").first();
+  await expect(first).toBeVisible();
+  await first
+    .getByRole("button", { name: "Zahájit rozvoz (demo)", exact: true })
+    .click();
+  await first
+    .getByRole("button", { name: "Potvrdit doručení (demo)", exact: true })
+    .click();
+  // Proof of delivery with a photo stored as a private order document.
+  const delivered = first;
+  await delivered.getByRole("button", { name: "Doplnit potvrzení" }).click();
+  await delivered.getByLabel("Převzal(a)").fill("Zákazník");
+  await delivered.getByLabel("Fotka nebo podepsaný dodací list").setInputFiles({
+    name: "foto.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  });
+  await delivered.getByRole("button", { name: "Uložit potvrzení" }).click();
+  await expect(delivered).toContainText("Převzal(a): Zákazník");
+  await expect(
+    delivered.getByRole("link", { name: "1 příloha" }),
+  ).toBeVisible();
+  const proofs = Object.values(
+    (await (await page.request.get("/api/workspace")).json()).state
+      .deliveryProofs,
+  ) as { receivedBy: string; documentIds: string[] }[];
+  expect(proofs).toHaveLength(1);
+  expect(proofs[0].receivedBy).toBe("Zákazník");
+  expect(proofs[0].documentIds).toHaveLength(1);
+  // The photo is a private company document; remove it so later specs start empty.
+  await page.goto("/settings/documents");
+  await page
+    .getByRole("button", { name: "Smazat foto.png", exact: true })
+    .click();
+  await page.getByLabel("Rozumím, soubor nepůjde obnovit.").check();
+  await page
+    .getByRole("button", { name: "Smazat soubor", exact: true })
+    .click();
+  await expect(
+    page.getByText("Firma zatím nemá žádné dokumenty."),
+  ).toBeVisible();
+});
+
 test("settings reset is scoped to the signed-in demo workspace and failures leave data intact", async ({
   page,
 }) => {

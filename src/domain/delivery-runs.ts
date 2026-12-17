@@ -207,6 +207,15 @@ export const runCommandSchema = z.discriminatedUnion("kind", [
       done: z.boolean(),
     })
     .strict(),
+  z
+    .object({
+      kind: z.literal("stop-proof"),
+      stopId: id,
+      receivedBy: z.string().max(120),
+      note: z.string().max(500),
+      documentIds: z.array(z.uuid()).max(5),
+    })
+    .strict(),
 ]);
 export type RunCommand = z.infer<typeof runCommandSchema>;
 const runCommandKinds = new Set<string>(
@@ -225,6 +234,7 @@ const inTransit = (state: DemoState, ids: string[]) =>
 export function applyRunCommand(
   source: DemoState,
   input: RunCommand,
+  now = new Date().toISOString(),
 ): DemoState {
   const command = runCommandSchema.parse(input);
   const state = normalizeRuns(normalizeCaseState(source));
@@ -413,6 +423,24 @@ export function applyRunCommand(
       if (!stop) throw new Error("Zastávka už neexistuje. Obnovte stránku.");
       stop.done = command.done;
       return done(state);
+    }
+    case "stop-proof": {
+      const finished =
+        manual.some((stop) => stop.id === command.stopId && stop.done) ||
+        state.orders.some(
+          (order) =>
+            order.id === command.stopId && order.status === "Dokončeno",
+        );
+      if (!finished)
+        throw new Error("Potvrzení lze doplnit jen u doručené zastávky.");
+      const receivedBy = command.receivedBy.trim(),
+        note = command.note.trim(),
+        documentIds = [...new Set(command.documentIds)];
+      const proofs = { ...state.deliveryProofs };
+      if (!receivedBy && !note && !documentIds.length)
+        delete proofs[command.stopId];
+      else proofs[command.stopId] = { receivedBy, note, at: now, documentIds };
+      return done({ ...state, deliveryProofs: proofs });
     }
   }
 }

@@ -1,7 +1,11 @@
 "use client";
 import Link from "next/link";
 import { Button } from "@/components/ui";
-import { telHref, type DriverSheet } from "@/domain/driver-sheet";
+import {
+  telHref,
+  type DeliveryNote,
+  type DriverSheet,
+} from "@/domain/driver-sheet";
 import { kmInput } from "@/domain/mapy";
 
 const kg = (value: number) => `${kmInput(value)} kg`;
@@ -130,6 +134,13 @@ export function DriverSheetView({ sheet }: { sheet: DriverSheet }) {
                   <p className="driver-sheet-muted">
                     Hmotnost: {stop.kg === null ? "nezadáno" : kg(stop.kg)}
                   </p>
+                  {stop.proof && (
+                    <p>
+                      Převzal(a): {stop.proof.receivedBy || "neuvedeno"} ·{" "}
+                      {proofTime(stop.proof.at)}
+                      {stop.proof.note && <> · {stop.proof.note}</>}
+                    </p>
+                  )}
                   <div className="driver-sheet-sign" aria-hidden="true">
                     <span>Převzal(a):</span>
                     <span>Podpis:</span>
@@ -143,6 +154,111 @@ export function DriverSheetView({ sheet }: { sheet: DriverSheet }) {
       ) : (
         <p className="delivery-muted">Trasa zatím nemá žádné zastávky.</p>
       )}
+    </article>
+  );
+}
+
+const proofTime = (at: string) =>
+  new Date(at).toLocaleString("cs-CZ", {
+    timeZone: "Europe/Prague",
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+/** Printable delivery note for one order: goods without prices and a signature box. */
+export function DeliveryNoteView({
+  note,
+  sender,
+}: {
+  note: DeliveryNote;
+  sender: string;
+}) {
+  return (
+    <article className="driver-sheet" aria-labelledby="delivery-note-title">
+      <div className="driver-sheet-actions">
+        <Link href="/deliveries">← Zpět na plán rozvozů</Link>
+        <Button primary onClick={() => window.print()}>
+          Vytisknout
+        </Button>
+      </div>
+      <div className="driver-sheet-head">
+        <div className="eyebrow">DODACÍ LIST</div>
+        <h2 id="delivery-note-title">
+          {note.number || "Zakázka"}
+          {note.quoteId && ` · ${note.quoteId}`}
+        </h2>
+        <dl>
+          <div>
+            <dt>Dodavatel</dt>
+            <dd>{sender}</dd>
+          </div>
+          <div>
+            <dt>Odběratel</dt>
+            <dd>{note.customer}</dd>
+          </div>
+          <div>
+            <dt>Místo dodání</dt>
+            <dd>{note.place || "Nezadáno"}</dd>
+          </div>
+          <div>
+            <dt>Datum rozvozu</dt>
+            <dd>{note.date || "Nenaplánováno"}</dd>
+          </div>
+          <div>
+            <dt>Předmět</dt>
+            <dd>{note.name}</dd>
+          </div>
+          {note.kg !== null && (
+            <div>
+              <dt>Hmotnost</dt>
+              <dd>{kg(note.kg)}</dd>
+            </div>
+          )}
+        </dl>
+      </div>
+      {note.goods.length ? (
+        <table className="delivery-note-goods">
+          <thead>
+            <tr>
+              <th scope="col">Položka</th>
+              <th scope="col">Množství</th>
+            </tr>
+          </thead>
+          <tbody>
+            {note.goods.map((item, index) => (
+              <tr key={index}>
+                <td>{item.name}</td>
+                <td>
+                  {kmInput(item.qty)} {item.unit}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        <p className="delivery-muted">
+          Zakázka nemá položky z nabídky. Zboží dopište ručně.
+        </p>
+      )}
+      <div className="driver-sheet-head delivery-note-proof">
+        {note.proof ? (
+          <p>
+            <strong>Převzal(a):</strong> {note.proof.receivedBy || "neuvedeno"}{" "}
+            · {proofTime(note.proof.at)}
+            {note.proof.note && <> · {note.proof.note}</>}
+          </p>
+        ) : (
+          <p className="delivery-muted">Převzetí zatím není potvrzené.</p>
+        )}
+        <div className="delivery-note-sign">
+          <span>Převzal(a) – jméno:</span>
+          <span>Podpis:</span>
+          <span>Datum a čas:</span>
+        </div>
+      </div>
     </article>
   );
 }
