@@ -28,6 +28,8 @@ export type MapyRouteResult = {
   roundTrip: boolean;
   points: MapyPoint[];
   webUrl: string;
+  /** PNG of the route as a data URL, or null when the map image failed. */
+  mapImage: string | null;
 };
 
 const coord = (point: { lon: number; lat: number }) =>
@@ -73,3 +75,117 @@ export const metersToKm = (meters: number) => Math.round(meters / 100) / 10;
 
 /** Czech decimal form accepted by the distance input ("47,3"). */
 export const kmInput = (km: number) => String(km).replace(".", ",");
+
+type Coord = [number, number];
+
+/** LineString coordinates from a Mapy.com geojson route (geometry is a Feature). */
+export function routeLine(geometry: unknown): Coord[] {
+  const feature = geometry as {
+    geometry?: { type?: unknown; coordinates?: unknown };
+  } | null;
+  const coordinates = feature?.geometry?.coordinates;
+  if (!Array.isArray(coordinates)) return [];
+  return coordinates.filter(
+    (pair): pair is Coord =>
+      Array.isArray(pair) &&
+      typeof pair[0] === "number" &&
+      typeof pair[1] === "number" &&
+      Number.isFinite(pair[0]) &&
+      Number.isFinite(pair[1]),
+  );
+}
+
+/** Perpendicular distance of p from segment a–b in degrees (fine for a map preview). */
+function offset(p: Coord, a: Coord, b: Coord) {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1];
+  const length = dx * dx + dy * dy;
+  const t = length
+    ? Math.max(
+        0,
+        Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length),
+      )
+    : 0;
+  return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy));
+}
+
+function douglasPeucker(line: Coord[], tolerance: number) {
+  const keep = new Uint8Array(line.length);
+  keep[0] = keep[line.length - 1] = 1;
+  const stack: [number, number][] = [[0, line.length - 1]];
+  while (stack.length) {
+    const [start, end] = stack.pop()!;
+    let worst = 0,
+      index = -1;
+    for (let i = start + 1; i < end; i++) {
+      const distance = offset(line[i], line[start], line[end]);
+      if (distance > worst) {
+        worst = distance;
+        index = i;
+      }
+    }
+    if (index > 0 && worst > tolerance) {
+      keep[index] = 1;
+      stack.push([start, index], [index, end]);
+    }
+  }
+  return line.filter((_, i) => keep[i]);
+}
+
+/** Simplifies a route to at most `limit` points so it fits into a static map URL. */
+export function simplifyLine(line: Coord[], limit = 120): Coord[] {
+  if (line.length <= limit) return line;
+  let tolerance = 0.0005,
+    result = douglasPeucker(line, tolerance);
+  while (result.length > limit) {
+    tolerance *= 2;
+    result = douglasPeucker(line, tolerance);
+  }
+  return result;
+}
+
+const fixed = (value: number) => Number(value.toFixed(5));
+
+/** Static map query (api.mapy.com/v1/static/map) showing the route and numbered stops. */
+export function staticMapQuery(points: MapyPoint[], line: Coord[]) {
+  const all: Coord[] = [
+    ...points.map((point) => [point.lon, point.lat] as Coord),
+    ...line,
+  ];
+  const lons = all.map((pair) => pair[0]),
+    lats = all.map((pair) => pair[1]);
+  const params = new URLSearchParams({
+    width: "640",
+    height: "400",
+    scale: "2",
+    mapset: "basic",
+    format: "png",
+    padding: "40",
+    lang: "cs",
+  });
+  // Two lon/lat pairs are the corners of the area; zoom is computed by Mapy.com.
+  params.append("lon", String(fixed(Math.min(...lons))));
+  params.append("lat", String(fixed(Math.min(...lats))));
+  params.append("lon", String(fixed(Math.max(...lons))));
+  params.append("lat", String(fixed(Math.max(...lats))));
+  const path = simplifyLine(line)
+    .map((pair) => `${fixed(pair[0])},${fixed(pair[1])}`)
+    .join(";");
+  if (path) params.append("shapes", `color:#4f46e5;width:4;path:[(${path})]`);
+  const [origin, ...rest] = points;
+  const stops =
+    points.length > 1 && points[points.length - 1] === origin
+      ? rest.slice(0, -1)
+      : rest;
+  params.append(
+    "markers",
+    `color:#111827;size:normal;label:S;${coord(origin)}`,
+  );
+  stops.forEach((stop, index) =>
+    params.append(
+      "markers",
+      `color:#c2410c;size:normal;label:${index + 1};${coord(stop)}`,
+    ),
+  );
+  return params;
+}

@@ -395,9 +395,32 @@
 .delivery-mapy-result strong {
   font-size: 16px;
 }
-.delivery-mapy-result ol {
+.delivery-mapy-points {
   margin: 0;
-  padding-left: 18px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+.delivery-mapy-points li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.delivery-mapy-badge {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #c2410c;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+.delivery-mapy-badge.is-origin {
+  background: #111827;
 }
 .delivery-mapy-result small {
   color: var(--muted);
@@ -406,4 +429,12 @@
   align-self: center;
   color: var(--accent);
   font-weight: 700;
+}
+.delivery-mapy-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  border: 1px solid var(--accent-line);
+  background: #fff;
 }

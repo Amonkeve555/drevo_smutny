@@ -8,7 +8,8 @@ First Mapy.com slice (owner-requested 2026-12-17, ahead of the v0.14 roadmap ite
 
 1. geocodes the fixed origin (`Sivice`) and every stop with `GET https://api.mapy.com/v1/geocode` (first hit, `lang=cs`),
 2. measures one car route (`routeType=car_fast`) through them with `GET https://api.mapy.com/v1/routing/route`, ending back at the origin when the switch is on,
-3. returns kilometers (rounded to 0.1 km), driving minutes, the resolved place labels and a `https://mapy.com/fnc/v1/route` link that opens the same route without an API key.
+3. draws the route with `GET https://api.mapy.com/v1/static/map` (route line simplified to at most 120 points, area from the route's bounding box, markers S = Sivice and 1…n = stops) and returns it inline as a PNG data URL; if only the picture fails, `mapImage` is null and the kilometers still work,
+4. returns kilometers (rounded to 0.1 km), driving minutes, the resolved place labels and a `https://mapy.com/fnc/v1/route` link that opens the same route without an API key.
 
 The person sees which place each address resolved to, clicks **Použít … km** to put the value into the distance field, and still saves it with the existing distance command. Nothing is saved automatically, stops are not reordered or optimized, and the estimate stays independent of approved quote transport lines.
 
@@ -17,8 +18,9 @@ The person sees which place each address resolved to, clicks **Použít … km**
 - `MAPY_API_KEY` is a server-only environment variable (Vercel, Production). Without it the endpoint answers 503 with a Czech hint; the rest of the planner works unchanged.
 - Hosted (Supabase) mode requires a signed-in user; local demo mode has no accounts. Same-origin and JSON content type are checked; the key never reaches the browser or the response.
 - At most 15 stops per request (Mapy.com waypoint limit). Calls time out after 10 s; 401/403/429 map to safe messages.
-- Cost: geocode and route are 4 credits each, so one route is 4 × (stops + 2) credits. The Basic tariff includes 250,000 free credits per month; paid consumption must be turned on separately.
+- Cost: geocode and route are 4 credits each, so one route is 4 × (stops + 2) credits plus the static map (cost not listed on the pricing page; verify in the Mapy.com account). The Basic tariff includes 250,000 free credits per month; paid consumption must be turned on separately.
 - Addresses are sent to Seznam's Mapy.com API. Treat this as an external processor once real customer addresses are used.
-- Not implemented: address autocomplete, map display, route optimization, departure point setting, caching geocodes.
+- The map is a static picture (no pan/zoom) so the key never reaches the browser; Mapy.com terms forbid storing or long-term caching it, so it is never saved.
+- Not implemented: address autocomplete, interactive map, route optimization, departure point setting, caching geocodes.
 
 Tests: `tests/unit/mapy.test.ts` uses a fake provider; no real Mapy.com call is made in tests.
