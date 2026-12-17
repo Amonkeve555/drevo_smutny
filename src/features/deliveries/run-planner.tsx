@@ -374,6 +374,12 @@ function RunDetail({
               <div className="delivery-stop-actions">
                 <Link
                   className="button"
+                  href={`/deliveries?drive=${encodeURIComponent(run.id)}`}
+                >
+                  Režim řidiče
+                </Link>
+                <Link
+                  className="button"
                   href={`/deliveries?sheet=${encodeURIComponent(run.id)}`}
                 >
                   Podklad pro řidiče

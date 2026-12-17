@@ -48,7 +48,10 @@ export function ProofPanel({
   proof,
   blocked,
   onRun,
+  autoOpen = false,
 }: {
+  /** Start with the form open (driver just finished the stop) when there is no proof yet. */
+  autoOpen?: boolean;
   stopId: string;
   /** Set for order stops: photos are linked to the order's documents. */
   orderId: string | null;
@@ -57,7 +60,7 @@ export function ProofPanel({
   onRun(command: DeliveryCommand): Promise<boolean>;
 }) {
   const repository = useDemoRepository();
-  const [editing, setEditing] = useState(false),
+  const [editing, setEditing] = useState(() => autoOpen && !proof),
     [receivedBy, setReceivedBy] = useState(""),
     [note, setNote] = useState(""),
     [photo, setPhoto] = useState<File | null>(null),

@@ -12,6 +12,7 @@ import {
 } from "@/domain/deliveries";
 import { StopCard } from "./stop-card";
 import { DeliveryNoteView, DriverSheetView } from "./driver-sheet";
+import { DriverMode } from "./driver-mode";
 import { deliveryNote, driverSheet } from "@/domain/driver-sheet";
 import { RunMove, RunPlanner } from "./run-planner";
 import {
@@ -68,10 +69,14 @@ export function Deliveries() {
       }
       setNotice(
         command.kind === "delivery-complete"
-          ? "Doručení potvrzeno (demo). Zakázka byla odebrána z plánu."
+          ? "Doručení potvrzeno."
           : command.kind === "delivery-dispatch"
-            ? "Rozvoz zahájen pouze v demo režimu."
-            : "Plán rozvozu uložen.",
+            ? "Rozvoz zahájen."
+            : command.kind === "stop-done" && command.done
+              ? "Zastávka je hotová."
+              : command.kind === "stop-proof"
+                ? "Potvrzení doručení uloženo."
+                : "Plán rozvozu uložen.",
       );
       if (
         command.kind === "delivery-distance" ||
@@ -108,6 +113,28 @@ export function Deliveries() {
       <Card role="alert">
         <h2>Zakázka nenalezena</h2>
         <p>Zakázka mohla být smazána.</p>
+        <Link href="/deliveries">← Zpět na plán rozvozů</Link>
+      </Card>
+    );
+  }
+  const driveId = params.get("drive");
+  if (driveId) {
+    const sheet = driverSheet(repository.state, driveId);
+    return sheet ? (
+      <DriverMode
+        sheet={sheet}
+        state={state}
+        rows={rows}
+        blocked={blocked}
+        readOnly={repository.readOnly}
+        error={error}
+        notice={notice}
+        onRun={run}
+      />
+    ) : (
+      <Card role="alert">
+        <h2>Trasa nenalezena</h2>
+        <p>Trasa mohla být smazána nebo přesunuta.</p>
         <Link href="/deliveries">← Zpět na plán rozvozů</Link>
       </Card>
     );
