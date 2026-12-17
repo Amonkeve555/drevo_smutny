@@ -1,4 +1,5 @@
 "use client";
+import { AddressInput } from "@/components/address-input";
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import { manualStopKinds, type ManualStop } from "@/domain/delivery-runs";
@@ -68,12 +69,12 @@ export function ManualStopForm({
       </label>
       <label>
         Adresa
-        <input
+        <AddressInput
           value={draft.place}
           maxLength={200}
           required
           placeholder="Ulice, město"
-          onChange={(event) => set("place", event.target.value)}
+          onValueChange={(value) => set("place", value)}
         />
       </label>
       <div className="delivery-manual-row">

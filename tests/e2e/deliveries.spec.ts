@@ -298,3 +298,52 @@ test("empty plan, invalid distance and failed saves retain drafts and block depe
     ),
   ).toBe(0);
 });
+
+test("manual stop address uses Mapy.com suggestions only when picked", async ({
+  page,
+}) => {
+  await page.route("**/api/maps/suggest", (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            name: "Hájecká 12",
+            location: "Brno, Česko",
+            zip: "618 00",
+            value: "Hájecká 12, 618 00 Brno",
+          },
+          {
+            name: "Hájecká 2",
+            location: "Brno, Česko",
+            zip: "618 00",
+            value: "Hájecká 2, 618 00 Brno",
+          },
+        ],
+      },
+    }),
+  );
+  await open(page);
+  await page.getByRole("button", { name: "+ Nová trasa" }).click();
+  await page.getByRole("button", { name: "+ Ruční zastávka" }).click();
+  await page.getByLabel("Co se veze nebo vyzvedává").fill("Vyzvednout palety");
+  const address = page.getByRole("combobox", { name: "Adresa" });
+  await address.pressSequentially("Hájeck");
+  const options = page
+    .getByRole("listbox", { name: "Návrhy adres z Mapy.com" })
+    .getByRole("option");
+  await expect(options).toHaveCount(2);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await address.press("ArrowDown");
+  await expect(address).toHaveAttribute("aria-activedescendant", /.+/);
+  await address.press("Enter");
+  await expect(address).toHaveValue("Hájecká 12, 618 00 Brno");
+  await expect(options).toHaveCount(0);
+  // Free text still works: typing without picking keeps what was typed.
+  await address.fill("Brno, Hájecká 12, brána 3");
+  await address.press("Escape");
+  await expect(address).toHaveValue("Brno, Hájecká 12, brána 3");
+  await page.getByRole("button", { name: "Uložit zastávku" }).click();
+  await expect(page.locator(".delivery-run-detail")).toContainText(
+    "Brno, Hájecká 12, brána 3",
+  );
+});

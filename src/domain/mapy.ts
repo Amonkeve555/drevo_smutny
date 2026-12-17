@@ -16,6 +16,28 @@ export const mapyRouteRequestSchema = z
   .strict();
 export type MapyRouteRequest = z.infer<typeof mapyRouteRequestSchema>;
 
+/** Address autocomplete: at least 3 characters, Mapy.com caps queries at 150. */
+export const mapySuggestRequestSchema = z
+  .object({ query: z.string().trim().min(3).max(150) })
+  .strict();
+export type MapySuggestRequest = z.infer<typeof mapySuggestRequestSchema>;
+export type MapySuggestion = {
+  name: string;
+  location: string;
+  zip: string;
+  /** Text put into the address field, e.g. "Masarykova 1, 602 00 Brno". */
+  value: string;
+};
+/** "Masarykova 1" + "Brno-město, Česko" + "602 00" → "Masarykova 1, 602 00 Brno-město". */
+export function suggestionValue(name: string, location: string, zip: string) {
+  const place = location
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part && part !== "Česko")[0];
+  if (!place || place === name) return name;
+  return `${name}, ${zip ? `${zip} ` : ""}${place}`;
+}
+
 export type MapyPoint = {
   query: string;
   label: string;

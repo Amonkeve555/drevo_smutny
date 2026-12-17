@@ -19,6 +19,10 @@ On a dated route with at least two stops, **Seřadit nejkratší trasu** sends t
 
 The UI only shows the proposal. The person clicks **Použít toto pořadí**, which sends the existing `run-reorder` command (same stop set + expected current list), so a route changed meanwhile is rejected. Sorting is hidden when a stop can't be resolved and blocked while the route is on the road. Kilometers are not saved by sorting; measure and save them again afterwards.
 
+## Address suggestions
+
+Address fields (manual stop, order "Místo dodání", calculation "Místo dodání") use `AddressInput`. After 3+ typed characters and a 350 ms pause the browser posts `{ query }` to `POST /api/maps/suggest` (same checks as the other endpoints). The server calls `GET https://api.mapy.com/v1/suggest` (`lang=cs`, `locality=cz`, `limit=6`, types address/street/municipality/part/poi) and returns `{ name, location, zip, value }`; `value` (e.g. "Masarykova 1, 602 00 Brno") fills the field only when the person picks it with mouse or arrow keys + Enter. Free text always works. Answers are cached per query in the tab; after a 401/503 (no key, local demo) the tab stops asking. Cost: 4 credits per suggest call.
+
 ## Configuration and limits
 
 - `MAPY_API_KEY` is a server-only environment variable (Vercel, Production). Without it the endpoint answers 503 with a Czech hint; the rest of the planner works unchanged.
@@ -28,6 +32,6 @@ The UI only shows the proposal. The person clicks **Použít toto pořadí**, wh
 - Addresses are sent to Seznam's Mapy.com API. Treat this as an external processor once real customer addresses are used.
 - The map is a static picture (no pan/zoom) so the key never reaches the browser; Mapy.com terms forbid storing or long-term caching it, so it is never saved.
 - Matrix cost: 40 credits per 10 × 10 cells, so sorting 15 stops (16 × 16 points) costs about 4 × 17 geocode credits + ~110 matrix credits.
-- Not implemented: address autocomplete, interactive map, time windows/capacity in sorting, departure point setting, caching geocodes.
+- Not implemented: interactive map, time windows/capacity in sorting, departure point setting, caching geocodes.
 
 Tests: `tests/unit/mapy.test.ts` and `tests/unit/mapy-optimize.test.ts` use a fake provider; no real Mapy.com call is made in tests.
