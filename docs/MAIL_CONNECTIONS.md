@@ -31,7 +31,7 @@ Marek chose "Microsoft sign-in + IMAP/SMTP" (no Graph API, keeping the standard-
 - Stored secret: `ms1:` + refresh token, sealed like an app password. Every IMAP/SMTP use exchanges it for a short-lived access token; a rotated refresh token is saved with `update_mail_secret` (owner/operator, compare-and-swap on the previous sealed value, keeps sync status). `invalid_grant` shows "reconnect in Settings".
 - Results come back as fixed codes in `/settings/mail?outlook=…` (connected, read-only, cancelled, admin, admin-ok, imap, expired, owner, disabled, error); no text from the URL is shown. AADSTS65001/90094/90095 = the company requires admin approval: the card shows an admin-consent link (`/organizations/v2.0/adminconsent`) that returns to the callback with `admin_consent=True`.
 - Microsoft stores sent mail itself, so no Sent-folder append.
-- Migration `20261216220000_mail_oauth.sql`: `update_mail_secret` RPC and the secret length limit raised to 12,000 characters (refresh tokens are long).
+- Migration `20261217072624_mail_oauth.sql`: `update_mail_secret` RPC and the secret length limit raised to 12,000 characters (refresh tokens are long).
 - Setup (owner, once): Azure portal → Microsoft Entra ID → App registrations → New registration, "Accounts in any organizational directory and personal Microsoft accounts"; Web redirect URIs `https://<each production domain>/api/mail/microsoft/callback`; API permissions → Microsoft Graph → Delegated: `IMAP.AccessAsUser.All`, `SMTP.Send`, `offline_access`, `openid`, `email`; create a client secret. Vercel Production env: `BUSINESS_HUB_MS_CLIENT_ID`, `BUSINESS_HUB_MS_CLIENT_SECRET` (set by the owner, never in chat), redeploy. Without them the button is hidden and nothing changes.
 
 ## Storage and secrets
