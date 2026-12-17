@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { home } from "./features/landing/site";
 import { cloudEnabled, supabaseConfig } from "./server/supabase/config";
 import { isWorkspacePath } from "./workspace-path";
 import { verifiedUser } from "./server/supabase/verified-user";
@@ -7,6 +8,41 @@ import { verifiedUser } from "./server/supabase/verified-user";
 // This reserved URL deliberately has no route. Let Next render not-found
 // directly even when a local rewrite re-enters the proxy.
 const missingPage = "/nenalezeno";
+
+const legacyHosts = new Set([
+  "business-hub-weld.vercel.app",
+  "business-hub-aib-iz.vercel.app",
+  "business-hub-git-main-aib-iz.vercel.app",
+]);
+
+function canonicalRedirect(request: NextRequest) {
+  const { pathname, search, searchParams } = request.nextUrl;
+  if (
+    !legacyHosts.has(request.headers.get("host")?.toLowerCase() ?? "") ||
+    (request.method !== "GET" && request.method !== "HEAD") ||
+    pathname === "/api" ||
+    pathname.startsWith("/api/")
+  )
+    return;
+
+  // Recovery codes and the cookies needed to use them belong to the
+  // requesting host. Only move a fresh password request to the new site.
+  if (
+    pathname.startsWith("/auth/") &&
+    (pathname !== "/auth/password" ||
+      searchParams.has("step") ||
+      searchParams.has("error"))
+  )
+    return;
+
+  const target = new URL(home);
+  target.pathname = pathname;
+  target.search = search;
+  return NextResponse.redirect(target, {
+    status: 308,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}
 
 const publicFiles = new Set([
   "/favicon.ico",
@@ -17,6 +53,8 @@ const publicFiles = new Set([
 ]);
 
 export async function proxy(request: NextRequest) {
+  const redirect = canonicalRedirect(request);
+  if (redirect) return redirect;
   const { pathname } = request.nextUrl;
   if (!cloudEnabled() || publicFiles.has(pathname) || pathname === missingPage)
     return NextResponse.next();
