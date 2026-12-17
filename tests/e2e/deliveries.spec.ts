@@ -161,6 +161,22 @@ test("add/reorder stops, dispatch and delivery stay consistent with case, dashbo
   // The delivered stop stays in its route as history.
   await expect(stop).toContainText("Dokončeno");
   await expect(runStops).toHaveCount(3);
+  // Proof of delivery and the printable delivery note.
+  await stop.getByRole("button", { name: "Doplnit potvrzení" }).click();
+  await stop.getByLabel("Převzal(a)").fill("Petr Novák");
+  await stop.getByLabel("Poznámka").fill("Složeno u garáže");
+  await stop.getByRole("button", { name: "Uložit potvrzení" }).click();
+  await expect(stop).toContainText("Převzal(a): Petr Novák");
+  await expect(stop).toContainText("Složeno u garáže");
+  await stop.getByRole("link", { name: "Dodací list" }).click();
+  await expect(page).toHaveURL(/\/deliveries\?note=order-N-1001/);
+  await expect(
+    page.locator(".delivery-note-goods tbody tr").first(),
+  ).toBeVisible();
+  await expect(page.locator("#view")).toContainText("Petr Novák");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("link", { name: "← Zpět na plán rozvozů" }).click();
+  await expect(runStops).toHaveCount(3);
   await page.reload();
   const state = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("businessHubV08Demo")!),

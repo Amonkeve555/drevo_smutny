@@ -11,8 +11,8 @@ import {
   type DeliveryCommand,
 } from "@/domain/deliveries";
 import { StopCard } from "./stop-card";
-import { DriverSheetView } from "./driver-sheet";
-import { driverSheet } from "@/domain/driver-sheet";
+import { DeliveryNoteView, DriverSheetView } from "./driver-sheet";
+import { deliveryNote, driverSheet } from "@/domain/driver-sheet";
 import { RunMove, RunPlanner } from "./run-planner";
 import {
   pragueDate,
@@ -95,6 +95,22 @@ export function Deliveries() {
         ].some((text) => text.toLocaleLowerCase("cs").includes(needle))),
   );
   if (!repository.ready) return <Card role="status">Načítání rozvozů…</Card>;
+  const noteId = params.get("note");
+  if (noteId) {
+    const note = deliveryNote(repository.state, noteId);
+    return note ? (
+      <DeliveryNoteView
+        note={note}
+        sender={repository.workspaceName ?? "Dřevo Smutný"}
+      />
+    ) : (
+      <Card role="alert">
+        <h2>Zakázka nenalezena</h2>
+        <p>Zakázka mohla být smazána.</p>
+        <Link href="/deliveries">← Zpět na plán rozvozů</Link>
+      </Card>
+    );
+  }
   const sheetId = params.get("sheet");
   if (sheetId) {
     const sheet = driverSheet(repository.state, sheetId);

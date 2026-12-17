@@ -29,3 +29,10 @@ Tests: `tests/unit/delivery-runs.test.ts` (domain rules + save/reload through th
 ## Driver sheet (step 5)
 
 Each route has **Podklad pro řidiče** (`/deliveries?sheet=<runId>`): date, vehicle, driver (phone as `tel:` link), km, total load, then stops in driving order with customer/title, address with a **Navigovat** link (`https://mapy.com/fnc/v1/search?query=…`, documented Mapy.com URL, no API key or credits), contact phone, order number/quote, goods from the linked quote lines and the entered load. **Vytisknout** uses the browser print dialog; print CSS hides the app shell and adds blank "Převzal(a) / Podpis / Čas" lines per stop for a paper proof of delivery. Read-only view built by `src/domain/driver-sheet.ts`; nothing is saved or sent.
+
+## Proof of delivery and delivery note (step 6)
+
+- `deliveryProofs` (residual JSON, no migration): `{ [stopId]: { receivedBy, note, at, documentIds[] } }`. Saved with `stop-proof` only for finished stops (order `Dokončeno` or manual stop done); an empty proof removes the record. `pruneDeliveryRuns` drops proofs of stops that are reopened or gone. `at` is the server time of the last save.
+- UI: a finished stop shows **Doplnit / Upravit potvrzení** (who received it, note, optional photo or scanned signed note) and, for orders, **Dodací list**.
+- Photos are private company documents (docs/PRIVATE_DOCUMENTS.md): uploaded through `/api/documents` with team visibility, linked to the order for order stops (unlinked for manual stops), at most 5 per stop. The browser shrinks large photos to ≤1600 px JPEG before upload so they fit the 3 MB limit. Only signed-in owners/operators can attach; local demo mode hides the file input. Removing a document does not edit the proof; the count link leads to the order's documents.
+- `/deliveries?note=<orderId>` is a printable delivery note: sender (company name), customer, address, route date, goods and quantities from the linked quote lines (no prices), load, the saved proof and empty name/signature/time lines. Nothing is sent to the customer.

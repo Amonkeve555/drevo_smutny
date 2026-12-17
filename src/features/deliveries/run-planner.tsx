@@ -16,6 +16,7 @@ import {
 import { StopCard } from "./stop-card";
 import { LoadInput, RunCrew, VehicleManager } from "./run-crew";
 import { DistanceForm } from "./distance-form";
+import { ProofPanel } from "./proof-panel";
 import { ManualStopCard, ManualStopForm, emptyManualStop } from "./manual-stop";
 
 /** Dated routes: pick a day, its routes, their stops (orders and manual stops). */
@@ -433,6 +434,15 @@ function RunDetail({
                     blocked={blocked}
                     onRun={onRun}
                   />
+                  {stop.order.status === "Dokončeno" && (
+                    <ProofPanel
+                      stopId={stop.id}
+                      orderId={stop.id}
+                      proof={state.deliveryProofs?.[stop.id]}
+                      blocked={blocked}
+                      onRun={onRun}
+                    />
+                  )}
                 </>
               }
             />
@@ -453,12 +463,23 @@ function RunDetail({
                 void onRun({ kind: "stop-remove", stopId: stop.id })
               }
               extra={
-                <LoadInput
-                  run={run}
-                  stopId={stop.id}
-                  blocked={blocked}
-                  onRun={onRun}
-                />
+                <>
+                  <LoadInput
+                    run={run}
+                    stopId={stop.id}
+                    blocked={blocked}
+                    onRun={onRun}
+                  />
+                  {stop.stop.done && (
+                    <ProofPanel
+                      stopId={stop.id}
+                      orderId={null}
+                      proof={state.deliveryProofs?.[stop.id]}
+                      blocked={blocked}
+                      onRun={onRun}
+                    />
+                  )}
+                </>
               }
             />
           ),

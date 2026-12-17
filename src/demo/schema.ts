@@ -216,6 +216,17 @@ export const vehicleSchema = z
     capacityKg: nonnegative,
   })
   .strict();
+/** Proof of delivery for a finished stop: who took it, a note and photos. */
+export const deliveryProofSchema = z
+  .object({
+    receivedBy: z.string().trim().max(120),
+    note: z.string().max(500),
+    /** ISO time when the proof was last saved. */
+    at: z.string().max(40),
+    /** Private company documents (photos, signed notes) by id. */
+    documentIds: z.array(z.uuid()).max(5),
+  })
+  .strict();
 /** A stop without an order: a drop-off, a pickup or another errand. */
 export const manualStopSchema = z
   .object({
@@ -288,6 +299,7 @@ export const demoSchema = z
     deliveryRuns: z.array(deliveryRunSchema).max(300).optional(),
     manualStops: z.array(manualStopSchema).max(1000).optional(),
     vehicles: z.array(vehicleSchema).max(50).optional(),
+    deliveryProofs: z.record(stopId, deliveryProofSchema).optional(),
   })
   .passthrough()
   .superRefine((state, ctx) => {
