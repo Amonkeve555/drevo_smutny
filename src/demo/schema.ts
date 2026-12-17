@@ -197,6 +197,8 @@ export const deliveryRunSchema = z
     name: z.string().max(60),
     km: nonnegative,
     stops: z.array(stopId).max(100),
+    /** Departure point of this route when it differs from the company's. */
+    origin: z.string().trim().max(200).optional(),
     vehicleId: z
       .string()
       .regex(/^veh-[a-zA-Z0-9_-]{1,100}$/)
@@ -314,6 +316,8 @@ export const demoSchema = z
     deliveryRuns: z.array(deliveryRunSchema).max(300).optional(),
     manualStops: z.array(manualStopSchema).max(1000).optional(),
     vehicles: z.array(vehicleSchema).max(50).optional(),
+    /** Company yard where delivery routes start and end by default. */
+    deliveryDepot: z.string().trim().max(200).optional(),
     deliveryProofs: z.record(stopId, deliveryProofSchema).optional(),
   })
   .passthrough()

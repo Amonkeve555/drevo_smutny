@@ -273,3 +273,45 @@ test("vehicles, driver and loads: capacity warning, clash and cleanup", async ()
   assert.equal(after.vehicleId, null);
   assert.deepEqual(state.vehicles, []);
 });
+
+test("company departure point and per-run override", async () => {
+  const { companyDepot, runOrigin } =
+    await import("../../src/domain/delivery-runs");
+  const { driverSheet } = await import("../../src/domain/driver-sheet");
+  let state = run(normalizeCaseState(createDemoState()), {
+    kind: "run-create",
+    runId: "run-a",
+    date: "2026-12-18",
+    name: "",
+  });
+  const current = () => state.deliveryRuns!.find((r) => r.id === "run-a")!;
+  assert.equal(companyDepot(state), "Sivice");
+  assert.equal(runOrigin(state, current()), "Sivice");
+  state = run(state, { kind: "run-depot", value: "  Blansko, Svitavská 5 " });
+  assert.equal(state.deliveryDepot, "Blansko, Svitavská 5");
+  assert.equal(runOrigin(state, current()), "Blansko, Svitavská 5");
+  state = run(state, {
+    kind: "run-origin",
+    runId: "run-a",
+    value: "Brno, Hájecká 12",
+  });
+  assert.equal(runOrigin(state, current()), "Brno, Hájecká 12");
+  assert.equal(driverSheet(state, "run-a")?.origin, "Brno, Hájecká 12");
+  // Same as the company default or empty: the run follows the company again.
+  state = run(state, {
+    kind: "run-origin",
+    runId: "run-a",
+    value: "Blansko, Svitavská 5",
+  });
+  assert.equal(current().origin, undefined);
+  state = run(state, { kind: "run-depot", value: "" });
+  assert.equal(state.deliveryDepot, undefined);
+  assert.equal(runOrigin(state, current()), "Sivice");
+  assert.ok(demoSchema.safeParse(state).success);
+  assert.throws(() =>
+    run(state, { kind: "run-depot", value: "x".repeat(201) }),
+  );
+  assert.throws(() =>
+    run(state, { kind: "run-origin", runId: "nope", value: "Brno" }),
+  );
+});

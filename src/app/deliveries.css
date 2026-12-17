@@ -973,3 +973,32 @@
   color: var(--accent);
   font-weight: 600;
 }
+.delivery-depot {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.delivery-origin {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.delivery-origin small {
+  color: var(--muted);
+}
+.delivery-origin-form {
+  display: grid;
+  justify-content: stretch;
+}
+.delivery-origin-form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.delivery-origin-form p {
+  margin: 0;
+}

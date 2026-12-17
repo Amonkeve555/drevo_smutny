@@ -5,9 +5,11 @@ import { Button, Card } from "@/components/ui";
 import type { DemoState } from "@/demo/schema";
 import type { DeliveryCommand, DeliveryRow } from "@/domain/deliveries";
 import {
+  companyDepot,
   formatRunDate,
   pragueDate,
   runLabel,
+  runOrigin,
   runPlace,
   runStops,
   shiftDate,
@@ -17,6 +19,8 @@ import {
 import { StopCard } from "./stop-card";
 import { LoadInput, RunCrew, VehicleManager } from "./run-crew";
 import { DistanceForm } from "./distance-form";
+import { deliveryOrigin } from "@/domain/mapy";
+import { OriginEditor } from "./origin-editor";
 import { ProofPanel } from "./proof-panel";
 import { StopNotice, WindowInput } from "./stop-notice";
 import { ManualStopCard, ManualStopForm, emptyManualStop } from "./manual-stop";
@@ -176,6 +180,17 @@ export function RunPlanner({
           onDeleted={() => onRunId(null)}
         />
       )}
+      <div className="delivery-depot">
+        <OriginEditor
+          label="Výchozí místo výjezdu firmy"
+          value={companyDepot(state)}
+          fallback={deliveryOrigin}
+          fallbackLabel="ukázkový sklad"
+          custom={companyDepot(state) !== deliveryOrigin}
+          blocked={blocked}
+          onSave={(value) => onRun({ kind: "run-depot", value })}
+        />
+      </div>
       <VehicleManager
         vehicles={state.vehicles ?? []}
         blocked={blocked}
@@ -283,6 +298,7 @@ function RunDetail({
   onDeleted(): void;
 }) {
   const stops = runStops(state, run);
+  const origin = runOrigin(state, run);
   const conflicts = windowConflicts(run);
   const movingLocked = stops.some(
     (stop) => stop.kind === "order" && stop.order.status === "V rozvozu",
@@ -402,6 +418,17 @@ function RunDetail({
             </>
           )}
         </div>
+        <OriginEditor
+          label="Výjezd této trasy"
+          value={origin}
+          fallback={companyDepot(state)}
+          fallbackLabel="výchozí místo firmy"
+          custom={origin !== companyDepot(state)}
+          blocked={blocked}
+          onSave={(value) =>
+            onRun({ kind: "run-origin", runId: run.id, value })
+          }
+        />
         <RunCrew state={state} run={run} blocked={blocked} onRun={onRun} />
         {movingLocked && (
           <p className="delivery-warning">
@@ -552,6 +579,7 @@ function RunDetail({
         busy={busy}
         error={error}
         places={stops.map(runPlace)}
+        origin={origin}
         reorderLocked={movingLocked}
         onReorder={
           stops.length === run.stops.length

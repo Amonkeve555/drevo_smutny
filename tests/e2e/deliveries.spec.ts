@@ -347,3 +347,38 @@ test("manual stop address uses Mapy.com suggestions only when picked", async ({
     "Brno, Hájecká 12, brána 3",
   );
 });
+test("company departure point and a different one for a single route", async ({
+  page,
+}) => {
+  await open(page);
+  await expect(page.getByText("Výjezd: Sivice")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Změnit: Výchozí místo výjezdu firmy" })
+    .click();
+  await page
+    .getByRole("combobox", { name: "Výchozí místo výjezdu firmy" })
+    .fill("Blansko, Svitavská 5");
+  await page.getByRole("button", { name: "Uložit výjezd" }).click();
+  await expect(page.getByText("Výjezd: Blansko, Svitavská 5")).toBeVisible();
+  await page.getByRole("button", { name: "+ Nová trasa" }).click();
+  const detail = page.locator(".delivery-run-detail");
+  await expect(detail).toContainText("Výjezd této trasy: Blansko, Svitavská 5");
+  await page.getByRole("button", { name: "Změnit: Výjezd této trasy" }).click();
+  await page
+    .getByRole("combobox", { name: "Výjezd této trasy" })
+    .fill("Brno, Hájecká 12");
+  await page.getByRole("button", { name: "Uložit výjezd" }).click();
+  await expect(detail).toContainText("Výjezd této trasy: Brno, Hájecká 12");
+  await expect(detail).toContainText("Výchozí místo: Brno, Hájecká 12");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  // Reload: both settings are saved.
+  await page.reload();
+  await expect(page.getByText("Výjezd: Blansko, Svitavská 5")).toBeVisible();
+  await expect(detail).toContainText("Výjezd této trasy: Brno, Hájecká 12");
+  await page
+    .getByRole("button", { name: "Vrátit na Blansko, Svitavská 5" })
+    .click();
+  await expect(detail).toContainText(
+    "Výjezd této trasy: Blansko, Svitavská 5 (výchozí místo firmy)",
+  );
+});

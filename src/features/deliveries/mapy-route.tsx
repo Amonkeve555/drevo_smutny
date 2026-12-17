@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui";
 import {
-  deliveryOrigin,
   kmInput,
   maxRouteStops,
   type MapyOptimizeResult,
@@ -32,12 +31,15 @@ async function postMapy<T>(path: string, body: unknown) {
 /** Measures the planned route on Mapy.com; the person still reviews and saves the kilometers. */
 export function MapyRoute({
   places,
+  origin,
   disabled,
   onUse,
   onReorder,
   reorderLocked = false,
 }: {
   places: string[];
+  /** Departure point (company default or the run's own). */
+  origin: string;
   disabled: boolean;
   onUse(km: string): void;
   /** Applies a proposed order: indices into `places`. Omit to hide sorting. */
@@ -49,7 +51,7 @@ export function MapyRoute({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [result, setResult] = useState<MapyRouteResult | null>(null);
-  const key = JSON.stringify([places, roundTrip]),
+  const key = JSON.stringify([places, roundTrip, origin]),
     [resultKey, setResultKey] = useState("");
   const current = result && resultKey === key ? result : null;
   const tooMany = places.length > maxRouteStops,
@@ -63,6 +65,7 @@ export function MapyRoute({
     const answer = await postMapy<MapyRouteResult>("/api/maps/route", {
       places,
       roundTrip,
+      origin,
     });
     setBusy(false);
     if (answer.error !== undefined || !answer.data) {
@@ -79,6 +82,7 @@ export function MapyRoute({
     const answer = await postMapy<MapyOptimizeResult>("/api/maps/optimize", {
       places,
       roundTrip,
+      origin,
     });
     setBusy(false);
     if (answer.error !== undefined || !answer.data) {
@@ -96,8 +100,8 @@ export function MapyRoute({
     <div className="delivery-mapy">
       <strong>Výpočet trasy přes Mapy.com</strong>
       <p>
-        Spočítá kilometry autem od výjezdu ({deliveryOrigin}) přes zastávky v
-        pořadí z plánu. Hodnotu před uložením zkontrolujte.
+        Spočítá kilometry autem od výjezdu ({origin}) přes zastávky v pořadí z
+        plánu. Hodnotu před uložením zkontrolujte.
       </p>
       <label className="mail-settings-option">
         <input

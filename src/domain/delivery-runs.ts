@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { deliveryOrigin } from "./mapy";
 import {
   demoSchema,
   manualStopSchema,
@@ -201,6 +202,16 @@ export const runCommandSchema = z.discriminatedUnion("kind", [
       stopId: id,
       notified: z.boolean(),
     })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("run-origin"),
+      runId,
+      value: z.string().max(200),
+    })
+    .strict(),
+  z
+    .object({ kind: z.literal("run-depot"), value: z.string().max(200) })
     .strict(),
   z
     .object({ kind: z.literal("vehicle-save"), vehicle: vehicleSchema })
@@ -412,6 +423,20 @@ export function applyRunCommand(
       run.notified = notified;
       return done(state);
     }
+    case "run-origin": {
+      const run = find(command.runId);
+      const value = command.value.trim();
+      if (value && value !== companyDepot(state)) run.origin = value;
+      else delete run.origin;
+      return done(state);
+    }
+    case "run-depot": {
+      const value = command.value.trim();
+      const next = { ...state };
+      if (value && value !== deliveryOrigin) next.deliveryDepot = value;
+      else delete next.deliveryDepot;
+      return done(next);
+    }
     case "vehicle-save": {
       const vehicle = vehicleSchema.parse(command.vehicle);
       const existing = vehicles.find((item) => item.id === vehicle.id);
@@ -508,3 +533,10 @@ export function windowConflicts(run: DeliveryRun) {
   }
   return conflicts;
 }
+
+/** Where the company's routes start by default (Settings → Rozvozy), else the demo yard. */
+export const companyDepot = (state: DemoState) =>
+  state.deliveryDepot?.trim() || deliveryOrigin;
+/** Departure point of one route: its own, else the company default. */
+export const runOrigin = (state: DemoState, run: DeliveryRun) =>
+  run.origin?.trim() || companyDepot(state);

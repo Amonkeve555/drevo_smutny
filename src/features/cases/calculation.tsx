@@ -8,6 +8,7 @@ import { getProducts, lineProduct } from "@/demo/case-adapter";
 import { formatMoney } from "@/domain/dashboard";
 import { transportProduct } from "@/domain/cases";
 import { TransportEstimate } from "./transport-estimate";
+import { companyDepot } from "@/domain/delivery-runs";
 export function CaseCalculation({
   state,
   quoteId,
@@ -75,6 +76,7 @@ export function CaseCalculation({
         {!locked && (
           <TransportEstimate
             place={drafts.place ?? quote.place}
+            origin={companyDepot(state)}
             pricePerKm={transportLine?.price ?? transport?.price ?? null}
             currentKm={transportLine?.qty ?? null}
             disabled={blocked}

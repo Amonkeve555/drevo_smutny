@@ -15,6 +15,7 @@ import { DeliveryNoteView, DriverSheetView } from "./driver-sheet";
 import { deliveryNote, driverSheet } from "@/domain/driver-sheet";
 import { RunMove, RunPlanner } from "./run-planner";
 import {
+  companyDepot,
   pragueDate,
   runOfStop,
   unscheduledOrderIds,
@@ -196,7 +197,7 @@ export function Deliveries() {
             <div className="eyebrow">ZÁSOBNÍK</div>
             <h3>Zastávky bez termínu</h3>
           </div>
-          <span className="delivery-muted">Výjezd: Sivice</span>
+          <span className="delivery-muted">Výjezd: {companyDepot(state)}</span>
         </div>
         <p className="delivery-muted">
           Zakázky zařazené do plánu, které ještě nemají trasu. Zařaďte je do

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Fixed departure point of every delivery route (the yard in Sivice). */
+/** Default departure point (the demo yard in Sivice); companies can set their own. */
 export const deliveryOrigin = "Sivice";
 /** Mapy.com accepts at most 15 waypoints between start and end. */
 export const maxRouteStops = 15;
@@ -12,6 +12,8 @@ export const mapyRouteRequestSchema = z
       .min(1)
       .max(maxRouteStops),
     roundTrip: z.boolean(),
+    /** Departure point; the demo yard when missing. */
+    origin: z.string().trim().min(1).max(200).optional(),
   })
   .strict();
 export type MapyRouteRequest = z.infer<typeof mapyRouteRequestSchema>;
