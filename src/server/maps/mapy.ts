@@ -4,7 +4,9 @@ import {
   mapyWebRouteUrl,
   metersToKm,
   routePoints,
+  routeLine,
   routeQuery,
+  staticMapQuery,
   type MapyPoint,
 } from "@/domain/mapy";
 import { sameOrigin } from "@/server/supabase/config";
@@ -89,6 +91,33 @@ async function geocode(
   return { query, label: label || query, lon, lat };
 }
 
+const maxImageBytes = 3_000_000;
+
+/** Route picture from the static map API; the km result stays usable if it fails. */
+async function staticMap(
+  fetcher: typeof fetch,
+  key: string,
+  points: MapyPoint[],
+  geometry: unknown,
+) {
+  const params = staticMapQuery(points, routeLine(geometry));
+  params.set("apikey", key);
+  try {
+    const response = await fetcher(`${api}/static/map?${params}`, {
+      headers: { Accept: "image/png" },
+      signal: AbortSignal.timeout(10_000),
+    });
+    const type = response.headers.get("content-type") ?? "";
+    if (!response.ok || !/^image\/(png|jpeg|webp)$/.test(type.split(";")[0]))
+      return null;
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (!bytes.length || bytes.length > maxImageBytes) return null;
+    return `data:${type.split(";")[0]};base64,${bytes.toString("base64")}`;
+  } catch {
+    return null;
+  }
+}
+
 /** POST /api/maps/route: geocode stops and measure the car route from Sivice. */
 export async function handleMapyRoute(
   request: Request,
@@ -143,7 +172,7 @@ export async function handleMapyRoute(
       "/routing/route",
       routeQuery(points),
       key,
-    )) as { length?: unknown; duration?: unknown };
+    )) as { length?: unknown; duration?: unknown; geometry?: unknown };
     if (typeof route.length !== "number" || route.length < 0)
       throw new MapyError("Mapy.com nevrátily délku trasy.", 502);
     return reply({
@@ -155,6 +184,7 @@ export async function handleMapyRoute(
       roundTrip: parsed.data.roundTrip,
       points,
       webUrl: mapyWebRouteUrl(points),
+      mapImage: await staticMap(fetcher, key, points, route.geometry),
     });
   } catch (error) {
     if (error instanceof MapyError)

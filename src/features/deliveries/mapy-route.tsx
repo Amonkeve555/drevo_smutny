@@ -99,9 +99,36 @@ export function MapyRoute({
             {current.minutes > 0 && <> · asi {current.minutes} min jízdy</>}
             {current.roundTrip ? " · s návratem" : " · bez návratu"}
           </p>
-          <ol>
+          {current.mapImage ? (
+            // A data URL from our own API; next/image adds nothing here.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              className="delivery-mapy-map"
+              src={current.mapImage}
+              width={640}
+              height={400}
+              alt={`Mapa trasy: ${current.points.map((point) => point.label).join(" → ")}`}
+            />
+          ) : (
+            <p className="delivery-muted">
+              Mapu trasy se nepodařilo načíst, kilometry platí.
+            </p>
+          )}
+          <ol className="delivery-mapy-points">
             {current.points.map((point, index) => (
               <li key={`${index}-${point.query}`}>
+                {index === 0 || index > places.length ? (
+                  <span
+                    className="delivery-mapy-badge is-origin"
+                    aria-hidden="true"
+                  >
+                    S
+                  </span>
+                ) : (
+                  <span className="delivery-mapy-badge" aria-hidden="true">
+                    {index}
+                  </span>
+                )}
                 {point.label}
                 {point.label !== point.query && (
                   <small> (zadáno: {point.query})</small>

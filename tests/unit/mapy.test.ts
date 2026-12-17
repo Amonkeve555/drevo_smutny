@@ -1,7 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handleMapyRoute, readMapyKey } from "../../src/server/maps/mapy";
-import { kmInput, metersToKm } from "../../src/domain/mapy";
+import {
+  kmInput,
+  metersToKm,
+  simplifyLine,
+  staticMapQuery,
+} from "../../src/domain/mapy";
 
 const request = (body: unknown, origin = "http://localhost") =>
   new Request("http://localhost/api/maps/route", {
@@ -14,7 +19,8 @@ const places: Record<string, [number, number]> = {
   "Brno, Masarykova 1": [16.61, 49.19],
   Blansko: [16.64, 49.36],
 };
-function fakeMapy(calls: URL[], routeStatus = 200) {
+const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+function fakeMapy(calls: URL[], routeStatus = 200, mapStatus = 200) {
   return (async (input: string | URL | Request) => {
     const url = new URL(String(input));
     calls.push(url);
@@ -32,8 +38,28 @@ function fakeMapy(calls: URL[], routeStatus = 200) {
           : [],
       });
     }
+    if (url.pathname === "/v1/static/map")
+      return new Response(png, {
+        status: mapStatus,
+        headers: { "content-type": "image/png" },
+      });
     return Response.json(
-      { length: 47_349, duration: 3_000 },
+      {
+        length: 47_349,
+        duration: 3_000,
+        geometry: {
+          type: "Feature",
+          geometry: {
+            type: "LineString",
+            coordinates: [
+              [16.78, 49.2],
+              [16.61, 49.19],
+              [16.64, 49.36],
+              [16.78, 49.2],
+            ],
+          },
+        },
+      },
       { status: routeStatus },
     );
   }) as typeof fetch;
@@ -67,6 +93,43 @@ test("measures a round trip from Sivice through the stops in order", async () =>
   assert.ok(data.webUrl.startsWith("https://mapy.com/fnc/v1/route?"));
   assert.ok(!data.webUrl.includes("test-key"));
   assert.ok(!JSON.stringify(data).includes("test-key"));
+  assert.equal(
+    data.mapImage,
+    `data:image/png;base64,${png.toString("base64")}`,
+  );
+  const map = calls.find((url) => url.pathname === "/v1/static/map")!;
+  assert.deepEqual(map.searchParams.getAll("lon"), ["16.61", "16.78"]);
+  assert.deepEqual(map.searchParams.getAll("lat"), ["49.19", "49.36"]);
+  assert.deepEqual(
+    map.searchParams.getAll("markers").map((marker) => marker.split(";")[2]),
+    ["label:S", "label:1", "label:2"],
+  );
+  assert.match(map.searchParams.get("shapes")!, /path:\[\(16\.78,49\.2;/);
+});
+
+test("a failed map picture still returns the kilometers", async () => {
+  const response = await handleMapyRoute(
+    request({ places: ["Blansko"], roundTrip: true }),
+    options([], { fetcher: fakeMapy([], 200, 500) }),
+  );
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.km, 47.3);
+  assert.equal(data.mapImage, null);
+});
+
+test("long routes are simplified for the map URL", () => {
+  const line = Array.from(
+    { length: 5000 },
+    (_, i) => [16 + i / 1000, 49 + Math.sin(i / 50) / 10] as [number, number],
+  );
+  const simple = simplifyLine(line, 180);
+  assert.ok(simple.length <= 180 && simple.length > 10);
+  assert.deepEqual(simple[0], line[0]);
+  assert.deepEqual(simple.at(-1), line.at(-1));
+  const origin = { query: "Sivice", label: "Sivice", lon: 16, lat: 49 };
+  const query = staticMapQuery([origin, origin], line);
+  assert.ok(query.toString().length < 8000);
 });
 
 test("one-way route ends at the last stop", async () => {
