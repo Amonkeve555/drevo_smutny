@@ -126,7 +126,9 @@ export function ManualStopCard({
   onEdit,
   onDone,
   onRemove,
+  extra,
 }: {
+  extra?: React.ReactNode;
   stop: ManualStop;
   index: number;
   count: number;
@@ -207,6 +209,7 @@ export function ManualStopCard({
         >
           {stop.done ? "Vrátit jako nehotové" : "Označit jako hotové"}
         </Button>
+        {extra}
       </div>
     </article>
   );

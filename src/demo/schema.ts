@@ -197,6 +197,23 @@ export const deliveryRunSchema = z
     name: z.string().max(60),
     km: nonnegative,
     stops: z.array(stopId).max(100),
+    vehicleId: z
+      .string()
+      .regex(/^veh-[a-zA-Z0-9_-]{1,100}$/)
+      .nullable()
+      .optional(),
+    driver: z.string().max(120).optional(),
+    driverPhone: z.string().max(40).optional(),
+    /** Load per stop in kilograms, entered by hand. */
+    loads: z.record(stopId, nonnegative).optional(),
+  })
+  .strict();
+export const vehicleSchema = z
+  .object({
+    id: z.string().regex(/^veh-[a-zA-Z0-9_-]{1,100}$/),
+    name: z.string().trim().min(1).max(80),
+    plate: z.string().max(20),
+    capacityKg: nonnegative,
   })
   .strict();
 /** A stop without an order: a drop-off, a pickup or another errand. */
@@ -270,6 +287,7 @@ export const demoSchema = z
     quotes: z.array(quote),
     deliveryRuns: z.array(deliveryRunSchema).max(300).optional(),
     manualStops: z.array(manualStopSchema).max(1000).optional(),
+    vehicles: z.array(vehicleSchema).max(50).optional(),
   })
   .passthrough()
   .superRefine((state, ctx) => {
@@ -280,7 +298,9 @@ export const demoSchema = z
       new Set(runIds).size !== runIds.length ||
       new Set(runStops).size !== runStops.length ||
       new Set(manualIds).size !== manualIds.length ||
-      manualIds.some((id) => !runStops.includes(id))
+      manualIds.some((id) => !runStops.includes(id)) ||
+      new Set((state.vehicles ?? []).map((v) => v.id)).size !==
+        (state.vehicles ?? []).length
     )
       ctx.addIssue({ code: "custom", message: "Invalid delivery runs" });
     if (state.stock.length === 0 || state.products?.length === 0) {

@@ -10,6 +10,12 @@ Owner request (2026-12-17): plan deliveries per day and add stops that have no o
 - `pruneDeliveryRuns` (case adapter + after every delivery command) removes orders that left the plan from their run; delivered orders (`Dokončeno`) stay in their run as history. Re-planning an order puts it back among unscheduled stops, not into the old run.
 - Per-run kilometers replace the single workspace distance in the UI. The legacy `km` field and its normalized `bh_delivery_plans` row are kept for compatibility but no longer edited.
 
+## Vehicles, drivers and load (step 3)
+
+- `vehicles[]` — `{ id: "veh-…", name, plate, capacityKg }` managed in the **Vozidla** section (`vehicle-save`, `vehicle-remove`; removing clears it from routes).
+- A run has optional `vehicleId`, `driver`, `driverPhone` (`run-crew`) and `loads` — kilograms per stop entered by hand (`run-load`, empty value clears). Products carry no weight yet, so loads are not computed from order lines.
+- The planner shows load vs. payload with a meter, warns when the load exceeds the payload, when stops lack a weight, and when the same vehicle is used by another route that day. Warnings never block saving.
+
 ## Commands (`POST /api/deliveries`, same CAS/session checks)
 
 `run-create` (client-generated id, idempotent), `run-update` (name/date), `run-delete` (blocked with orders in transit or delivered; orders return to unscheduled, manual stops are deleted), `run-assign` (order into a run or back to unscheduled; not while in transit), `run-reorder` (exact same set + expected list; blocked during transit), `run-distance`, `stop-save` (create/edit; done stops are locked), `stop-remove` (not done stops), `stop-done`.

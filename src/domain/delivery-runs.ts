@@ -1,10 +1,40 @@
 import { z } from "zod";
-import { demoSchema, manualStopSchema, type DemoState } from "@/demo/schema";
+import {
+  demoSchema,
+  manualStopSchema,
+  vehicleSchema,
+  type DemoState,
+} from "@/demo/schema";
 import { normalizeCaseState } from "@/demo/case-adapter";
 import { parseCaseNumber } from "./cases";
 
 export type DeliveryRun = NonNullable<DemoState["deliveryRuns"]>[number];
 export type ManualStop = NonNullable<DemoState["manualStops"]>[number];
+export type Vehicle = NonNullable<DemoState["vehicles"]>[number];
+
+/** Entered load of a route and the vehicle's limit (0 = not set). */
+export function runLoad(state: DemoState, run: DeliveryRun) {
+  const vehicle = state.vehicles?.find((v) => v.id === run.vehicleId) ?? null;
+  const kg = run.stops.reduce((sum, id) => sum + (run.loads?.[id] ?? 0), 0);
+  const capacity = vehicle?.capacityKg ?? 0;
+  return {
+    vehicle,
+    kg: Math.round(kg * 10) / 10,
+    capacity,
+    over: capacity > 0 && kg > capacity,
+    missing: run.stops.filter((id) => run.loads?.[id] === undefined).length,
+  };
+}
+/** Other routes on the same day that use the same vehicle. */
+export function vehicleClash(state: DemoState, run: DeliveryRun) {
+  if (!run.vehicleId) return [];
+  return (state.deliveryRuns ?? []).filter(
+    (other) =>
+      other.id !== run.id &&
+      other.date === run.date &&
+      other.vehicleId === run.vehicleId,
+  );
+}
 export const manualStopKinds = {
   delivery: "Závoz",
   pickup: "Vyzvednutí",
@@ -137,6 +167,35 @@ export const runCommandSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("stop-save"), runId, stop: manualInput }).strict(),
   z
     .object({
+      kind: z.literal("run-crew"),
+      runId,
+      vehicleId: z
+        .string()
+        .regex(/^veh-[a-zA-Z0-9_-]{1,100}$/)
+        .nullable(),
+      driver: z.string().max(120),
+      driverPhone: z.string().max(40),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("run-load"),
+      runId,
+      stopId: id,
+      value: z.string().max(30),
+    })
+    .strict(),
+  z
+    .object({ kind: z.literal("vehicle-save"), vehicle: vehicleSchema })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("vehicle-remove"),
+      vehicleId: z.string().regex(/^veh-[a-zA-Z0-9_-]{1,100}$/),
+    })
+    .strict(),
+  z
+    .object({
       kind: z.literal("stop-remove"),
       stopId: z.string().regex(/^ms-[a-zA-Z0-9_-]{1,100}$/),
     })
@@ -176,8 +235,14 @@ export function applyRunCommand(
     if (!run) throw new Error("Trasa už neexistuje. Obnovte stránku.");
     return run;
   };
+  const vehicles = state.vehicles ?? [];
   const done = (next: DemoState) =>
-    demoSchema.parse({ ...next, deliveryRuns: runs, manualStops: manual });
+    demoSchema.parse({
+      ...next,
+      deliveryRuns: runs,
+      manualStops: manual,
+      ...(next.vehicles || vehicles.length ? { vehicles } : {}),
+    });
   switch (command.kind) {
     case "run-create": {
       const existing = runs.find((run) => run.id === command.runId);
@@ -259,6 +324,55 @@ export function applyRunCommand(
           "Zadejte vzdálenost od 0 do 1 000 000 km, nejvýše se čtyřmi desetinnými místy.",
         );
       }
+      return done(state);
+    }
+    case "run-crew": {
+      const run = find(command.runId);
+      if (
+        command.vehicleId &&
+        !vehicles.some((vehicle) => vehicle.id === command.vehicleId)
+      )
+        throw new Error("Vozidlo už neexistuje. Obnovte stránku.");
+      run.vehicleId = command.vehicleId;
+      run.driver = command.driver.trim();
+      run.driverPhone = command.driverPhone.trim();
+      return done(state);
+    }
+    case "run-load": {
+      const run = find(command.runId);
+      if (!run.stops.includes(command.stopId))
+        throw new Error("Zastávka už v trase není.");
+      const loads = { ...run.loads };
+      if (!command.value.trim()) delete loads[command.stopId];
+      else {
+        let kg: number;
+        try {
+          kg = parseCaseNumber(command.value);
+        } catch {
+          throw new Error("Zadejte hmotnost v kg jako nezáporné číslo.");
+        }
+        if (kg > 100000) throw new Error("Hmotnost je příliš vysoká.");
+        loads[command.stopId] = kg;
+      }
+      run.loads = loads;
+      return done(state);
+    }
+    case "vehicle-save": {
+      const vehicle = vehicleSchema.parse(command.vehicle);
+      const existing = vehicles.find((item) => item.id === vehicle.id);
+      if (existing) Object.assign(existing, vehicle);
+      else {
+        if (vehicles.length >= 50) throw new Error("Nejvýš 50 vozidel.");
+        vehicles.push(vehicle);
+      }
+      return done(state);
+    }
+    case "vehicle-remove": {
+      const index = vehicles.findIndex((item) => item.id === command.vehicleId);
+      if (index < 0) return done(state);
+      vehicles.splice(index, 1);
+      for (const run of runs)
+        if (run.vehicleId === command.vehicleId) run.vehicleId = null;
       return done(state);
     }
     case "stop-save": {
